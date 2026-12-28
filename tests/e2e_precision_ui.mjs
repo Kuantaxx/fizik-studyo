@@ -26,7 +26,10 @@ const VIEWPORTS = [
 
 const THEMES = ['okul-lab', 'midnight', 'sepia', 'projector', 'chalkboard', 'blueprint', 'monochrome-pure'];
 
-const browser = await playwright.chromium.launch({ headless: true, executablePath: process.env.CHROME_BIN });
+const browser = await playwright.chromium.launch({
+  headless: true,
+  ...(process.env.CHROME_BIN ? { executablePath: process.env.CHROME_BIN } : { channel: 'chrome' })
+});
 
 try {
   // 1. Multi-viewport overflow & precision shell presence (directly on simulation workspace)
@@ -96,16 +99,15 @@ try {
     assert.notEqual(colors.bg, colors.fg, `${theme}: #btnReopenControls bg and fg must differ`);
   }
 
-  // 2b. Live graph starts collapsed by default, then expands & collapses cleanly
-  assert.equal(await page.locator('#controlCard.is-graph-collapsed').count(), 1);
-  assert.equal(await page.locator('#simGraphSection .graph-frame').isVisible(), false);
-  assert.equal(await page.locator('#simGraphSection #graphValues').isVisible(), false);
-  await page.click('#btnPrecisionGraphToggle');
+  // 2b. Live graph starts expanded on wide desktop (>=1280px), then collapses & re-expands cleanly
   assert.equal(await page.locator('#controlCard.is-graph-collapsed').count(), 0);
   assert.equal(await page.locator('#simGraphSection .graph-frame').isVisible(), true);
   await page.click('#btnPrecisionGraphToggle');
   assert.equal(await page.locator('#controlCard.is-graph-collapsed').count(), 1);
   assert.equal(await page.locator('#simGraphSection .graph-frame').isVisible(), false);
+  await page.click('#btnPrecisionGraphToggle');
+  assert.equal(await page.locator('#controlCard.is-graph-collapsed').count(), 0);
+  assert.equal(await page.locator('#simGraphSection .graph-frame').isVisible(), true);
 
   // 2c. Sahne tray focus management & Escape restore + Zoom capsule docked in footer
   await page.click('#btnPrecisionSahne');

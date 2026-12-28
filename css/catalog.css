@@ -72,7 +72,9 @@ body.home-open #catalogDrawer { z-index: 65; }
   outline-offset: 2px;
 }
 #btnResetHomeFilter[hidden],
-#btnResetCatalogFilter[hidden],
+#btnResetCatalogFilter[hidden] {
+  display: none !important;
+}
 .home-card-meta,
 .home-card-meta.home-3d-badge {
   display: block;
@@ -95,7 +97,7 @@ body.home-open #catalogDrawer { z-index: 65; }
     flex-direction: column-reverse;
     gap: 4px;
   }
-  }
+}
 
 /* ============================================================================
  * FIGMA PAGE 5 SYNC — UNIFIED 126-SIM CATALOG DRAWER
@@ -166,4 +168,27 @@ html[data-classroom-mode="1"] .hs-worlds-strip,
 html[data-classroom-mode="1"] .hs-campus-section,
 html[data-classroom-mode="1"] #homeCityRoot {
   display: none !important;
+}
+
+.catalog-drawer,
+.catalog-drawer .catalog-list {
+  overscroll-behavior: contain;
+}
+
+body.precision-ui .catalog-drawer :is(.drawer-input, .tb-select, .cat-item) {
+  border-radius: var(--tf7-r, 6px) !important;
+}
+
+body.precision-ui .catalog-drawer .cat-item .code-badge {
+  border-radius: var(--pr-r-sm, 4px) !important;
+  font-variant-numeric: tabular-nums;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .catalog-drawer .cat-item {
+    transition: none;
+  }
+  .catalog-drawer .cat-item:hover {
+    transform: none;
+  }
 }

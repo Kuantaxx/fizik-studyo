@@ -405,7 +405,7 @@ function scattering({root,group,box,cyl,ball,ring,mat,metal,brass,dark,cyan,ambe
     core.visible=st.model!=='thomson';cloud.visible=!core.visible;
     shells.forEach(s=>s.visible=st.model==='bohr');
     electrons.forEach((e,i)=>{
-      const a=i*2*Math.PI/5+(cloud.visible?0:st.t*(i<2?2:1));
+      const a=i*2*Math.PI/5+(cloud.visible?0:(Number(st.t)||0)*(i<2?2:1));
       const r=cloud.visible?0.36:i<2?0.31:0.54;
       e.position.set(r*Math.cos(a),r*Math.sin(a),0);
     });

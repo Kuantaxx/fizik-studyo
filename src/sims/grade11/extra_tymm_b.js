@@ -72,36 +72,7 @@ function clipRaySeg(x0, y0, x1, y1, xMin, xMax, yMin, yMax) {
 }
 
 function drawOpticalBenchMountB(lab, wx, topY, benchY, opts = {}) {
-  const ctx = lab.ctx;
-  const pTop = lab.toScreen(wx, topY);
-  const pBot = lab.toScreen(wx, benchY);
-  const stemW = opts.stemW || 6;
-  const riderW = opts.riderW || 26;
-
-  ctx.save();
-  const postGrad = ctx.createLinearGradient(pTop.x - stemW * 0.5, 0, pTop.x + stemW * 0.5, 0);
-  postGrad.addColorStop(0, '#334155');
-  postGrad.addColorStop(0.42, '#e2e8f0');
-  postGrad.addColorStop(1, '#1e293b');
-  ctx.fillStyle = postGrad;
-  ctx.fillRect(pTop.x - stemW * 0.5, pTop.y, stemW, Math.max(0, pBot.y - pTop.y - 6));
-
-  const carGrad = ctx.createLinearGradient(0, pBot.y - 10, 0, pBot.y);
-  carGrad.addColorStop(0, '#475569');
-  carGrad.addColorStop(1, '#0f172a');
-  ctx.fillStyle = carGrad;
-  ctx.strokeStyle = '#94a3b8';
-  ctx.lineWidth = 1.2;
-  ctx.beginPath();
-  ctx.roundRect(pBot.x - riderW * 0.5, pBot.y - 9, riderW, 9, [3, 3, 0, 0]);
-  ctx.fill();
-  ctx.stroke();
-
-  ctx.fillStyle = '#eab308';
-  ctx.beginPath();
-  ctx.arc(pBot.x + riderW * 0.25, pBot.y - 4.5, 2.6, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.restore();
+  lab.drawOpticalBenchMount(wx, topY, benchY, opts);
 }
 
 function drawOpticalArrow(lab, wx, hWorld, opts = {}) {
@@ -640,21 +611,7 @@ const PRISM_SYSTEM_SIM = {
         srcDist, screenX, apexRad, rays, screenHits } = prismSpectrum(st);
 
       const drawPrismPoly = (A, B, C) => {
-        const sA = lab.toScreen(A.x, A.y);
-        const sB = lab.toScreen(B.x, B.y);
-        const sC = lab.toScreen(C.x, C.y);
-        ctx.save();
-        ctx.beginPath();
-        ctx.moveTo(sA.x, sA.y);
-        ctx.lineTo(sB.x, sB.y);
-        ctx.lineTo(sC.x, sC.y);
-        ctx.closePath();
-        ctx.fillStyle = mat.tintDark;
-        ctx.fill();
-        ctx.strokeStyle = mat.edge;
-        ctx.lineWidth = 2.2;
-        ctx.stroke();
-        ctx.restore();
+        lab.drawGlassPrism(A, B, C, { tint: mat.tintDark, edge: mat.edge });
       };
 
       drawPrismPoly(P1Top, P1BL, P1BR);
@@ -1116,7 +1073,7 @@ export const GRADE11_EXTRA_B = [
       st.pulseT = ((st.pulseT || 0) + dt * 0.65) % 1000;
     },
     render2D(lab, st) {
-      lab.setView(0.1, 0.1, 12.6);
+      lab.setView(0.1, 0.1, 11.5, '', 7.05);
       lab.setRayPulse(st.pulseT || 0);
       lab.drawStudioBay({ mode: 'optics' });
       const ctx = lab.ctx;
@@ -1313,9 +1270,9 @@ export const GRADE11_EXTRA_B = [
     outcome: 'Çukur ve tümsek aynalarda odak uzaklığı, merkez (M), tepe noktası (T) ve dört temel özel ışının yansıma kurallarını analiz eder.',
     context: 'Optik bankta çukur (yakınsak) ve tümsek (ıraksak) küresel aynaların özel ışın yansıma diyagramları.',
     steps: [
-      'Tahmin Et: Çukur ayna seçiliyken asal eksene paralel gelen ışının gerçek odaktan geçtiğini, merkezin odak uzaklığının iki katı konumunda yer aldığını gözlemle.',
-      'Gözle: Işın modunu "Merkez" ve "Tepe Noktası" seçeneklerine alarak normal doğrultudaki geri yansımayı ve simetrik tepe yansımasını incele.',
-      'Açıkla: Ayna türünü "Tümsek Ayna" yaparak paralel gelen ışının ayna arkasındaki sanal odaktan (F) geliyormuş gibi ıraksadığını doğrula.'
+      'Tahmin Et: Asal eksene paralel gelen bir ışın çukur aynadan ve tümsek aynadan yansıdıktan sonra nasıl bir yol izler? Merkez noktası (M) ile odak (F) arasındaki uzaklık ilişkisi ne olabilir?',
+      'Gözle: Çukur ve tümsek aynada paralel, odak, merkez ve tepe noktası özel ışınlarını sırayla seçerek yansıma açılarını ve uzantıların kesiştiği noktayı kaydet.',
+      'Açıkla: Çukur aynanın ışığı gerçek odakta toplarken tümsek aynanın neden sanal odaktan geliyormuş gibi ıraksattığını yansıma yasasıyla açıkla.'
     ],
     misconception: 'Tümsek aynada ışınların gerçekten ayna arkasındaki odak noktasından geçtiği sanılır. Oysa ışınlar ayna ön yüzeyinden ıraksayarak yansır; yalnızca kesikli geri uzantıları sanal odakta kesişir.',
     boundary: 'Paraksiyel (küçük açıklık açılı) küresel ayna yaklaşımı geçerlidir; küresel sapma ihmal edilir.',
@@ -2356,9 +2313,9 @@ export const GRADE11_EXTRA_B = [
     outcome: 'Yakınsak (ince kenarlı) ve ıraksak (kalın kenarlı) merceklerde gerçek ters ve sanal düz (büyüteç) görüntü oluşumunu 3 asal ışınla analiz eder.',
     context: 'Büyüteç (dₒ < f), projeksiyon cihazı (f < dₒ < 2f) ve miyop gözlüğü (kalın kenarlı mercek) görüntü oluşumu.',
     steps: [
-      'Tahmin Et: İnce kenarlı mercekte cismi odak ile mercek arasına (dₒ < f) getirerek büyüteç modunda düz, sanal ve büyütülmüş görüntüyü gözlemle.',
-      'Gözle: Cismi odağın dışına (dₒ > f) sürükleyerek merceğin diğer tarafında gerçek ve ters görüntü oluşumunu incele.',
-      'Açıkla: Mercek türünü "Kalın Kenarlı" yaparak cismin her konumda daima odak-mercek arasında düz, sanal ve küçük görüntü oluşturduğunu doğrula.'
+      'Tahmin Et: İnce kenarlı mercek her konumda düz ve büyütülmüş görüntü mü oluşturur, yoksa cisim odağın içine (dₒ < f) ve dışına (dₒ > f) alındığında görüntü özellikleri değişir mi?',
+      'Gözle: İnce kenarlı ve kalın kenarlı mercekte cisim uzaklığını odak içi ve odak dışı bölgelerde gezdirerek görüntünün yerini, yönünü ve boyunu kaydet.',
+      'Açıkla: Büyüteç etkisinin yalnızca dₒ < f bölgesinde oluşmasını ve kalın kenarlı merceğin her konumda neden sanal, düz ve küçük görüntü verdiğini ışın çizimleriyle açıkla.'
     ],
     misconception: 'İnce kenarlı merceğin her zaman büyütülmüş ve düz görüntü oluşturduğu sanılır. Oysa düz ve büyütülmüş büyüteç görüntüsü yalnızca cisim odak uzaklığı içindeyken (dₒ < f) oluşur.',
     boundary: 'İnce mercek yaklaşımı geçerlidir; mercek kalınlığı ihmal edilir ve asal eksene yakın ışınlar tek odakta toplanır.',

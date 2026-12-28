@@ -918,10 +918,12 @@ export const GRADE11_CIRCULAR_EXTRA = [
       }
     },
     render2D(lab, st) {
-      lab.setView(0, -0.15, 11.6, 'm', 8.2);
+      const halfW = clamp(st.r * 0.68, 1.8, 3.6);
+      // Leave room for the scale on the right even at maximum radius.
+      const stageHeight = lab.height - lab.insets.top - lab.insets.bottom;
+      lab.setView(0.32, 0.12, Math.max(7.55, 2 * halfW + 2.65), 'm', stageHeight < 340 ? 9.35 : 8.2);
       lab.drawStudioBay({ mode: 'mechanics' });
       const ctx = lab.ctx;
-      const halfW = clamp(st.r * 0.68, 1.8, 3.6);
       const topY = 2.35;
       const botY = -2.15;
       const pTL = lab.toScreen(-halfW, topY);

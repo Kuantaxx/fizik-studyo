@@ -747,20 +747,7 @@ export const GRADE12_ENRICHMENT_SIMS = [
         const mh = clamp(36 + st.mass * 2.2, 38, 56);
         const dist = Math.max(0, benchY - (pT.y + mh));
         drawContactShadow(ctx, pT.x, benchY + 2, mw * 0.56, 5.5, clamp(0.38 - dist * 0.0014, 0.09, 0.38));
-        // Hook arch
-        ctx.strokeStyle = '#cbd5e1';
-        ctx.lineWidth = 2.4;
-        ctx.beginPath(); ctx.arc(pT.x, pT.y - 2, 5.5, Math.PI, Math.PI * 2); ctx.stroke();
-        drawMetalRect(ctx, pT.x - mw * 0.5, pT.y + 2, mw, mh, { tone, dir: 'h', radius: 5, bevel: true, shadow: 5 });
-        ctx.strokeStyle = 'rgba(15,23,42,0.42)';
-        ctx.lineWidth = 1;
-        for (let gy = pT.y + 13; gy < pT.y + mh - 5; gy += 11) {
-          ctx.beginPath(); ctx.moveTo(pT.x - mw * 0.5 + 3, gy); ctx.lineTo(pT.x + mw * 0.5 - 3, gy); ctx.stroke();
-        }
-        ctx.font = '700 10.4px "JetBrains Mono", monospace';
-        ctx.fillStyle = tone === 'brass' ? '#0f172a' : '#f8fafc';
-        ctx.textAlign = 'center';
-        ctx.fillText(label, pT.x, pT.y + mh * 0.5 + 6);
+        lab.drawSlottedMass(wx, topYW, mw / lab.scale, mh / lab.scale, st.mass, { label, tone, anchor: 'top' });
       };
 
       // Left rig: Real helical spring configuration (series / parallel / mixed)
@@ -1772,8 +1759,8 @@ export const GRADE12_ENRICHMENT_SIMS = [
       const loadR = narrow ? 0.38 : 0.44;
       const loadSockY = 1.38;
       const loadBulbY = loadSockY + loadR * 1.42;
-      const loadSockL = tX - loadR * 0.80;
-      const loadSockR = tX + loadR * 0.80;
+      const loadSockL = tX - loadR * 0.82;
+      const loadSockR = tX + loadR * 0.82;
       const loadUpX = tX + (narrow ? 0.54 : 0.62);
       drawWirePath(lab, [[tX, tY + 1.05], [tX, loadSockY - 0.18], [loadSockL - 0.16, loadSockY - 0.18], [loadSockL - 0.16, loadSockY], [loadSockL, loadSockY]], PALETTE.amber, 3.1);
       drawWirePath(lab, [[loadSockR, loadSockY], [loadUpX, loadSockY], [loadUpX, topYW], [colRX, topYW], [colRX, 0.72]], PALETTE.amber, 3.1);
@@ -1795,8 +1782,8 @@ export const GRADE12_ENRICHMENT_SIMS = [
       lab.drawBattery(colRX, 0, { voltage: st.vcc, label: `V_CC=${fmt(st.vcc, 1)}V`, halfH: 0.72 });
 
       // Shaded ceramic base & collector resistors
-      drawResistorSymbol(lab, baseLX + 0.55, tY, tX - 1.15, tY, `R_B = ${fmt(st.rbKohm, 0)} kΩ`, { color: PALETTE.violet, labelSide: -1 });
-      drawResistorSymbol(lab, loadUpX, topYW, colRX, topYW, `R_C = ${fmt(st.rcOhm, 0)} Ω`, { color: PALETTE.amber, labelSide: -1 });
+      drawResistorSymbol(lab, baseLX + 0.55, tY, tX - 1.15, tY, `R_B = ${fmt(st.rbKohm, 0)} kΩ`, { color: PALETTE.violet, labelSide: -1, ohmVal: st.rbKohm * 1000 });
+      drawResistorSymbol(lab, loadUpX, topYW, colRX, topYW, `R_C = ${fmt(st.rcOhm, 0)} Ω`, { color: PALETTE.amber, labelSide: -1, ohmVal: st.rcOhm });
 
       // Collector load incandescent lamp wired cleanly through its E27 socket posts
       const loadBright = s.icSatMa > 0 ? clamp(s.icMa / s.icSatMa, 0, 1) : 0;

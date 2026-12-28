@@ -7776,7 +7776,11 @@ export function createSandboxLabController({ showToast } = {}) {
     });
   }
 
-  function open(initialTab = 'circuit', initialPreset = null) {
+  function open(initialTab = 'circuit', initialPreset = null, initialRenderer = null) {
+    if (initialRenderer === '2d') {
+      if (modalEl) setRendererMode('2d');
+      else renderMode = '2d';
+    }
     const seq = ++openSeq;
     if (!openState) focusBefore = document.activeElement;
     openState = true;

@@ -1009,7 +1009,7 @@ export const GRADE11_EXTRA_SIMS = [
       }
     },
     render2D(lab, st) {
-      lab.setView(0, 0, 13.0, 'm', 6.8);
+      lab.setView(0, 0, 13.0, 'm', 6.2);
       lab.drawStudioBay({ mode: 'em' });
       const ctx = lab.ctx;
       const dark = lab.isDark;
@@ -1322,6 +1322,7 @@ export const GRADE11_EXTRA_SIMS = [
       // Panoramic evening-dusk vs sunny-sky power-grid backdrop
       if (dark) {
         drawAtmosphere(ctx, fx, fy, fw, gndY - fy + 6, '#050b1a', '#0f2140', '#1e3a5f', 0.62);
+        studioArt.landscape(ctx, fx, fy, fw, gndY - fy, true, 0.35);
         ctx.fillStyle = 'rgba(241, 245, 249, 0.6)';
         for (let i = 0; i < 26; i++) {
           ctx.beginPath();
@@ -1330,9 +1331,8 @@ export const GRADE11_EXTRA_SIMS = [
         }
       } else {
         drawAtmosphere(ctx, fx, fy, fw, gndY - fy + 6, '#38bdf8', '#bae6fd', '#f0f9ff', 0.56);
+        studioArt.landscape(ctx, fx, fy, fw, gndY - fy, false, 0.48);
       }
-
-      studioArt.landscape(ctx,fx,fy,fw,gndY-fy,dark,.82);
       // Rolling distant horizon hills
       ctx.fillStyle = dark ? 'rgba(15, 45, 42, 0.72)' : 'rgba(34, 197, 94, 0.28)';
       ctx.beginPath();
@@ -1745,25 +1745,7 @@ export const GRADE11_EXTRA_SIMS = [
       const P2TR = { x: p2CenterX + halfBase, y: yTop - 0.08 };
 
       const drawGlassPrism = (A, B, C) => {
-        const sA = lab.toScreen(A.x, A.y), sB = lab.toScreen(B.x, B.y), sC = lab.toScreen(C.x, C.y);
-        const minY = Math.min(sA.y, sB.y, sC.y), maxY = Math.max(sA.y, sB.y, sC.y);
-        const cx = (sA.x + sB.x + sC.x) / 3;
-        drawContactShadow(ctx, cx, maxY + 8, Math.abs(sC.x - sB.x) * 0.44 + 14, 6, 0.52);
-        const pg = ctx.createLinearGradient(cx - 50, minY, cx + 50, maxY);
-        pg.addColorStop(0, 'rgba(224, 242, 254, 0.30)');
-        pg.addColorStop(0.35, mat.tintDark);
-        pg.addColorStop(0.75, 'rgba(56, 189, 248, 0.14)');
-        pg.addColorStop(1, 'rgba(186, 230, 253, 0.32)');
-        ctx.fillStyle = pg;
-        ctx.beginPath(); ctx.moveTo(sA.x, sA.y); ctx.lineTo(sB.x, sB.y); ctx.lineTo(sC.x, sC.y); ctx.closePath();
-        ctx.fill();
-        // Subtle inner bevel refraction outline
-        ctx.strokeStyle = 'rgba(255, 255, 255, 0.22)';
-        ctx.lineWidth = 4;
-        ctx.stroke();
-        ctx.strokeStyle = mat.edge;
-        ctx.lineWidth = 1.8;
-        ctx.stroke();
+        lab.drawGlassPrism(A, B, C, { tint: mat.tintDark, edge: mat.edge, shadow: true });
       };
       drawGlassPrism(P1Top, P1BL, P1BR);
       if (recombine) drawGlassPrism(P2Bot, P2TL, P2TR);
@@ -2508,15 +2490,19 @@ export const GRADE11_EXTRA_SIMS = [
         : opt.offsetMm < 0 ? 'Retina Önü' : 'Retina Arkası';
       const eyeLabel = st.eyeType === 'myopia' ? 'Miyop' : st.eyeType === 'hyperopia' ? 'Hipermetrop' : 'Normal';
 
+      const neededLens = Math.abs(opt.idealDiopter) < 0.05
+        ? 'Gerekmez'
+        : opt.idealDiopter < 0 ? 'Kalın Kenarlı' : 'İnce Kenarlı';
+
       return {
         metrics: [
-          { label: 'Odak Sapması', value: fmt(opt.offsetMm, 2), unit: 'mm' },
           { label: 'Odak Konumu', value: status, unit: '' },
-          { label: 'Mercek Türü', value: lensKind, unit: '' },
-          { label: 'Önerilen Güç', value: `${opt.idealDiopter > 0 ? '+' : ''}${fmt(opt.idealDiopter, 2)}`, unit: 'D' }
+          { label: 'Kullanılan Mercek', value: lensKind, unit: '' },
+          { label: 'Gerekli Mercek', value: neededLens, unit: '' },
+          { label: 'Odak Sapması', value: fmt(opt.offsetMm, 2), unit: 'mm' }
         ],
-        headers: ['Göz', 'Uzaklık (m)', 'Gözlük (D)', 'Sapma (mm)', 'Odak Konumu'],
-        row: [eyeLabel, fmt(st.objDist, 2), fmt(st.diopter, 2), fmt(opt.offsetMm, 2), status],
+        headers: ['Göz', 'Uzaklık (m)', 'Mercek', 'Sapma (mm)', 'Odak Konumu'],
+        row: [eyeLabel, fmt(st.objDist, 2), lensKind, fmt(opt.offsetMm, 2), status],
         plot: {
           title: 'Retina Odak Sapması – Diyoptri',
           xLabel: 'Gözlük Merceği Gücü (Diyoptri)',

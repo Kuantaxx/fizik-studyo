@@ -38,69 +38,8 @@ function drawRoundedRect(ctx, x, y, w, h, r) {
   ctx.closePath();
 }
 
-function drawDigitalScale(ctx, cx, topY, widthPx, heightPx, readingText, deltaText, deltaColor, isDark, title) {
-  ctx.save();
-  // Top weighing pan
-  const panW = widthPx * 0.9;
-  const panH = 8;
-  const panGrad = ctx.createLinearGradient(cx - panW / 2, topY - panH, cx + panW / 2, topY);
-  panGrad.addColorStop(0, isDark ? '#94a3b8' : '#cbd5e1');
-  panGrad.addColorStop(0.5, isDark ? '#e2e8f0' : '#f8fafc');
-  panGrad.addColorStop(1, isDark ? '#64748b' : '#94a3b8');
-  drawRoundedRect(ctx, cx - panW / 2, topY - panH, panW, panH, 3);
-  ctx.fillStyle = panGrad;
-  ctx.fill();
-  ctx.strokeStyle = isDark ? '#475569' : '#64748b';
-  ctx.lineWidth = 1.2;
-  ctx.stroke();
-
-  // Stem under pan
-  ctx.fillStyle = isDark ? '#475569' : '#94a3b8';
-  ctx.fillRect(cx - widthPx * 0.14, topY, widthPx * 0.28, 5);
-
-  // Scale body
-  const bodyY = topY + 5;
-  const bodyGrad = ctx.createLinearGradient(cx, bodyY, cx, bodyY + heightPx);
-  bodyGrad.addColorStop(0, isDark ? '#1e293b' : '#f1f5f9');
-  bodyGrad.addColorStop(1, isDark ? '#0f172a' : '#dbe2ea');
-  drawRoundedRect(ctx, cx - widthPx / 2, bodyY, widthPx, heightPx, 9);
-  ctx.fillStyle = bodyGrad;
-  ctx.fill();
-  ctx.strokeStyle = isDark ? '#334155' : '#94a3b8';
-  ctx.lineWidth = 1.6;
-  ctx.stroke();
-
-  // LCD screen
-  const lcdW = widthPx * 0.82;
-  const lcdH = heightPx * 0.52;
-  const lcdX = cx - lcdW / 2;
-  const lcdY = bodyY + heightPx * 0.14;
-  drawRoundedRect(ctx, lcdX, lcdY, lcdW, lcdH, 4);
-  ctx.fillStyle = isDark ? '#062019' : '#d1fae5';
-  ctx.fill();
-  ctx.strokeStyle = isDark ? '#0d9488' : '#059669';
-  ctx.lineWidth = 1.1;
-  ctx.stroke();
-
-  // Reading text
-  ctx.fillStyle = isDark ? '#34d399' : '#065f46';
-  ctx.font = `700 ${clamp(Math.round(heightPx * 0.26), 11, 15)}px ui-monospace, SFMono-Regular, Menlo, monospace`;
-  ctx.textAlign = 'center';
-  ctx.textBaseline = 'middle';
-  ctx.fillText(readingText, cx, lcdY + lcdH * 0.52);
-
-  // Delta readout below LCD
-  ctx.fillStyle = deltaColor;
-  ctx.font = `700 ${clamp(Math.round(heightPx * 0.2), 10, 12)}px "Outfit", system-ui, sans-serif`;
-  ctx.fillText(deltaText, cx, bodyY + heightPx * 0.82);
-
-  // Optional small title below scale
-  if (title) {
-    ctx.fillStyle = isDark ? '#cbd5e1' : '#334155';
-    ctx.font = '600 11px "Outfit", system-ui, sans-serif';
-    ctx.fillText(title, cx, bodyY + heightPx + 14);
-  }
-  ctx.restore();
+function drawDigitalScale(lab, cx, topY, widthPx, heightPx, readingText, deltaText, deltaColor, title) {
+  lab.drawDigitalScale(cx, topY, widthPx, heightPx, readingText, { deltaText, deltaColor, title });
 }
 
 /**
@@ -1351,7 +1290,7 @@ export const GRADE9_EXTRA_SIMS = [
           : (isDark ? PALETTE.cyan : '#0e7490');
       const dG1Sign = curDG1 > 0.005 ? '+' : '';
       drawDigitalScale(
-        ctx,
+        lab,
         pS1.x,
         pS1.y + 8,
         s1W,
@@ -1359,7 +1298,6 @@ export const GRADE9_EXTRA_SIMS = [
         `${fmt(scale1Read, 2)} N`,
         `Değişim: ${dG1Sign}${fmt(curDG1, 2)} N`,
         dG1Color,
-        isDark,
         ''
       );
       if (Array.isArray(lab._obstacles)) {
@@ -1370,7 +1308,7 @@ export const GRADE9_EXTRA_SIMS = [
       const pS2 = S(bCx, bBot);
       const s2W = bW * sc * 1.24;
       drawDigitalScale(
-        ctx,
+        lab,
         pS2.x,
         pS2.y + 8,
         s2W,
@@ -1378,7 +1316,6 @@ export const GRADE9_EXTRA_SIMS = [
         `${fmt(scale2Read, 2)} N`,
         `Taşan: +${fmt(curGOut, 2)} N`,
         isDark ? PALETTE.cyan : '#083344',
-        isDark,
         ''
       );
       if (Array.isArray(lab._obstacles)) {
@@ -2115,7 +2052,6 @@ export const GRADE9_EXTRA_SIMS = [
         const pWR = S(2.6, -2.85);
         const hw = pWR.x - pWL.x;
         const hh = pWR.y - pWL.y;
-        studioArt.landscape(ctx,0,0,lab.width,pWR.y,lab.isDark,.38);
         const facadeDrawn = drawSimSprite(ctx, 'house_facade', pWL.x + hw * 0.5, pWR.y + 1, {
           targetW: hw * 1.03,
           maxH: hh * 1.03,

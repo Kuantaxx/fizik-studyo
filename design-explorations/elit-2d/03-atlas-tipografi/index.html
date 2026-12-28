@@ -1,0 +1,911 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Hareket Atlası — Fizik Stüdyo</title>
+  <style>
+    @font-face {
+      font-family: 'Unbounded';
+      src: url('../../alternatif-anasayfa/_shared/fonts/unbounded-normal-300_900-latin-ext.woff2') format('woff2');
+      font-weight: 300 900;
+      font-style: normal;
+      font-display: swap;
+      unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20CF, U+2113, U+2C60-2C7F, U+A720-A7FF;
+    }
+    @font-face {
+      font-family: 'Unbounded';
+      src: url('../../alternatif-anasayfa/_shared/fonts/unbounded-normal-300_900-latin.woff2') format('woff2');
+      font-weight: 300 900;
+      font-style: normal;
+      font-display: swap;
+      unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+    }
+    @font-face {
+      font-family: 'Bricolage Grotesque';
+      src: url('../../alternatif-anasayfa/_shared/fonts/bricolage-grotesque-normal-200_800-latin-ext.woff2') format('woff2');
+      font-weight: 200 800;
+      font-style: normal;
+      font-display: swap;
+      unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20CF, U+2113, U+2C60-2C7F, U+A720-A7FF;
+    }
+    @font-face {
+      font-family: 'Bricolage Grotesque';
+      src: url('../../alternatif-anasayfa/_shared/fonts/bricolage-grotesque-normal-200_800-latin.woff2') format('woff2');
+      font-weight: 200 800;
+      font-style: normal;
+      font-display: swap;
+      unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+    }
+    @font-face {
+      font-family: 'Outfit';
+      src: url('../../alternatif-anasayfa/_shared/fonts/Outfit-LatinExt.woff2') format('woff2');
+      font-weight: 300 700;
+      font-style: normal;
+      font-display: swap;
+      unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20CF, U+2113, U+2C60-2C7F, U+A720-A7FF;
+    }
+    @font-face {
+      font-family: 'Outfit';
+      src: url('../../alternatif-anasayfa/_shared/fonts/Outfit-Latin.woff2') format('woff2');
+      font-weight: 300 700;
+      font-style: normal;
+      font-display: swap;
+      unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+    }
+
+    :root {
+      --bg: #FFFFFF;
+      --mist: #F1F5F4;
+      --mist-hover: #E5ECEA;
+      --rule: #CFD8D6;
+      --ink: #0D1117;
+      --ink-2: #425150;
+      --accent: #0D6E6E;
+      --accent-dark: #095050;
+      --accent-soft: #E3F0F0;
+      --font-display: 'Unbounded', system-ui, sans-serif;
+      --font-heading: 'Bricolage Grotesque', system-ui, sans-serif;
+      --font-body: 'Outfit', system-ui, sans-serif;
+      --ease: cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: var(--font-body);
+      font-size: 16px;
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+    }
+    body.has-plan-bar { padding-bottom: 76px; }
+    a { color: inherit; text-decoration: none; }
+    button {
+      font: inherit;
+      color: inherit;
+      background: transparent;
+      border: 0;
+      padding: 0;
+      cursor: pointer;
+    }
+    :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+    /* Top Single-Row Bar */
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      background: var(--bg);
+      border-bottom: 1px solid var(--rule);
+    }
+    .topbar-inner {
+      max-width: 1560px;
+      margin: 0 auto;
+      padding: 12px 24px;
+      display: flex;
+      align-items: center;
+      gap: 18px;
+      flex-wrap: wrap;
+    }
+    .brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      white-space: nowrap;
+    }
+    .brand-sq { width: 10px; height: 10px; background: var(--accent); }
+    .brand-name {
+      font-family: var(--font-heading);
+      font-size: 18px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+    }
+
+    .search-shell {
+      position: relative;
+      flex: 1 1 280px;
+      max-width: 480px;
+    }
+    .search-shell input {
+      width: 100%;
+      height: 42px;
+      padding: 0 38px 0 38px;
+      background: var(--mist);
+      border: 1px solid var(--rule);
+      border-radius: 2px;
+      font-family: inherit;
+      font-size: 15px;
+      color: var(--ink);
+    }
+    .search-shell input:focus { background: var(--bg); border-color: var(--accent); outline: none; }
+    .search-shell svg {
+      position: absolute;
+      left: 12px;
+      top: 50%;
+      transform: translateY(-50%);
+      color: var(--ink-2);
+      pointer-events: none;
+    }
+    .search-kbd {
+      position: absolute;
+      right: 10px;
+      top: 50%;
+      transform: translateY(-50%);
+      padding: 1px 6px;
+      border: 1px solid var(--rule);
+      background: var(--bg);
+      font-size: 12px;
+      color: var(--ink-2);
+      pointer-events: none;
+    }
+
+    .tier-group {
+      display: inline-flex;
+      border: 1px solid var(--rule);
+      border-radius: 2px;
+      overflow: hidden;
+    }
+    .tier-btn {
+      height: 40px;
+      padding: 0 12px;
+      font-size: 13.5px;
+      font-weight: 500;
+      color: var(--ink-2);
+      border-right: 1px solid var(--rule);
+      white-space: nowrap;
+    }
+    .tier-btn:last-child { border-right: 0; }
+    .tier-btn[aria-pressed="true"] { background: var(--ink); color: #FFFFFF; }
+
+    .nav-plan-btn {
+      margin-left: auto;
+      height: 40px;
+      padding: 0 14px;
+      border: 1px solid var(--rule);
+      border-radius: 2px;
+      font-size: 14px;
+      font-weight: 600;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .nav-plan-btn:hover { border-color: var(--accent); color: var(--accent); }
+    .nav-plan-count {
+      padding: 1px 7px;
+      background: var(--accent-soft);
+      color: var(--accent-dark);
+      font-size: 12px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Sculptural Daylight Hero */
+    .hero {
+      max-width: 1560px;
+      margin: 0 auto;
+      padding: 34px 24px 26px;
+      border-bottom: 1px solid var(--rule);
+      display: grid;
+      grid-template-columns: minmax(0, 1.3fr) minmax(0, 0.9fr);
+      gap: 24px 44px;
+      align-items: end;
+    }
+    .hero h1 {
+      margin: 0;
+      font-family: var(--font-display);
+      font-size: clamp(2rem, 4.2vw, 3.6rem);
+      font-weight: 600;
+      line-height: 1.02;
+      letter-spacing: -0.035em;
+    }
+    .hero-side {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    .hero-lead {
+      margin: 0;
+      font-size: 16.5px;
+      color: var(--ink-2);
+      max-width: 52ch;
+    }
+    .hero-meta {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      padding-top: 12px;
+      border-top: 1px solid var(--rule);
+      font-size: 14px;
+      color: var(--ink-2);
+      flex-wrap: wrap;
+    }
+    .hero-meta strong { color: var(--ink); font-variant-numeric: tabular-nums; }
+    .toggle-all-btn {
+      padding: 7px 13px;
+      border: 1px solid var(--rule);
+      border-radius: 2px;
+      font-size: 13.5px;
+      font-weight: 600;
+      color: var(--ink);
+    }
+    .toggle-all-btn[aria-pressed="true"] {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #FFFFFF;
+    }
+
+    /* Mobile Grade Tabs */
+    .mobile-grades { display: none; }
+
+    /* 4-Panel Horizontal Folding Class Folio */
+    .folio-shell {
+      max-width: 1560px;
+      margin: 0 auto;
+      border-bottom: 1px solid var(--rule);
+    }
+    .folio {
+      display: flex;
+      min-height: 540px;
+      align-items: stretch;
+    }
+    .folio-panel {
+      flex: 0 0 88px;
+      min-width: 0;
+      border-right: 1px solid var(--rule);
+      background: var(--mist);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      transition: flex 380ms var(--ease), background 200ms var(--ease);
+    }
+    .folio-panel:last-child { border-right: 0; }
+    .folio-panel.is-active {
+      flex: 1 1 auto;
+      background: var(--bg);
+    }
+
+    .folio-rail {
+      width: 100%;
+      height: 100%;
+      min-height: 540px;
+      padding: 26px 8px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      transition: background 150ms var(--ease);
+    }
+    .folio-rail:hover { background: var(--mist-hover); }
+    .rail-num {
+      font-family: var(--font-display);
+      font-size: 28px;
+      font-weight: 600;
+      letter-spacing: -0.04em;
+      color: var(--ink);
+    }
+    .folio-rail:hover .rail-num { color: var(--accent); }
+    .rail-title {
+      writing-mode: vertical-rl;
+      transform: rotate(180deg);
+      font-family: var(--font-heading);
+      font-size: 15px;
+      font-weight: 600;
+      color: var(--ink-2);
+    }
+    .rail-badge {
+      padding: 3px 7px;
+      border: 1px solid var(--rule);
+      background: var(--bg);
+      font-size: 12.5px;
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+      color: var(--ink-2);
+    }
+    .folio-panel.is-active .folio-rail { display: none; }
+
+    .folio-body { display: none; flex-direction: column; width: 100%; }
+    .folio-panel.is-active .folio-body { display: flex; }
+
+    .grade-head {
+      padding: 26px 30px 20px;
+      border-bottom: 1px solid var(--rule);
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 20px;
+      flex-wrap: wrap;
+    }
+    .grade-head-left {
+      display: flex;
+      align-items: baseline;
+      gap: 18px;
+    }
+    .grade-num {
+      font-family: var(--font-display);
+      font-size: clamp(2.6rem, 4.4vw, 3.8rem);
+      font-weight: 600;
+      line-height: 0.9;
+      color: var(--accent);
+    }
+    .grade-head h2 {
+      margin: 0;
+      font-family: var(--font-heading);
+      font-size: 24px;
+      font-weight: 700;
+    }
+    .grade-count {
+      font-size: 14px;
+      color: var(--ink-2);
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Unit Accordion Bands */
+    .unit-band { border-bottom: 1px solid var(--rule); }
+    .unit-band:last-child { border-bottom: 0; }
+    .unit-trigger {
+      width: 100%;
+      padding: 16px 30px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      text-align: left;
+      background: var(--bg);
+    }
+    .unit-trigger:hover { background: var(--mist); }
+    .unit-band.is-open .unit-trigger {
+      background: var(--mist);
+      border-bottom: 1px solid var(--rule);
+    }
+    .unit-name {
+      font-family: var(--font-heading);
+      font-size: 18px;
+      font-weight: 700;
+    }
+    .unit-cnt {
+      font-size: 13.5px;
+      color: var(--ink-2);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .unit-rows { display: none; }
+    .unit-band.is-open .unit-rows { display: block; }
+
+    .exp-row {
+      display: grid;
+      grid-template-columns: 112px minmax(0, 1fr) auto;
+      gap: 12px 22px;
+      align-items: center;
+      padding: 16px 30px;
+      border-bottom: 1px solid var(--rule);
+    }
+    .exp-row:last-child { border-bottom: 0; }
+    .exp-row:hover { background: #F8FAFA; }
+    .exp-code {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--ink-2);
+      font-variant-numeric: tabular-nums;
+    }
+    .exp-title {
+      margin: 0 0 4px;
+      font-family: var(--font-heading);
+      font-size: 16.5px;
+      font-weight: 600;
+    }
+    .exp-outcome {
+      margin: 0;
+      font-size: 14px;
+      color: var(--ink-2);
+      max-width: 70ch;
+    }
+    .exp-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .btn-open {
+      min-height: 38px;
+      padding: 0 14px;
+      border: 1px solid var(--accent);
+      border-radius: 2px;
+      color: var(--accent);
+      font-size: 13.5px;
+      font-weight: 600;
+      display: inline-flex;
+      align-items: center;
+      white-space: nowrap;
+    }
+    .btn-open:hover { background: var(--accent); color: #FFFFFF; }
+    .btn-plan {
+      min-height: 38px;
+      padding: 0 13px;
+      border: 1px solid var(--rule);
+      border-radius: 2px;
+      font-size: 13.5px;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+    .btn-plan:hover { border-color: var(--ink); }
+    .btn-plan[aria-pressed="true"] { background: var(--ink); border-color: var(--ink); color: #FFFFFF; }
+
+    /* Fixed Bottom Plan Strip */
+    .plan-bar {
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      z-index: 50;
+      background: var(--ink);
+      color: #FFFFFF;
+      border-top: 2px solid var(--accent);
+      display: none;
+    }
+    .plan-bar.is-visible { display: block; }
+    .plan-bar-inner {
+      max-width: 1560px;
+      margin: 0 auto;
+      padding: 12px 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      flex-wrap: wrap;
+    }
+    .plan-bar-btn {
+      height: 38px;
+      padding: 0 16px;
+      border-radius: 2px;
+      font-size: 14px;
+      font-weight: 600;
+      display: inline-flex;
+      align-items: center;
+    }
+    .plan-bar-btn.solid { background: var(--accent); color: #FFFFFF; }
+    .plan-bar-btn.ghost { border: 1px solid #425150; color: #FFFFFF; }
+
+    /* Dialog */
+    .dlg-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(13, 17, 23, 0.42);
+      z-index: 80;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 18px;
+    }
+    .dlg-backdrop[aria-hidden="false"] { display: flex; }
+    .dlg-card {
+      width: min(520px, 100%);
+      max-height: 82dvh;
+      background: var(--bg);
+      border: 1px solid var(--rule);
+      display: flex;
+      flex-direction: column;
+    }
+    .dlg-head {
+      padding: 16px 20px;
+      border-bottom: 1px solid var(--rule);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .dlg-head h2 { margin: 0; font-family: var(--font-heading); font-size: 19px; }
+    .dlg-body { padding: 14px 20px; overflow-y: auto; flex: 1; }
+    .dlg-row {
+      padding: 12px 0;
+      border-bottom: 1px solid var(--rule);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .dlg-foot {
+      padding: 14px 20px;
+      border-top: 1px solid var(--rule);
+      background: var(--mist);
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    @media (max-width: 860px) {
+      .hero { grid-template-columns: 1fr; padding: 24px 16px 20px; }
+      .topbar-inner { padding: 10px 16px; gap: 10px; }
+      .nav-plan-btn { margin-left: 0; }
+      .mobile-grades {
+        display: grid;
+        grid-template-columns: repeat(5, 1fr);
+        border-bottom: 1px solid var(--rule);
+        background: var(--mist);
+      }
+      .m-grade-btn {
+        height: 44px;
+        font-family: var(--font-heading);
+        font-size: 14px;
+        font-weight: 600;
+        border-right: 1px solid var(--rule);
+        color: var(--ink-2);
+      }
+      .m-grade-btn:last-child { border-right: 0; }
+      .m-grade-btn[aria-pressed="true"] { background: var(--accent); color: #FFFFFF; }
+      .folio { display: block; min-height: 0; }
+      .folio-panel { display: none; border-right: 0; }
+      .folio-panel.is-active { display: flex; }
+      .grade-head, .unit-trigger, .exp-row { padding-left: 16px; padding-right: 16px; }
+      .exp-row { grid-template-columns: 1fr; gap: 10px; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      * { transition: none !important; }
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <span class="brand-sq" aria-hidden="true"></span>
+        <span class="brand-name">Hareket Atlası</span>
+      </div>
+
+      <div class="search-shell">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+          <circle cx="11" cy="11" r="7" /><line x1="21" y1="21" x2="16.65" y2="16.65" />
+        </svg>
+        <input id="searchInput" type="search" placeholder="193 deney içinde ara..." aria-label="Deney ara" autocomplete="off" />
+        <span class="search-kbd" aria-hidden="true">/</span>
+      </div>
+
+      <div id="tierGroup" class="tier-group" role="group" aria-label="Düzey filtresi"></div>
+
+      <button type="button" id="topPlanBtn" class="nav-plan-btn">
+        <span>Ders planı</span>
+        <span id="topPlanCount" class="nav-plan-count">0</span>
+      </button>
+    </div>
+  </header>
+
+  <section class="hero">
+    <h1>Dört sınıf, tek atlas.</h1>
+    <div class="hero-side">
+      <p class="hero-lead">
+        9’dan 12’ye uzanan fizik müfredatını katlanan sınıf folyoları üzerinde aç, ünite bantlarından
+        deneyini seç ve tek tıkla laboratuvarda başlat.
+      </p>
+      <div class="hero-meta">
+        <span id="liveSummary" aria-live="polite"></span>
+        <div style="display:flex;gap:10px;align-items:center">
+          <a href="../../../index.html?gorunum=kampus" style="font-weight:600;color:var(--accent)">Lise kampüsü</a>
+          <button type="button" id="showAllBtn" class="toggle-all-btn" aria-pressed="false">Tüm sınıfları birlikte göster</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <nav id="mobileGrades" class="mobile-grades" aria-label="Mobil sınıf seçici"></nav>
+
+  <main class="folio-shell">
+    <div id="folioRoot" class="folio"></div>
+  </main>
+
+  <div id="planBar" class="plan-bar">
+    <div class="plan-bar-inner">
+      <div id="planBarText" style="font-weight:600"></div>
+      <div style="display:flex;gap:10px">
+        <button type="button" id="barOpenDlg" class="plan-bar-btn ghost">Planı düzenle</button>
+        <a id="barLaunchLink" class="plan-bar-btn solid" href="../../../index.html">Planı uygulamada aç</a>
+      </div>
+    </div>
+  </div>
+
+  <div id="dlgBackdrop" class="dlg-backdrop" aria-hidden="true">
+    <div class="dlg-card" role="dialog" aria-modal="true" aria-labelledby="dlgTitle">
+      <div class="dlg-head">
+        <h2 id="dlgTitle">Ders planı</h2>
+        <button type="button" id="dlgCloseBtn" class="btn-plan">Kapat</button>
+      </div>
+      <div id="dlgBody" class="dlg-body"></div>
+      <div class="dlg-foot">
+        <a id="dlgLaunchLink" class="btn-open" style="background:var(--accent);color:#FFFFFF" href="../../../index.html">Uygulamada aç</a>
+        <button type="button" id="dlgCopyBtn" class="btn-plan">Bağlantıyı kopyala</button>
+        <button type="button" id="dlgClearBtn" class="btn-plan">Temizle</button>
+        <span id="dlgMsg" style="width:100%;font-size:13px;color:var(--accent-dark)"></span>
+      </div>
+    </div>
+  </div>
+
+  <script src="../../home-2d/catalog-data.js"></script>
+  <script>
+    (function () {
+      const CATALOG = Array.isArray(window.FIZIK_CATALOG) ? window.FIZIK_CATALOG : [];
+      const STORAGE_KEY = 'elit2d_atlas_plan_v1';
+      const GRADES = [9, 10, 11, 12];
+      const TIER_OPTS = [['all', 'Tümü'], ['temel', 'Temel'], ['zengin', 'Zengin'], ['destek', 'Destek']];
+
+      const state = {
+        activeGrade: 9,
+        showAll: false,
+        tier: 'all',
+        query: '',
+        openUnits: new Set(),
+        plan: loadPlan()
+      };
+
+      const els = {
+        searchInput: document.getElementById('searchInput'),
+        tierGroup: document.getElementById('tierGroup'),
+        liveSummary: document.getElementById('liveSummary'),
+        showAllBtn: document.getElementById('showAllBtn'),
+        mobileGrades: document.getElementById('mobileGrades'),
+        folioRoot: document.getElementById('folioRoot'),
+        topPlanBtn: document.getElementById('topPlanBtn'),
+        topPlanCount: document.getElementById('topPlanCount'),
+        planBar: document.getElementById('planBar'),
+        planBarText: document.getElementById('planBarText'),
+        barOpenDlg: document.getElementById('barOpenDlg'),
+        barLaunchLink: document.getElementById('barLaunchLink'),
+        dlgBackdrop: document.getElementById('dlgBackdrop'),
+        dlgCloseBtn: document.getElementById('dlgCloseBtn'),
+        dlgBody: document.getElementById('dlgBody'),
+        dlgLaunchLink: document.getElementById('dlgLaunchLink'),
+        dlgCopyBtn: document.getElementById('dlgCopyBtn'),
+        dlgClearBtn: document.getElementById('dlgClearBtn'),
+        dlgMsg: document.getElementById('dlgMsg')
+      };
+
+      function normTr(s) {
+        return String(s || '').toLocaleLowerCase('tr').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/ı/g, 'i');
+      }
+      function esc(s) {
+        return String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+      }
+
+      function loadPlan() {
+        const p = new URLSearchParams(location.search).get('plan');
+        if (p) {
+          const valid = new Set(CATALOG.map((x) => x.code));
+          return p.split(',').map((s) => s.trim()).filter((c) => valid.has(c));
+        }
+        try {
+          const s = JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
+          return Array.isArray(s) ? s : [];
+        } catch (_) { return []; }
+      }
+      function savePlan() {
+        try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state.plan)); } catch (_) {}
+        const n = state.plan.length;
+        els.topPlanCount.textContent = String(n);
+        els.planBar.classList.toggle('is-visible', n > 0);
+        document.body.classList.toggle('has-plan-bar', n > 0);
+        els.planBarText.textContent = `${n} deney ders planında seçili`;
+        const href = n ? `../../../index.html?plan=${state.plan.map((c) => encodeURIComponent(c)).join(',')}` : '../../../index.html';
+        els.barLaunchLink.href = href;
+        els.dlgLaunchLink.href = href;
+      }
+      function togglePlan(code) {
+        const i = state.plan.indexOf(code);
+        if (i >= 0) state.plan.splice(i, 1);
+        else state.plan.push(code);
+        savePlan();
+        renderFolio();
+        renderDialog();
+      }
+
+      function matches(item) {
+        if (state.tier !== 'all' && item.tier !== state.tier) return false;
+        const q = normTr(state.query.trim());
+        if (q && !normTr(`${item.code} ${item.title} ${item.theme} ${item.outcome}`).includes(q)) return false;
+        return true;
+      }
+
+      function renderTopControls() {
+        els.tierGroup.innerHTML = TIER_OPTS.map(([v, l]) => (
+          `<button type="button" class="tier-btn" data-tier="${v}" aria-pressed="${state.tier === v}">${l}</button>`
+        )).join('');
+        els.showAllBtn.setAttribute('aria-pressed', String(state.showAll));
+        els.mobileGrades.innerHTML = GRADES.map((g) => (
+          `<button type="button" class="m-grade-btn" data-mgrade="${g}" aria-pressed="${!state.showAll && state.activeGrade === g}">${g}.</button>`
+        )).join('') + `<button type="button" class="m-grade-btn" data-mgrade="all" aria-pressed="${state.showAll}">Tümü</button>`;
+      }
+
+      function renderGradeContent(grade, items) {
+        const byTheme = new Map();
+        items.forEach((it) => {
+          if (!byTheme.has(it.theme)) byTheme.set(it.theme, []);
+          byTheme.get(it.theme).push(it);
+        });
+        const forceOpen = Boolean(state.query.trim()) || state.tier !== 'all';
+
+        const bands = Array.from(byTheme.entries()).map(([theme, list], idx) => {
+          const key = `${grade}::${theme}`;
+          const isOpen = forceOpen || state.openUnits.has(key) || (state.openUnits.size === 0 && idx === 0);
+          return `
+            <div class="unit-band${isOpen ? ' is-open' : ''}">
+              <button type="button" class="unit-trigger" data-unit-key="${esc(key)}" aria-expanded="${isOpen}">
+                <span class="unit-name">${esc(theme)}</span>
+                <span class="unit-cnt">${list.length} deney</span>
+              </button>
+              <div class="unit-rows">
+                ${list.map((item) => {
+                  const inPlan = state.plan.includes(item.code);
+                  return `
+                    <div class="exp-row">
+                      <span class="exp-code">${esc(item.code)}</span>
+                      <div>
+                        <h3 class="exp-title">${esc(item.title)}</h3>
+                        <p class="exp-outcome">${esc(item.outcome)}</p>
+                      </div>
+                      <div class="exp-actions">
+                        <a class="btn-open" href="../../../index.html?sim=${encodeURIComponent(item.code)}">Deneyi aç</a>
+                        <button type="button" class="btn-plan" data-plan="${esc(item.code)}" aria-pressed="${inPlan}">${inPlan ? 'Çıkar' : 'Plana ekle'}</button>
+                      </div>
+                    </div>`;
+                }).join('')}
+              </div>
+            </div>`;
+        }).join('');
+
+        return `
+          <div class="grade-head">
+            <div class="grade-head-left">
+              <span class="grade-num">${grade}</span>
+              <h2>${grade}. sınıf fiziği</h2>
+            </div>
+            <span class="grade-count">${items.length} deney</span>
+          </div>
+          <div>${bands || '<p style="padding:28px 30px;color:var(--ink-2)">Bu sınıfta eşleşen deney yok.</p>'}</div>`;
+      }
+
+      function renderFolio() {
+        const allMatched = CATALOG.filter(matches);
+        els.liveSummary.innerHTML = `<strong>${allMatched.length}</strong> / ${CATALOG.length} deney eşleşiyor`;
+
+        if (state.showAll) {
+          els.folioRoot.style.display = 'block';
+          els.folioRoot.innerHTML = GRADES.map((g) => {
+            const items = allMatched.filter((x) => x.grade === g);
+            return `<section style="border-bottom:1px solid var(--rule)">${renderGradeContent(g, items)}</section>`;
+          }).join('');
+          return;
+        }
+
+        els.folioRoot.style.display = '';
+        els.folioRoot.innerHTML = GRADES.map((g) => {
+          const items = allMatched.filter((x) => x.grade === g);
+          const active = state.activeGrade === g;
+          return `
+            <section class="folio-panel${active ? ' is-active' : ''}" aria-label="${g}. sınıf folyosu">
+              <button type="button" class="folio-rail" data-select-grade="${g}">
+                <span class="rail-num">${g}</span>
+                <span class="rail-title">${g}. sınıf fiziği</span>
+                <span class="rail-badge">${items.length}</span>
+              </button>
+              <div class="folio-body">${active ? renderGradeContent(g, items) : ''}</div>
+            </section>`;
+        }).join('');
+      }
+
+      function renderDialog() {
+        const map = new Map(CATALOG.map((x) => [x.code, x]));
+        const items = state.plan.map((c) => map.get(c)).filter(Boolean);
+        els.dlgBody.innerHTML = items.length
+          ? items.map((x) => `
+              <div class="dlg-row">
+                <div>
+                  <div style="font-weight:600">${esc(x.title)}</div>
+                  <div style="font-size:13px;color:var(--ink-2)">${esc(x.code)} — ${x.grade}. sınıf</div>
+                </div>
+                <button type="button" class="btn-plan" data-plan="${esc(x.code)}">Çıkar</button>
+              </div>`).join('')
+          : '<p style="color:var(--ink-2)">Ders planı henüz boş.</p>';
+      }
+
+      function renderAll() {
+        renderTopControls();
+        renderFolio();
+        renderDialog();
+      }
+
+      let lastFocus = null;
+      function openDlg() {
+        lastFocus = document.activeElement;
+        els.dlgMsg.textContent = '';
+        renderDialog();
+        els.dlgBackdrop.setAttribute('aria-hidden', 'false');
+        els.dlgCloseBtn.focus();
+      }
+      function closeDlg() {
+        els.dlgBackdrop.setAttribute('aria-hidden', 'true');
+        if (lastFocus && typeof lastFocus.focus === 'function') lastFocus.focus();
+      }
+
+      els.tierGroup.addEventListener('click', (e) => {
+        const b = e.target.closest('[data-tier]');
+        if (!b) return;
+        state.tier = b.dataset.tier;
+        renderAll();
+      });
+      els.searchInput.addEventListener('input', () => {
+        state.query = els.searchInput.value;
+        renderFolio();
+      });
+      els.showAllBtn.addEventListener('click', () => {
+        state.showAll = !state.showAll;
+        renderAll();
+      });
+      els.mobileGrades.addEventListener('click', (e) => {
+        const b = e.target.closest('[data-mgrade]');
+        if (!b) return;
+        if (b.dataset.mgrade === 'all') { state.showAll = true; }
+        else { state.showAll = false; state.activeGrade = Number(b.dataset.mgrade); }
+        renderAll();
+      });
+
+      document.addEventListener('click', (e) => {
+        const selG = e.target.closest('[data-select-grade]');
+        if (selG) {
+          state.activeGrade = Number(selG.dataset.selectGrade);
+          state.openUnits.clear();
+          renderAll();
+          return;
+        }
+        const unitBtn = e.target.closest('[data-unit-key]');
+        if (unitBtn) {
+          const k = unitBtn.dataset.unitKey;
+          if (state.openUnits.has(k)) state.openUnits.delete(k);
+          else state.openUnits.add(k);
+          renderFolio();
+          return;
+        }
+        const pBtn = e.target.closest('[data-plan]');
+        if (pBtn) { togglePlan(pBtn.dataset.plan); return; }
+      });
+
+      els.topPlanBtn.addEventListener('click', openDlg);
+      els.barOpenDlg.addEventListener('click', openDlg);
+      els.dlgCloseBtn.addEventListener('click', closeDlg);
+      els.dlgBackdrop.addEventListener('click', (e) => { if (e.target === els.dlgBackdrop) closeDlg(); });
+      els.dlgClearBtn.addEventListener('click', () => { state.plan = []; savePlan(); renderAll(); });
+      els.dlgCopyBtn.addEventListener('click', async () => {
+        const url = new URL(els.dlgLaunchLink.getAttribute('href'), location.href).href;
+        try { await navigator.clipboard.writeText(url); els.dlgMsg.textContent = 'Bağlantı kopyalandı.'; }
+        catch (_) { els.dlgMsg.textContent = url; }
+      });
+
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape' && els.dlgBackdrop.getAttribute('aria-hidden') === 'false') { closeDlg(); return; }
+        if (e.key === '/' && document.activeElement !== els.searchInput && !/^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName)) {
+          e.preventDefault();
+          els.searchInput.focus();
+        }
+      });
+
+      savePlan();
+      renderAll();
+    })();
+  </script>
+</body>
+</html>

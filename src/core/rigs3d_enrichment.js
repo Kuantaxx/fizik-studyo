@@ -279,7 +279,7 @@ export function createEnrichmentRig3D(sim) {
         const fVis = Math.max(0.05, fill);
         ctx.ballastFill.scale.y = fVis;
         ctx.ballastFill.position.y = -0.13 + fVis * 0.11;
-        ctx.spin = st.t * (isFish ? 3.5 : 5.5);
+        ctx.spin = (Number(st.t) || 0) * (isFish ? 3.5 : 5.5);
         ctx.propeller.rotation.x = ctx.spin;
 
         const vAirFrac = Math.max(0, (1 - fill) / pRatio);
@@ -516,7 +516,7 @@ export function createEnrichmentRig3D(sim) {
         const endY = 0.14 + 3.45 * sT;
         orientCylinderSegment(vp.THREE, ctx.strut, endX, 0.02, 0.85, endX, Math.max(0.08, endY - 0.08), 0.85, 1);
         orientCylinderSegment(vp.THREE, ctx.strutRear, endX, 0.02, -0.85, endX, Math.max(0.08, endY - 0.08), -0.85, 1);
-        ctx.wheelAng = v * st.t * 1.4;
+        ctx.wheelAng = v * (Number(st.t) || 0) * 1.4;
         for (const w of ctx.carWheels || []) w.rotation.x = ctx.wheelAng;
 
         const offset = clamp((st.slipOff || 0) / 36, -1, 1);

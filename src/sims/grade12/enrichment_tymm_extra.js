@@ -205,7 +205,7 @@ export const GRADE12_ENRICHMENT_EXTRA_SIMS = [
       'Düşük basınçta aşırı su doldurulursa iç basınç su bitmeden 1 atm’ye iner ve şişede kalan artık su roketi ağırlaştırır.'
     ],
     steps: [
-      'Tahmin Et: Su doluluk oranını 0,10’dan 0,75’e kaydırarak 80 adımlı adyabatik çözücünün ürettiği tepe irtifa noktasını bulun.',
+      'Tahmin Et: Su roketine mümkün olduğunca çok su doldurmak mı daha yüksek irtifa sağlar, yoksa hava ve su arasında en uygun bir doluluk oranı mı vardır?',
       'Gözle: Basıncı 2,0 bar ve su oranını 0,70 yapın; iç basıncın su bitmeden tükendiğini ve şişede kalan artık suyu gözlemleyin.',
       'Açıkla: Boş kütleyi (m_d) 180 g’dan 80 g’a düşürerek hafif gövdenin irtifa üzerindeki etkisini kaydedin.'
     ],
@@ -322,7 +322,7 @@ export const GRADE12_ENRICHMENT_EXTRA_SIMS = [
         ctx.ellipse(cx + 18, cy + 2, 24, 6.5, 0, 0, Math.PI * 2);
         ctx.fill();
       }
-      studioArt.landscape(ctx,0,skyTop,lab.width,groundY-skyTop,dark,.39);
+      studioArt.landscape(ctx,0,0,lab.width,groundY,dark,.39);
       const gtX = lab.toScreen(-4.15, 0).x;
       ctx.strokeStyle = dark ? 'rgba(148, 163, 184, 0.36)' : 'rgba(30, 41, 59, 0.34)';
       ctx.lineWidth = 2;

@@ -36,13 +36,13 @@ const UNICODE_SUP_MAP = {
 
 const DEFAULT_RICH_FONT_FAMILY = '"Outfit", -apple-system, BlinkMacSystemFont, system-ui, sans-serif';
 const URL_PREFIX_RE = /^https?:\/\/\S+/i;
-const VALID_BASE_RE = /[A-Za-z0-9çğıöşüÇĞİÖŞÜα-ωΑ-Ω′)\]}\u0300-\u036F\u20D0-\u20FF]/;
-const SCRIPT_CORE_RE = /[A-Za-z0-9çğıöşüÇĞİÖŞÜα-ωΑ-Ω∥⊥′]/;
-const SCRIPT_WORD_PREFIX_RE = /^[A-Za-z0-9çğıöşüÇĞİÖŞÜα-ωΑ-Ω∥⊥′]+/;
-const COMPOUND_SUB_START_RE = /[a-z0-9çğıöşüα-ω∥⊥]/;
+const VALID_BASE_RE = /[A-Za-z0-9çğıöşüâîûÇĞİÖŞÜÂÎÛα-ωΑ-Ω′)\]}\u0300-\u036F\u20D0-\u20FF]/;
+const SCRIPT_CORE_RE = /[A-Za-z0-9çğıöşüâîûÇĞİÖŞÜÂÎÛα-ωΑ-Ω∥⊥′]/;
+const SCRIPT_WORD_PREFIX_RE = /^[A-Za-z0-9çğıöşüâîûÇĞİÖŞÜÂÎÛα-ωΑ-Ω∥⊥′]+/;
+const COMPOUND_SUB_START_RE = /[a-z0-9çğıöşüâîûα-ω∥⊥]/;
 const SIGN_CHAR_RE = /[+\-−]/;
-const OPERAND_START_RE = /[A-Za-z0-9çğıöşüÇĞİÖŞÜα-ωΑ-Ω(]/;
-const SNAKE_CHAIN_RE = /^_[A-Za-z0-9çğıöşüÇĞİÖŞÜ]+(?:_[A-Za-z0-9çğıöşüÇĞİÖŞÜ]+)+/;
+const OPERAND_START_RE = /[A-Za-z0-9çğıöşüâîûÇĞİÖŞÜÂÎÛα-ωΑ-Ω(]/;
+const SNAKE_CHAIN_RE = /^_[A-Za-z0-9çğıöşüâîûÇĞİÖŞÜÂÎÛ]+(?:_[A-Za-z0-9çğıöşüâîûÇĞİÖŞÜÂÎÛ]+)+/;
 const BASELINE_OFFSETS = {
   middle: { sub: 0.27, sup: -0.29 },
   alphabetic: { sub: 0.22, sup: -0.38 },
@@ -265,15 +265,179 @@ export function escapeMathHTML(str) {
     .replace(/'/g, '&#39;');
 }
 
+function renderVectorMarksHTML(safeText) {
+  if (!safeText.includes('\u20D7')) return safeText;
+  return safeText.replace(/([^\s<>&;])\u20D7/gu, '<span class="math-vec">$1</span>');
+}
+
 export function formatMathHTML(str) {
   return parseRichMath(str)
     .map((r) => {
-      const safe = escapeMathHTML(r.text);
+      const safe = renderVectorMarksHTML(escapeMathHTML(r.text));
       if (r.kind === 'sub') return `<sub>${safe}</sub>`;
       if (r.kind === 'sup') return `<sup>${safe}</sup>`;
       return safe;
     })
     .join('');
+}
+
+const SI_UNIT_SLASH_RE = /(?<![A-Za-z0-9çğıöşüâîûÇĞİÖŞÜÂÎÛ])(?:m\/s[²2]|m\/s|km\/s[²2]|km\/s|km\/sa|km\/h|cm\/sn|cm\/s|mm\/s|m\/dk|m\/sn|kg\/m[³3]|g\/cm[³3]|kg·m\/s|kJ\/kg|J\/(?:kg·K|kg·°C|g|s|K|mol·K)|k?cal\/k?g|W\/\(m[²2]·K\)|[kMm]?W\/(?:m[²2]·K[⁴4]|m[²2]·K|m·K|m[²2])|lm\/W|K\/W|[kMm]?N\/m[²2]|N\/(?:mm[²2]|cm[²2])|[kMm]?N\/m|N\/kg|N\/C|[kMm]?V\/m|T·m\/A|Wb\/m[²2]|A\/m[²2]|A\/m|sarım\/m|[µμmnc]?C\/m[²³23]|[µμmnc]?C\/m|C\/s|Wb\/s|rad\/s[²2]|rad\/s|eV\/nm|GeV\/c[²2]|MeV\/c[²2]|MHz\/T|Pa\/m|°C\/[ms]|K\/[ms]|L\/s|m[³3]\/s|mol\/L)(?![A-Za-z0-9çğıöşüâîûÇĞİÖŞÜÂÎÛ])/g;
+
+function stripOuterParens(expr) {
+  const t = expr.trim();
+  if (!t.startsWith('(') || !t.endsWith(')')) return t;
+  let depth = 0;
+  for (let i = 0; i < t.length; i++) {
+    if (t[i] === '(') depth++;
+    else if (t[i] === ')') {
+      depth--;
+      if (depth === 0 && i < t.length - 1) return t;
+    }
+  }
+  return t.slice(1, -1).trim();
+}
+
+function findMatchingParen(s, openIdx) {
+  let depth = 0;
+  for (let i = openIdx; i < s.length; i++) {
+    if (s[i] === '(') depth++;
+    else if (s[i] === ')') {
+      depth--;
+      if (depth === 0) return i;
+    }
+  }
+  return -1;
+}
+
+function readOperandLeft(s, slashIdx) {
+  let end = slashIdx - 1;
+  while (end >= 0 && s[end] === ' ') end--;
+  if (end < 0) return null;
+  if (s[end] === ')') {
+    let depth = 0;
+    for (let i = end; i >= 0; i--) {
+      if (s[i] === ')') depth++;
+      else if (s[i] === '(') {
+        depth--;
+        if (depth === 0) return { start: i, end: end + 1, text: s.slice(i, end + 1) };
+      }
+    }
+    return null;
+  }
+  // Stop at equation/comparison/addition boundaries
+  let start = end;
+  while (start >= 0 && !/[=≈∝⇒→<>≤≥+,;:|]/.test(s[start])) {
+    if ((s[start] === '−' || s[start] === '-') && start > 0 && s[start - 1] === ' ') break;
+    if (s[start] === '(') break;
+    start--;
+  }
+  start++;
+  const raw = s.slice(start, end + 1).trim();
+  if (!raw || raw.includes('@@') && raw.length > 48) return null;
+  const trimStart = s.indexOf(raw, start);
+  return { start: trimStart, end: trimStart + raw.length, text: raw };
+}
+
+const DENOM_TRAIL_UNIT_RE = /^(?:m|cm|mm|km|s|sn|dk|sa|ms|kg|g|N|kN|mN|Pa|kPa|J|kJ|W|kW|MW|V|kV|mV|A|mA|Ah|Ω|kΩ|Hz|kHz|MHz|T|mT|C|mC|µC|μC|L|mL|K|°C|rad|eV|MeV|GeV)(?![A-Za-z0-9çğıöşüâîûÇĞİÖŞÜÂÎÛ])/;
+
+function readOperandRight(s, slashIdx) {
+  let start = slashIdx + 1;
+  while (start < s.length && s[start] === ' ') start++;
+  if (start >= s.length) return null;
+  if (s[start] === '(') {
+    const closeIdx = findMatchingParen(s, start);
+    if (closeIdx > start) return { start, end: closeIdx + 1, text: s.slice(start, closeIdx + 1) };
+    return null;
+  }
+  let end = start;
+  while (end < s.length && !/[=≈∝⇒→<>≤≥+,;:|)]/.test(s[end])) {
+    if ((s[end] === '−' || s[end] === '-') && end > start && s[end - 1] === ' ') break;
+    if (s[end] === ' ' && end + 1 < s.length && !/[×·*]/.test(s[end + 1])) {
+      const soFar = s.slice(start, end).trim();
+      const unitMatch = /^[+-]?\d+(?:[.,]\d+)?$/.test(soFar) ? s.slice(end + 1).match(DENOM_TRAIL_UNIT_RE) : null;
+      if (unitMatch) {
+        end += 1 + unitMatch[0].length;
+      }
+      break;
+    }
+    end++;
+  }
+  const raw = s.slice(start, end).trim();
+  if (!raw) return null;
+  return { start, end: start + raw.length, text: raw };
+}
+
+function typesetFormulaSegment(seg, depth = 0) {
+  const tokens = [];
+  const stash = (html) => {
+    const idx = tokens.length;
+    tokens.push(html);
+    return `\uE000${idx}\uE001`;
+  };
+
+  // 1. Protect SI units containing '/' so they stay cleanly inline
+  let work = seg.replace(SI_UNIT_SLASH_RE, (u) => stash(formatMathHTML(u)));
+
+  // 2. Render √(...) with balanced parentheses as a true radical with vinculum overbar
+  if (depth < 2) {
+    let idx = work.indexOf('√(');
+    while (idx !== -1) {
+      const close = findMatchingParen(work, idx + 1);
+      if (close === -1) break;
+      const inner = work.slice(idx + 2, close);
+      const renderedInner = typesetFormulaSegment(inner, depth + 1);
+      const token = stash(`<span class="math-sqrt"><span class="math-sqrt-sign" aria-hidden="true">√</span><span class="math-radicand">${renderedInner}</span></span>`);
+      work = work.slice(0, idx) + token + work.slice(close + 1);
+      idx = work.indexOf('√(');
+    }
+  }
+
+  // 3. Render ½ as compact stacked fraction
+  work = work.replace(/½/g, () => stash('<span class="math-frac math-frac-compact"><span class="math-num">1</span><span class="math-den">2</span></span>'));
+
+  // 4. Render explicit mathematical divisions as stacked fractions (max 1 nesting level)
+  if (depth < 2) {
+    let guard = 0;
+    let slash = work.indexOf('/');
+    while (slash !== -1 && guard++ < 8) {
+      const left = readOperandLeft(work, slash);
+      const right = readOperandRight(work, slash);
+      if (left && right && left.text.length <= 42 && right.text.length <= 42) {
+        const numText = stripOuterParens(left.text);
+        const denText = stripOuterParens(right.text);
+        const restoreTokens = (t) => t.replace(/\uE000(\d+)\uE001/g, (_, n) => tokens[Number(n)] || '');
+        const numHTML = restoreTokens(formatMathHTML(numText));
+        const denHTML = restoreTokens(formatMathHTML(denText));
+        const fracToken = stash(`<span class="math-frac"><span class="math-num">${numHTML}</span><span class="math-den">${denHTML}</span></span>`);
+        work = work.slice(0, left.start) + fracToken + work.slice(right.end);
+        slash = work.indexOf('/');
+      } else {
+        slash = work.indexOf('/', slash + 1);
+      }
+    }
+  }
+
+  // 5. Format remaining plain math runs and restore stashed HTML tokens
+  const parts = work.split(/(\uE000\d+\uE001)/g);
+  return parts.map((part) => {
+    const m = part.match(/^\uE000(\d+)\uE001$/);
+    if (m) return tokens[Number(m[1])] || '';
+    return formatMathHTML(part);
+  }).join('');
+}
+
+/**
+ * Textbook-grade offline HTML math typesetter for formula boxes, step-by-step derivations,
+ * and curve-fit equations (stacked fractions, radical overbars, vector arrows, equation chips).
+ */
+export function formatFormulaDisplayHTML(str) {
+  const raw = String(str ?? '').trim();
+  if (!raw) return '';
+  const segs = raw.split(/\s{2,}\|\s{2,}/).map((s) => s.trim()).filter(Boolean);
+  if (segs.length > 1) {
+    return `<span class="math-eq-group">${segs.map((s) => `<span class="math-eq-chip">${typesetFormulaSegment(s, 0)}</span>`).join('')}</span>`;
+  }
+  return typesetFormulaSegment(raw, 0);
 }
 
 function parseCanvasFont(fontStr) {
@@ -988,6 +1152,7 @@ export class LabCanvas2D {
       (Math.abs(this.scale - prevScale) > 1e-4 || Math.abs(this.originX - prevOX) > 0.05 || Math.abs(this.originY - prevOY) > 0.05)
     ) {
       this._drawBackdropAndGrid();
+      if (typeof this._afterBackdrop === 'function') this._afterBackdrop();
     }
     this._viewAlignedThisFrame = true;
   }
@@ -1081,6 +1246,7 @@ export class LabCanvas2D {
     this._inFrame = true;
     this._trackRawText = false;
     this._viewAlignedThisFrame = false;
+    this._afterBackdrop = null;
     this.rulerUnit = '';
     this._ensureRawTextTracker();
     const ctx = this.ctx;
@@ -3628,6 +3794,302 @@ export class LabCanvas2D {
     ctx.restore();
   }
 
+  /** Unified Studio Tubular Dynamometer (any orientation from hook/anchor to pull end) */
+  drawDynamometer(wx1, wy1, wx2, wy2, forceVal = 0, maxForce = 50, opts = {}) {
+    const p1 = this.toScreen(wx1, wy1);
+    const p2 = this.toScreen(wx2, wy2);
+    const dx = p2.x - p1.x;
+    const dy = p2.y - p1.y;
+    const span = Math.hypot(dx, dy);
+    if (span < 16) return;
+
+    const ang = Math.atan2(dy, dx);
+    const color = opts.color || PALETTE.amber;
+    const halfH = clamp(opts.halfH ?? 10.5, 6, 15);
+    const showHook = opts.showHook !== false;
+    const showRing = opts.showRing !== false;
+    const showSpring = opts.showSpring !== false;
+    const frac = clamp(Math.abs(forceVal) / Math.max(1e-6, maxForce), 0.04, 0.96);
+
+    const ctx = this.ctx;
+    ctx.save();
+    ctx.translate(p1.x, p1.y);
+    ctx.rotate(ang);
+
+    const tubeStart = showHook ? 7 : 0;
+    const tubeEnd = showRing ? Math.max(tubeStart + 18, span - 8) : span;
+    const tubeW = Math.max(18, tubeEnd - tubeStart);
+
+    // Brass tie eyelet at hook end
+    if (showHook) {
+      ctx.strokeStyle = '#eab308';
+      ctx.lineWidth = 2.3;
+      ctx.beginPath();
+      ctx.arc(3.5, 0, 4.0, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+
+    // Translucent acrylic graduated housing tube
+    const tubeGrad = ctx.createLinearGradient(0, -halfH, 0, halfH);
+    tubeGrad.addColorStop(0, this.isDark ? 'rgba(148, 163, 184, 0.30)' : 'rgba(255, 255, 255, 0.88)');
+    tubeGrad.addColorStop(0.32, this.isDark ? 'rgba(30, 41, 59, 0.58)' : 'rgba(226, 232, 240, 0.76)');
+    tubeGrad.addColorStop(1, this.isDark ? 'rgba(15, 23, 42, 0.82)' : 'rgba(148, 163, 184, 0.58)');
+    ctx.fillStyle = tubeGrad;
+    ctx.strokeStyle = opts.borderColor || '#94a3b8';
+    ctx.lineWidth = opts.borderWidth ?? 1.4;
+    ctx.beginPath();
+    ctx.roundRect(tubeStart, -halfH, tubeW, halfH * 2, 5);
+    ctx.fill();
+    ctx.stroke();
+
+    // Graduated Newton calibration ticks along upper edge
+    const nTicks = 8;
+    ctx.strokeStyle = this.isDark ? 'rgba(226, 232, 240, 0.54)' : 'rgba(51, 65, 85, 0.58)';
+    ctx.lineWidth = 1;
+    for (let i = 1; i < nTicks; i++) {
+      const tx = tubeStart + (i / nTicks) * tubeW;
+      const major = i % 2 === 0;
+      ctx.beginPath();
+      ctx.moveTo(tx, -halfH + 0.8);
+      ctx.lineTo(tx, -halfH + (major ? halfH * 0.62 : halfH * 0.36));
+      ctx.stroke();
+    }
+
+    // Sliding force indicator sleeve
+    const indX = tubeStart + frac * (tubeW - 6);
+    ctx.fillStyle = color === PALETTE.amber ? PALETTE.red : color;
+    ctx.fillRect(indX, -halfH + 1.5, 4.2, (halfH - 1.5) * 2);
+
+    // Brass end cap & ergonomic pull ring
+    if (showRing) {
+      ctx.fillStyle = '#ca8a04';
+      ctx.beginPath();
+      ctx.roundRect(tubeEnd - 3, -halfH + 2, 6, (halfH - 2) * 2, 2);
+      ctx.fill();
+      ctx.strokeStyle = '#f59e0b';
+      ctx.lineWidth = 2.4;
+      ctx.beginPath();
+      ctx.arc(span + 1.5, 0, Math.min(5.5, halfH * 0.56), 0, Math.PI * 2);
+      ctx.stroke();
+    }
+    ctx.restore();
+
+    if (showSpring) {
+      const ux = (wx2 - wx1);
+      const uy = (wy2 - wy1);
+      const wLen = Math.hypot(ux, uy) || 1;
+      const nx = ux / wLen;
+      const ny = uy / wLen;
+      const padA = Math.min(0.14, wLen * 0.14);
+      const padB = Math.min(0.16, wLen * 0.16);
+      this.drawSpring(
+        wx1 + nx * padA,
+        wy1 + ny * padA,
+        wx2 - nx * padB,
+        wy2 - ny * padB,
+        opts.coils ?? 7,
+        opts.springWidth ?? 0.16,
+        color
+      );
+    }
+  }
+
+  /** Unified Studio Slotted Brass/Steel Hanger Mass */
+  drawSlottedMass(wx, wy, wWorld, hWorld, massKg = 1, opts = {}) {
+    const ctx = this.ctx;
+    const p = this.toScreen(wx, wy);
+    const pw = wWorld * this.scale;
+    const ph = hWorld * this.scale;
+    const anchor = opts.anchor || 'center';
+    const topY = anchor === 'top' ? p.y : p.y - ph * 0.5;
+    const midY = topY + ph * 0.5;
+    const tone = opts.tone || 'brass';
+    const label = opts.label || '';
+
+    const palette = tone === 'steel'
+      ? ['#334155', '#64748b', '#e2e8f0', '#94a3b8', '#1e293b']
+      : ['#78350f', '#d97706', '#fef08a', '#ca8a04', '#451a03'];
+
+    ctx.save();
+    // Hanger hook at top
+    ctx.strokeStyle = tone === 'steel' ? '#cbd5e1' : '#eab308';
+    ctx.lineWidth = 2.5;
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.arc(p.x, topY - 4, 5, Math.PI * 0.8, Math.PI * 2.3);
+    ctx.stroke();
+
+    // Central hanger rod
+    ctx.fillStyle = tone === 'steel' ? '#94a3b8' : '#ca8a04';
+    ctx.fillRect(p.x - 2.2, topY - 1, 4.4, 8);
+
+    // Stacked slotted weight discs
+    const nDiscs = clamp(Math.round(massKg), 2, 6);
+    const stackTop = topY + 6;
+    const stackH = Math.max(12, ph - 6);
+    const discH = stackH / nDiscs;
+
+    // Cast shadow
+    ctx.fillStyle = 'rgba(0, 0, 0, 0.25)';
+    ctx.beginPath();
+    ctx.roundRect(p.x - pw * 0.46 + 3, stackTop + 3, pw * 0.92, stackH, 4);
+    ctx.fill();
+
+    for (let i = 0; i < nDiscs; i++) {
+      const dy = stackTop + i * discH;
+      const dw = pw * (i === nDiscs - 1 ? 0.96 : 0.88);
+      const bGrad = ctx.createLinearGradient(p.x - dw * 0.5, dy, p.x + dw * 0.5, dy);
+      bGrad.addColorStop(0, palette[0]);
+      bGrad.addColorStop(0.22, palette[1]);
+      bGrad.addColorStop(0.45, palette[2]);
+      bGrad.addColorStop(0.72, palette[3]);
+      bGrad.addColorStop(1, palette[4]);
+
+      ctx.fillStyle = bGrad;
+      ctx.beginPath();
+      ctx.roundRect(p.x - dw * 0.5, dy + 0.6, dw, Math.max(2, discH - 1.2), 2.5);
+      ctx.fill();
+
+      ctx.strokeStyle = tone === 'steel' ? 'rgba(15, 23, 42, 0.55)' : 'rgba(69, 26, 3, 0.55)';
+      ctx.lineWidth = 1;
+      ctx.stroke();
+
+      // Machined front slot notch
+      ctx.fillStyle = 'rgba(30, 15, 5, 0.44)';
+      ctx.fillRect(p.x - 2.2, dy + 1.5, 4.4, Math.max(1, discH - 3));
+    }
+
+    if (label) {
+      ctx.font = '700 10.5px "JetBrains Mono", monospace';
+      const tw = Math.max(32, ctx.measureText(label).width + 10);
+      ctx.fillStyle = 'rgba(15, 23, 42, 0.76)';
+      ctx.beginPath();
+      ctx.roundRect(p.x - tw * 0.5, midY - 8, tw, 17, 4);
+      ctx.fill();
+      ctx.fillStyle = tone === 'steel' ? '#f8fafc' : '#fef08a';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      drawRichCtxText(ctx, label, p.x, midY + 0.5);
+    }
+    ctx.restore();
+  }
+
+  /** Unified Brass Quadrant Protractor Arc (0°–90° graduated ticks + angle wedge) */
+  drawProtractorArc(wx, wy, rWorld, startRad, endRad, label = '', color = PALETTE.amber) {
+    const ctx = this.ctx;
+    const p = this.toScreen(wx, wy);
+    const r = rWorld * this.scale;
+    const minA = Math.min(startRad, endRad);
+    const maxA = Math.max(startRad, endRad);
+
+    ctx.save();
+    ctx.fillStyle = this.isDark ? 'rgba(245, 158, 11, 0.08)' : 'rgba(217, 119, 6, 0.09)';
+    ctx.beginPath();
+    ctx.moveTo(p.x, p.y);
+    ctx.arc(p.x, p.y, r, 0, -Math.PI * 0.5, true);
+    ctx.closePath();
+    ctx.fill();
+
+    ctx.strokeStyle = this.isDark ? 'rgba(251, 191, 36, 0.35)' : 'rgba(180, 83, 9, 0.38)';
+    ctx.lineWidth = 1.4;
+    ctx.beginPath();
+    ctx.arc(p.x, p.y, r, 0, -Math.PI * 0.5, true);
+    ctx.stroke();
+
+    for (let d = 0; d <= 90; d += 5) {
+      const a = (d * Math.PI) / 180;
+      const major = d % 15 === 0;
+      const rIn = r - (major ? 8 : 4.5);
+      ctx.strokeStyle = major
+        ? (this.isDark ? 'rgba(253, 224, 71, 0.55)' : 'rgba(146, 64, 14, 0.55)')
+        : (this.isDark ? 'rgba(253, 224, 71, 0.25)' : 'rgba(146, 64, 14, 0.28)');
+      ctx.lineWidth = major ? 1.3 : 0.9;
+      ctx.beginPath();
+      ctx.moveTo(p.x + Math.cos(a) * rIn, p.y - Math.sin(a) * rIn);
+      ctx.lineTo(p.x + Math.cos(a) * r, p.y - Math.sin(a) * r);
+      ctx.stroke();
+    }
+
+    ctx.fillStyle = color;
+    ctx.globalAlpha = 0.20;
+    ctx.beginPath();
+    ctx.moveTo(p.x, p.y);
+    ctx.arc(p.x, p.y, r, -minA, -maxA, true);
+    ctx.closePath();
+    ctx.fill();
+
+    ctx.globalAlpha = 0.95;
+    ctx.strokeStyle = color;
+    ctx.lineWidth = 2.4;
+    ctx.beginPath();
+    ctx.arc(p.x, p.y, r, -minA, -maxA, true);
+    ctx.stroke();
+    ctx.restore();
+
+    if (label) {
+      const mid = (startRad + endRad) * 0.5;
+      const lr = rWorld + 0.38;
+      this.queueLabel(label, wx + Math.cos(mid) * lr, wy + Math.sin(mid) * lr, { color });
+    }
+  }
+
+  /** Unified Target Bullseye Pad with Hit Pulse & Flag */
+  drawTargetBullseye(wx, wy, hitPulse = 0) {
+    const ctx = this.ctx;
+    const p = this.toScreen(wx, wy);
+
+    ctx.save();
+    ctx.translate(p.x, p.y);
+
+    if (hitPulse > 0.02) {
+      const gR = 26 + hitPulse * 14;
+      const g = ctx.createRadialGradient(0, -2, 2, 0, -2, gR);
+      g.addColorStop(0, `rgba(16, 185, 129, ${0.55 * hitPulse})`);
+      g.addColorStop(1, 'rgba(16, 185, 129, 0)');
+      ctx.fillStyle = g;
+      ctx.beginPath();
+      ctx.arc(0, -2, gR, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    ctx.fillStyle = '#334155';
+    ctx.strokeStyle = '#94a3b8';
+    ctx.lineWidth = 1.2;
+    ctx.beginPath();
+    ctx.roundRect(-18, -3, 36, 5, 2);
+    ctx.fill();
+    ctx.stroke();
+
+    const rings = [
+      { rx: 16, ry: 5.5, color: '#ef4444' },
+      { rx: 11.5, ry: 4.0, color: '#f8fafc' },
+      { rx: 7.0, ry: 2.6, color: '#ef4444' },
+      { rx: 3.0, ry: 1.2, color: '#facc15' }
+    ];
+    rings.forEach((rg) => {
+      ctx.fillStyle = rg.color;
+      ctx.beginPath();
+      ctx.ellipse(0, -2.5, rg.rx, rg.ry, 0, 0, Math.PI * 2);
+      ctx.fill();
+    });
+
+    ctx.strokeStyle = '#cbd5e1';
+    ctx.lineWidth = 1.6;
+    ctx.beginPath();
+    ctx.moveTo(0, -3);
+    ctx.lineTo(0, -18);
+    ctx.stroke();
+
+    ctx.fillStyle = PALETTE.emerald;
+    ctx.beginPath();
+    ctx.moveTo(0, -18);
+    ctx.lineTo(12, -14);
+    ctx.lineTo(0, -10);
+    ctx.closePath();
+    ctx.fill();
+    ctx.restore();
+  }
+
   /** Graduated Angle Arc / Protractor */
   drawAngleArc(wx, wy, rWorld, startRad, endRad, label = '', color = PALETTE.amber) {
     const p = this.toScreen(wx, wy);
@@ -4874,6 +5336,141 @@ export class LabCanvas2D {
     ctx.restore();
   }
 
+  /** Unified Studio Digital Bench Scale (screen-space pan & LCD readout) */
+  drawDigitalScale(cx, topY, widthPx, heightPx, readingText, opts = {}) {
+    const ctx = this.ctx;
+    const isDark = this.isDark;
+    const deltaText = opts.deltaText || '';
+    const deltaColor = opts.deltaColor || (isDark ? PALETTE.cyan : '#0e7490');
+    const title = opts.title || '';
+
+    ctx.save();
+    // Top stainless weighing pan
+    const panW = widthPx * 0.9;
+    const panH = 8;
+    const panGrad = ctx.createLinearGradient(cx - panW / 2, topY - panH, cx + panW / 2, topY);
+    panGrad.addColorStop(0, isDark ? '#94a3b8' : '#cbd5e1');
+    panGrad.addColorStop(0.5, isDark ? '#e2e8f0' : '#f8fafc');
+    panGrad.addColorStop(1, isDark ? '#64748b' : '#94a3b8');
+    ctx.beginPath();
+    ctx.roundRect(cx - panW / 2, topY - panH, panW, panH, 3);
+    ctx.fillStyle = panGrad;
+    ctx.fill();
+    ctx.strokeStyle = isDark ? '#475569' : '#64748b';
+    ctx.lineWidth = 1.2;
+    ctx.stroke();
+
+    // Stem under pan
+    ctx.fillStyle = isDark ? '#475569' : '#94a3b8';
+    ctx.fillRect(cx - widthPx * 0.14, topY, widthPx * 0.28, 5);
+
+    // Scale chassis body
+    const bodyY = topY + 5;
+    const bodyGrad = ctx.createLinearGradient(cx, bodyY, cx, bodyY + heightPx);
+    bodyGrad.addColorStop(0, isDark ? '#1e293b' : '#f1f5f9');
+    bodyGrad.addColorStop(1, isDark ? '#0f172a' : '#dbe2ea');
+    ctx.beginPath();
+    ctx.roundRect(cx - widthPx / 2, bodyY, widthPx, heightPx, 9);
+    ctx.fillStyle = bodyGrad;
+    ctx.fill();
+    ctx.strokeStyle = isDark ? '#334155' : '#94a3b8';
+    ctx.lineWidth = 1.6;
+    ctx.stroke();
+
+    // Backlit emerald LCD screen
+    const lcdW = widthPx * 0.82;
+    const lcdH = heightPx * 0.52;
+    const lcdX = cx - lcdW / 2;
+    const lcdY = bodyY + heightPx * 0.14;
+    ctx.beginPath();
+    ctx.roundRect(lcdX, lcdY, lcdW, lcdH, 4);
+    ctx.fillStyle = isDark ? '#062019' : '#d1fae5';
+    ctx.fill();
+    ctx.strokeStyle = isDark ? '#0d9488' : '#059669';
+    ctx.lineWidth = 1.1;
+    ctx.stroke();
+
+    ctx.fillStyle = isDark ? '#34d399' : '#065f46';
+    ctx.font = `700 ${clamp(Math.round(heightPx * 0.26), 11, 15)}px ui-monospace, SFMono-Regular, Menlo, monospace`;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(readingText, cx, lcdY + lcdH * 0.52);
+
+    if (deltaText) {
+      ctx.fillStyle = deltaColor;
+      ctx.font = `700 ${clamp(Math.round(heightPx * 0.2), 10, 12)}px "Outfit", system-ui, sans-serif`;
+      ctx.fillText(deltaText, cx, bodyY + heightPx * 0.82);
+    }
+
+    if (title) {
+      ctx.fillStyle = isDark ? '#cbd5e1' : '#334155';
+      ctx.font = '600 11px "Outfit", system-ui, sans-serif';
+      ctx.fillText(title, cx, bodyY + heightPx + 14);
+    }
+    ctx.restore();
+  }
+
+  /** Unified Graduated Glass Piezometer / Manometer Column */
+  drawManometer(mx, wallY, topY, freeSurfY, opts = {}) {
+    const ctx = this.ctx;
+    const wTube = opts.wTube || 0.44;
+    const isSubAtm = Boolean(opts.isSubAtm);
+    const tl = this.toScreen(mx - wTube / 2, topY);
+    const br = this.toScreen(mx + wTube / 2, wallY);
+    const fTop = this.toScreen(mx - wTube / 2 + 0.03, freeSurfY);
+    const fBot = this.toScreen(mx + wTube / 2 - 0.03, wallY);
+
+    ctx.save();
+    ctx.fillStyle = this.isDark ? 'rgba(15, 23, 42, 0.58)' : 'rgba(255, 255, 255, 0.76)';
+    ctx.fillRect(tl.x, tl.y, br.x - tl.x, br.y - tl.y);
+
+    // Volumetric liquid column with meniscus
+    const colGrad = ctx.createLinearGradient(fTop.x, 0, fBot.x, 0);
+    if (isSubAtm) {
+      colGrad.addColorStop(0, 'rgba(217, 119, 6, 0.82)');
+      colGrad.addColorStop(0.5, 'rgba(251, 191, 36, 0.72)');
+      colGrad.addColorStop(1, 'rgba(217, 119, 6, 0.86)');
+    } else {
+      colGrad.addColorStop(0, 'rgba(2, 132, 199, 0.84)');
+      colGrad.addColorStop(0.5, 'rgba(56, 189, 248, 0.76)');
+      colGrad.addColorStop(1, 'rgba(2, 132, 199, 0.88)');
+    }
+    ctx.fillStyle = colGrad;
+    ctx.fillRect(fTop.x, fTop.y, fBot.x - fTop.x, fBot.y - fTop.y);
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.72)';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(fTop.x, fTop.y + 1);
+    ctx.lineTo(fBot.x, fTop.y + 1);
+    ctx.stroke();
+
+    // Graduated scale ticks
+    ctx.strokeStyle = this.isDark ? 'rgba(226, 232, 240, 0.45)' : 'rgba(15, 23, 42, 0.40)';
+    ctx.lineWidth = 1;
+    for (let k = 1; k <= 7; k++) {
+      const ty = br.y + (tl.y - br.y) * (k / 8);
+      ctx.beginPath();
+      ctx.moveTo(br.x - 1, ty);
+      ctx.lineTo(br.x - (k % 2 === 0 ? 8 : 5), ty);
+      ctx.stroke();
+    }
+
+    // Brass compression fitting collar at pipe junction
+    ctx.fillStyle = '#d97706';
+    ctx.fillRect(tl.x - 2, br.y - 4, (br.x - tl.x) + 4, 6);
+
+    ctx.strokeStyle = this.colors.glassStroke;
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(tl.x, tl.y);
+    ctx.lineTo(tl.x, br.y);
+    ctx.moveTo(br.x, br.y);
+    ctx.lineTo(br.x, tl.y);
+    ctx.lineTo(tl.x, tl.y);
+    ctx.stroke();
+    ctx.restore();
+  }
+
   /**
    * Photorealistic Alnico N/S Bar Magnet with 3D Brushed Enamel Shading
    */
@@ -5432,6 +6029,118 @@ export class LabCanvas2D {
     ctx.fill();
     ctx.stroke();
 
+    ctx.restore();
+  }
+
+  /** Unified Optical Bench Post & Sliding Anodized Carrier Rider */
+  drawOpticalBenchMount(wx, topY, benchY, opts = {}) {
+    const ctx = this.ctx;
+    const pTop = this.toScreen(wx, topY);
+    const pBot = this.toScreen(wx, benchY);
+    const stemW = opts.stemW || 6;
+    const riderW = opts.riderW || 26;
+
+    ctx.save();
+    // Brushed stainless steel vertical post
+    const postGrad = ctx.createLinearGradient(pTop.x - stemW * 0.5, 0, pTop.x + stemW * 0.5, 0);
+    postGrad.addColorStop(0, '#334155');
+    postGrad.addColorStop(0.42, '#e2e8f0');
+    postGrad.addColorStop(1, '#1e293b');
+    ctx.fillStyle = postGrad;
+    ctx.fillRect(pTop.x - stemW * 0.5, pTop.y, stemW, Math.max(0, pBot.y - pTop.y - 6));
+
+    // Sliding anodized optical bench carrier block
+    const carGrad = ctx.createLinearGradient(0, pBot.y - 10, 0, pBot.y);
+    carGrad.addColorStop(0, '#475569');
+    carGrad.addColorStop(1, '#0f172a');
+    ctx.fillStyle = carGrad;
+    ctx.strokeStyle = '#94a3b8';
+    ctx.lineWidth = 1.2;
+    ctx.beginPath();
+    ctx.roundRect(pBot.x - riderW * 0.5, pBot.y - 9, riderW, 9, [3, 3, 0, 0]);
+    ctx.fill();
+    ctx.stroke();
+
+    // Machined height-adjustment collar ring with horizontal brass lock pin
+    const colY = pBot.y - Math.min(18, Math.max(11, (pBot.y - pTop.y) * 0.35));
+    if (pBot.y - pTop.y > 14) {
+      ctx.fillStyle = '#334155';
+      ctx.strokeStyle = '#cbd5e1';
+      ctx.lineWidth = 0.85;
+      ctx.beginPath();
+      ctx.roundRect(pTop.x - stemW * 0.92, colY - 3, stemW * 1.84, 6, 1.5);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = '#eab308';
+      ctx.fillRect(pTop.x + stemW * 0.9, colY - 1.5, 4.5, 3);
+    }
+
+    // Center dovetail vernier index witness triangle
+    ctx.fillStyle = '#38bdf8';
+    ctx.beginPath();
+    ctx.moveTo(pBot.x, pBot.y);
+    ctx.lineTo(pBot.x - 2.8, pBot.y - 4);
+    ctx.lineTo(pBot.x + 2.8, pBot.y - 4);
+    ctx.closePath();
+    ctx.fill();
+
+    // Knurled brass thumbscrew lock knob
+    const knX = pBot.x + riderW * 0.28;
+    const knY = pBot.y - 4.6;
+    const knG = ctx.createRadialGradient(knX - 0.8, knY - 0.8, 0.5, knX, knY, 3.3);
+    knG.addColorStop(0, '#fef08a');
+    knG.addColorStop(0.65, '#ca8a04');
+    knG.addColorStop(1, '#713f12');
+    ctx.fillStyle = knG;
+    ctx.strokeStyle = '#422006';
+    ctx.lineWidth = 0.7;
+    ctx.beginPath();
+    ctx.arc(knX, knY, 3.0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  /** Unified Optical Borosilicate Glass Prism (3 world-space vertices {x, y}) */
+  drawGlassPrism(pA, pB, pC, opts = {}) {
+    const ctx = this.ctx;
+    const sA = this.toScreen(pA.x, pA.y);
+    const sB = this.toScreen(pB.x, pB.y);
+    const sC = this.toScreen(pC.x, pC.y);
+    const minY = Math.min(sA.y, sB.y, sC.y);
+    const maxY = Math.max(sA.y, sB.y, sC.y);
+    const cx = (sA.x + sB.x + sC.x) / 3;
+    const tint = opts.tint || 'rgba(125, 211, 252, 0.22)';
+    const edge = opts.edge || '#38bdf8';
+
+    ctx.save();
+    if (opts.shadow) {
+      ctx.fillStyle = this.isDark ? 'rgba(0, 0, 0, 0.42)' : 'rgba(15, 23, 42, 0.16)';
+      ctx.beginPath();
+      ctx.ellipse(cx, maxY + 8, Math.abs(sC.x - sB.x) * 0.44 + 14, 6, 0, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    const pg = ctx.createLinearGradient(cx - 50, minY, cx + 50, maxY);
+    pg.addColorStop(0, 'rgba(224, 242, 254, 0.30)');
+    pg.addColorStop(0.35, tint);
+    pg.addColorStop(0.75, 'rgba(56, 189, 248, 0.14)');
+    pg.addColorStop(1, 'rgba(186, 230, 253, 0.32)');
+    ctx.fillStyle = pg;
+    ctx.beginPath();
+    ctx.moveTo(sA.x, sA.y);
+    ctx.lineTo(sB.x, sB.y);
+    ctx.lineTo(sC.x, sC.y);
+    ctx.closePath();
+    ctx.fill();
+
+    // Inner Fresnel bevel refraction rim
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.22)';
+    ctx.lineWidth = 4;
+    ctx.stroke();
+    ctx.strokeStyle = edge;
+    ctx.lineWidth = 2.0;
+    ctx.stroke();
     ctx.restore();
   }
 
@@ -6587,11 +7296,6 @@ export class LabCanvas2D {
       }
 
       ctx.save();
-      if (colored && !box.plain && !this.exhibitHighContrast) {
-        ctx.fillStyle = box.color;
-        this._roundRect(ctx, rx + 2, ry + 4, 2.5, box.h - 8, 1.25);
-        ctx.fill();
-      }
       ctx.translate(box.x, box.y + 0.5);
       ctx.scale(box.fit, 1);
       ctx.fillStyle = textColor;

@@ -45,7 +45,7 @@ export const ATOM_STRUCTURE_SIM = {
     { id: 'charge', label: 'Yük durumu', type: 'select', default: 'neutral', options: [
       { value: 'neutral', label: 'Nötr' }, { value: 'positive', label: '+1 iyon' }
     ] },
-    { id: 'energyLevel', visibleWhen: st => readAtom(st).electrons > 0, label: 'Uyarılmış Düzey', min: 1, max: 4, step: 1, default: 1, unit: '' }
+    { id: 'energyLevel', integer: true, visibleWhen: st => readAtom(st).electrons > 0, label: 'Uyarılmış Düzey', min: 1, max: 4, step: 1, default: 1, unit: '' }
   ],
   presets: [
     { label: 'Nötr Hidrojen', values: { atom: 'h', charge: 'neutral', energyLevel: 1 } },
@@ -69,7 +69,7 @@ export const ATOM_STRUCTURE_SIM = {
     const availableWidth = lab.width - lab.insets.left - lab.insets.right;
     const availableHeight = lab.height - lab.insets.top - lab.insets.bottom;
     const portrait = availableWidth < availableHeight * 1.12;
-    lab.setView(0, 0.1, portrait ? 8.8 : 14.2, '', portrait ? 10.6 : 6.9);
+    lab.setView(0, 0.1, portrait ? 6.9 : 13.6, '', portrait ? 10.6 : 6.9);
     lab.drawStudioBay({ mode: 'heat' });
     const { ctx } = lab;
     const centerX = portrait ? 0 : -3.45;
@@ -567,12 +567,19 @@ export const ATOM_STRUCTURE_SIM = {
     context.electronBeads?.forEach((entry, i) => {
       const show = i < atom.electrons;
       entry.holder.visible = show;
+      if (context.orbitRings?.[i]) context.orbitRings[i].visible = false;
       if (show) {
         const outer = i === atom.electrons - 1;
         const a = entry.ang + t * (i >= 2 ? 0.58 : 0.92) / (outer ? Math.sqrt(nLevel) : 1);
         const scale = outer ? boost : 1;
-        context.orbitRings[i].scale.setScalar(scale);
-        entry.bead.position.set(entry.rad * scale * Math.cos(a), entry.rad * scale * Math.sin(a), 0);
+        // Kuantum olasılık bulutu içinde zamana bağlı konum dağılımı (klasik dairesel yörünge yerine)
+        const radialJitter = 1 + 0.16 * Math.sin(t * 1.9 + i * 2.1);
+        const zJitter = 0.22 * entry.rad * scale * Math.cos(t * 1.4 + i * 1.7);
+        entry.bead.position.set(
+          entry.rad * scale * radialJitter * Math.cos(a),
+          entry.rad * scale * radialJitter * Math.sin(a),
+          zJitter
+        );
       }
     });
     context.display.paint(`${atom.label}:${atom.charge}:${nLevel}`, g => {
@@ -587,37 +594,65 @@ export const ATOM_STRUCTURE_SIM = {
   measure(state) {
     const { label, protons, neutrons, electrons, charge } = readAtom(state);
     const nLevel = clamp(Math.round(Number(state.energyLevel) || 1), 1, 4);
-    const eLevel = -13.6 / (nLevel * nLevel);
-    const zEff = Math.max(1, protons);
-    const peakR = (nLevel * nLevel) / zEff;
-    const radialProb = (r, z, n) => {
-      const u = (Math.max(0, r) * z) / (n * n);
-      return u * u * Math.exp(2 - 2 * u);
+    // Slater perdelemeli etkin çekirdek yükü ve fiziksel kabuk/iyonlaşma enerjisi (eV)
+    let zEff = 1;
+    let eGround = -13.6;
+    if (protons === 2) {
+      zEff = electrons === 1 ? 2.0 : 1.7;
+      eGround = electrons === 1 ? -54.4 : -24.59;
+    } else if (protons === 3) {
+      zEff = electrons <= 2 ? 2.7 : 1.3;
+      eGround = electrons <= 2 ? -75.64 : -5.39;
+    }
+    const eLevel = eGround / (nLevel * nLevel);
+    const orbitalName = `${nLevel}s`;
+    const nodeCount = nLevel - 1;
+    // Gerçek hidrojenik ns radyal olasılık yoğunluğu P_ns(r) = r² |R_n0(r)|² (n−1 düğümlü)
+    const rawRadial = (r, z, n) => {
+      const rho = (2 * Math.max(0, r) * z) / n;
+      let poly = 1;
+      if (n === 2) poly = 2 - rho;
+      else if (n === 3) poly = 6 - 6 * rho + rho * rho;
+      else if (n === 4) poly = 24 - 36 * rho + 12 * rho * rho - rho * rho * rho;
+      return rho * rho * poly * poly * Math.exp(-rho);
     };
+    const xMaxPlot = Math.max(5.0, (nLevel * nLevel * 2.8) / zEff);
+    let maxVal = 1e-9;
+    let peakR = 1 / zEff;
+    for (let i = 1; i <= 200; i++) {
+      const rx = (i / 200) * xMaxPlot;
+      const v = rawRadial(rx, zEff, nLevel);
+      if (v > maxVal) { maxVal = v; peakR = rx; }
+    }
+    let maxH1 = 1e-9;
+    for (let i = 1; i <= 120; i++) {
+      const v = rawRadial((i / 120) * 5, 1, 1);
+      if (v > maxH1) maxH1 = v;
+    }
     return {
       metrics: [
-        { label: 'Proton', value: protons, unit: '' },
-        { label: 'Elektron', value: electrons, unit: '' },
-        { label: 'Enerji Düzeyi (n)', value: electrons ? nLevel : '—', unit: '' },
-        { label: 'Bohr Düzeyi (H eşd.)', value: electrons ? eLevel.toFixed(2) : '—', unit: electrons ? 'eV' : '' }
+        { label: 'Proton / Elektron', value: `${protons} / ${electrons}`, unit: '' },
+        { label: 'Orbital / Kabuk', value: electrons ? `${orbitalName} (n=${nLevel})` : '—', unit: '' },
+        { label: 'Düğüm Sayısı', value: electrons ? nodeCount : '—', unit: '' },
+        { label: 'Enerji Düzeyi', value: electrons ? eLevel.toFixed(2) : '—', unit: electrons ? 'eV' : '' }
       ],
       headers: ['Element', 'Proton', 'Nötron', 'Elektron', 'Net yük (e)'],
       row: [label, protons, neutrons, electrons, charge],
-      note: electrons ? 'Grafik, hidrojen benzeri tek elektron için ölçeklenmiş bir örnektir.' : 'H⁺ iyonunun bağlı elektronu yoktur.',
+      note: electrons ? 'Modern atom modelinde elektron belirli bir yörüngede değil, olasılık bulutu (orbital) içinde bulunur.' : 'H⁺ iyonunun bağlı elektronu yoktur.',
       plot: !electrons ? null : {
-        title: `${label} — Radyal Olasılık Profili`,
+        title: `${label} — ${orbitalName} Elektron Bulutu Olasılık Dağılımı`,
         xLabel: 'Çekirdekten Uzaklık (r / a₀)',
-        yLabel: 'Göreli Olasılık P(r)',
+        yLabel: 'Göreli Bulunma Olasılığı',
         xMin: 0,
-        xMax: Math.max(4.5, peakR * 2.1),
+        xMax: xMaxPlot,
         yMin: 0,
         yMax: 1.15,
         color: PALETTE.cyan,
-        primaryLabel: `${label} (n=${nLevel}, tepe: ${peakR.toFixed(2)} a₀)`,
-        secondaryLabel: 'Temel hal (n=1, H)',
+        primaryLabel: `${label} (${orbitalName}, en olası: ${peakR.toFixed(1)} a₀)`,
+        secondaryLabel: 'Temel hâl (1s, H)',
         secondaryColor: PALETTE.orange,
-        curveFn: (r) => radialProb(r, zEff, nLevel),
-        secondaryFn: (r) => radialProb(r, 1, 1),
+        curveFn: (r) => rawRadial(r, zEff, nLevel) / maxVal,
+        secondaryFn: (r) => rawRadial(r, 1, 1) / maxH1,
         point: { x: peakR, y: 1 }
       }
     };

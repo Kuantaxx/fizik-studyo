@@ -915,7 +915,7 @@ export const GRADE11_EM = [
     },
     render2D(lab, st) {
       const portrait = lab.width - lab.insets.left - lab.insets.right < 560;
-      lab.setView(portrait ? 0 : -0.36, portrait ? -0.35 : 0, portrait ? 9.6 : 10.95, 'm', portrait ? 10.3 : 8.5);
+      lab.setView(portrait ? 0 : -0.36, portrait ? -0.35 : 0, portrait ? 7.9 : 9.3, 'm', portrait ? 10.3 : 7.65);
       lab.drawStudioBay({ mode: 'em' });
       const ctx = lab.ctx;
       const p0 = lab.toScreen(0, 0);
@@ -973,7 +973,7 @@ export const GRADE11_EM = [
           ctx.stroke();
 
           // 4 animated directional chevrons + luminous flux beads orbiting with RHR
-          const orbPhase = idx * 0.43 - (st.fluxPhase || 0);
+          const orbPhase = idx * 0.43 + (st.fluxPhase || 0);
           for (let k = 0; k < 4; k++) {
             const a = (k * Math.PI) / 2 + orbPhase;
             const cx = p0.x + Math.cos(a) * rPx;

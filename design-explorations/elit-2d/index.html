@@ -1,0 +1,332 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Fizik Stüdyo — 2B Anasayfa Elit Tasarım Galerisi (Tur 2)</title>
+<style>
+@font-face {
+  font-family: 'Bricolage Grotesque';
+  src: url('../alternatif-anasayfa/_shared/fonts/bricolage-grotesque-normal-200_800-latin-ext.woff2') format('woff2');
+  font-weight: 200 800;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Fraunces';
+  src: url('../alternatif-anasayfa/_shared/fonts/fraunces-italic-300_900-latin-ext.woff2') format('woff2');
+  font-weight: 300 900;
+  font-style: italic;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Outfit';
+  src: url('../alternatif-anasayfa/_shared/fonts/Outfit-LatinExt.woff2') format('woff2');
+  font-weight: 300 700;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'JetBrains Mono';
+  src: url('../alternatif-anasayfa/_shared/fonts/JetBrainsMono-LatinExt.woff2') format('woff2');
+  font-weight: 400 600;
+  font-style: normal;
+  font-display: swap;
+}
+
+:root {
+  --bg: #F3EFE8;
+  --card: #FAF8F4;
+  --ink: #131924;
+  --muted: #4E596A;
+  --line: rgba(19, 25, 36, 0.12);
+  --cyan: #0284C7;
+  --amber: #D97706;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+  background: var(--bg);
+  color: var(--ink);
+  font-family: 'Outfit', system-ui, sans-serif;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+}
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background:
+    radial-gradient(900px 480px at 10% 0%, rgba(255,255,255,0.9), transparent 60%),
+    radial-gradient(760px 440px at 90% 10%, rgba(2, 132, 199, 0.08), transparent 60%);
+}
+a { color: inherit; text-decoration: none; }
+
+.wrap {
+  max-width: 1340px;
+  margin: 0 auto;
+  padding: 40px 28px 72px;
+}
+.head {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 20px;
+  flex-wrap: wrap;
+  margin-bottom: 34px;
+  padding-bottom: 24px;
+  border-bottom: 1px solid var(--line);
+}
+.kicker {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 11.5px;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  color: var(--amber);
+  font-weight: 600;
+}
+h1 {
+  margin-top: 8px;
+  font-family: 'Bricolage Grotesque', sans-serif;
+  font-size: clamp(30px, 3.6vw, 48px);
+  font-weight: 700;
+  line-height: 1.05;
+  letter-spacing: -0.03em;
+}
+h1 em {
+  font-family: 'Fraunces', Georgia, serif;
+  font-style: italic;
+  font-weight: 500;
+  color: var(--cyan);
+}
+.lead {
+  margin-top: 10px;
+  font-size: 15px;
+  color: var(--muted);
+  max-width: 62ch;
+}
+.btn-prod {
+  padding: 10px 16px;
+  border-radius: 11px;
+  background: #131924;
+  color: #FFFFFF;
+  font-size: 13.5px;
+  font-weight: 600;
+}
+.btn-prod:hover { background: var(--cyan); }
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 22px;
+}
+.card {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 22px;
+  padding: 14px;
+  box-shadow: 0 1px 0 rgba(255,255,255,0.9) inset, 0 18px 40px -24px rgba(19, 25, 36, 0.22);
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  transition: transform 0.22s ease, border-color 0.22s ease;
+}
+.card:hover {
+  transform: translateY(-5px);
+  border-color: var(--cyan);
+}
+.preview {
+  position: relative;
+  border-radius: 15px;
+  overflow: hidden;
+  aspect-ratio: 16 / 10;
+  background: #0B1018;
+}
+.preview canvas { width: 100%; height: 100%; display: block; }
+.preview-num {
+  position: absolute;
+  top: 10px; left: 10px;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 11px;
+  font-weight: 600;
+  padding: 4px 9px;
+  border-radius: 8px;
+  background: rgba(11, 16, 24, 0.72);
+  color: #F8FAFC;
+  backdrop-filter: blur(8px);
+}
+.preview-num.light {
+  background: rgba(255, 255, 255, 0.88);
+  color: #0B2545;
+}
+.body {
+  padding: 4px 6px 6px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  flex: 1;
+}
+.palette-dots {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+.dot {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  border: 1px solid rgba(0,0,0,0.14);
+}
+.title {
+  font-family: 'Bricolage Grotesque', sans-serif;
+  font-size: 22px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+.desc {
+  font-size: 13.5px;
+  color: var(--muted);
+  line-height: 1.52;
+}
+.highlights {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  margin-top: 4px;
+  font-size: 12.5px;
+  color: var(--ink);
+}
+.highlights li::before {
+  content: '• ';
+  color: var(--cyan);
+  font-weight: 700;
+}
+.open-btn {
+  margin-top: auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 11px 16px;
+  border-radius: 12px;
+  background: #131924;
+  color: #FFFFFF;
+  font-weight: 600;
+  font-size: 13.5px;
+  transition: background 0.16s ease;
+}
+.open-btn:hover { background: var(--cyan); }
+
+@media (max-width: 1020px) {
+  .grid { grid-template-columns: 1fr; }
+}
+</style>
+</head>
+<body>
+
+<div class="wrap">
+  <header class="head">
+    <div>
+      <div class="kicker">Fizik Stüdyo · 2B Anasayfa Konseptleri · Tur 2</div>
+      <h1>Canlı simülasyon odaklı <em>üç yeni yön.</em></h1>
+      <p class="lead">
+        Metin ağırlıklı düz listeleri tamamen bıraktık. Her üç konseptte giriş (hero) alanı etkileşimli canlı fizik sahnesine dönüştü ve 193 deneyin tamamı canlı Canvas 2D simülasyon pencereleriyle çalışıyor.
+      </p>
+    </div>
+    <a class="btn-prod" href="../../index.html">Mevcut Uygulamaya Dön →</a>
+  </header>
+
+  <main class="grid" id="galleryGrid">
+    <article class="card">
+      <a class="preview" href="01-optik-tezgah/index.html">
+        <canvas data-sim-code="FİZ.11.3.8" data-sim-theme="Optik" data-sim-title="Prizma Kırılması" data-palette="optical-dark"></canvas>
+        <span class="preview-num">01 · OPTİK TEZGÂH</span>
+      </a>
+      <div class="body">
+        <div class="palette-dots" aria-label="Renk paleti">
+          <span class="dot" style="background:#F3EFE8"></span>
+          <span class="dot" style="background:#0B1018"></span>
+          <span class="dot" style="background:#38BDF8"></span>
+          <span class="dot" style="background:#F59E0B"></span>
+        </div>
+        <h2 class="title">Optik Tezgâh</h2>
+        <p class="desc">
+          Sıcak seramik alabaster gövde içine gömülü derin grafit optik tezgâh. İmleçle ışık demetini prizmadan kır, çift yarık girişimini veya mercek odağını canlı ayarla.
+        </p>
+        <ul class="highlights">
+          <li>İki yüzeyli malzeme derinliği: sıcak seramik + gömülü optik sahne</li>
+          <li>Prizma, Çift Yarık ve Mercek arasında tek tıkla canlı sahne geçişi</li>
+          <li>193 deney kartında koyu optik pencereli canlı simülasyonlar</li>
+        </ul>
+        <a class="open-btn" href="01-optik-tezgah/index.html">Optik Tezgâhı İncele →</a>
+      </div>
+    </article>
+
+    <article class="card">
+      <a class="preview" href="02-dalga-havuzu/index.html">
+        <canvas data-sim-code="FİZ.12.3.2" data-sim-theme="Dalgalar" data-sim-title="Su Dalgalarında Girişim" data-palette="daylight-glass"></canvas>
+        <span class="preview-num light">02 · DALGA HAVUZU</span>
+      </a>
+      <div class="body">
+        <div class="palette-dots" aria-label="Renk paleti">
+          <span class="dot" style="background:#EAF1F6"></span>
+          <span class="dot" style="background:#0B2545"></span>
+          <span class="dot" style="background:#0284C7"></span>
+          <span class="dot" style="background:#C2410C"></span>
+        </div>
+        <h2 class="title">Dalga Havuzu</h2>
+        <p class="desc">
+          Ferah gün ışığı alan mineral inci ve buzlu kristal derinlik. Tam genişlikte etkileşimli dalga leğeni: yüzeye tıkladığın her noktadan canlı dalga darbeleri yayılır.
+        </p>
+        <ul class="highlights">
+          <li>Tıklanabilir tam genişlikli dalga girişimi, durgun dalga ve Doppler sahnesi</li>
+          <li>Asimetrik bento vitrin: öne çıkan deney geniş panoramik pencerede</li>
+          <li>Aydınlık laboratuvar paletine uyumlu canlı simülasyon kartları</li>
+        </ul>
+        <a class="open-btn" href="02-dalga-havuzu/index.html">Dalga Havuzunu İncele →</a>
+      </div>
+    </article>
+
+    <article class="card">
+      <a class="preview" href="03-gozlemevi-sahne/index.html">
+        <canvas data-sim-code="FİZ.11.1.10-kepler" data-sim-theme="Kuvvet ve Hareket" data-sim-title="Kepler Yörüngeleri" data-palette="brass-slate"></canvas>
+        <span class="preview-num">03 · GÖZLEMEVİ SAHNESİ</span>
+      </a>
+      <div class="body">
+        <div class="palette-dots" aria-label="Renk paleti">
+          <span class="dot" style="background:#0B0F18"></span>
+          <span class="dot" style="background:#D4A359"></span>
+          <span class="dot" style="background:#E05A3A"></span>
+          <span class="dot" style="background:#F7F3EA"></span>
+        </div>
+        <h2 class="title">Gözlemevi Sahnesi</h2>
+        <p class="desc">
+          Fırçalanmış pirinç, sıcak fildişi ve kadife gözlemevi arduvazı. Sahneye tıklayarak kütle çekim yörüngesine yeni uydular fırlat, çift sarkacı tetikle veya pusula alanını bük.
+        </p>
+        <ul class="highlights">
+          <li>Gerçek yörünge, çift sarkaç kaosu ve manyetik pusula etkileşimli sahne</li>
+          <li>Yatay kaydırılabilir seçilmiş sahne şeridi + tam arşiv ızgarası</li>
+          <li>Pirinç-arduvaz enstrüman estetiğiyle canlı simülasyon kartları</li>
+        </ul>
+        <a class="open-btn" href="03-gozlemevi-sahne/index.html">Gözlemevi Sahnesini İncele →</a>
+      </div>
+    </article>
+  </main>
+</div>
+
+<script src="_shared/sim-thumbs.js"></script>
+<script>
+(function () {
+  'use strict';
+  ['optical-dark', 'daylight-glass', 'brass-slate'].forEach((pal) => {
+    const engine = window.FizikSimThumbs.createEngine(pal);
+    document.querySelectorAll(`canvas[data-palette="${pal}"]`).forEach((cv) => {
+      engine.observeAll(cv.parentElement);
+    });
+  });
+})();
+</script>
+</body>
+</html>

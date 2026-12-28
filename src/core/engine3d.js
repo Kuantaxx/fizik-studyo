@@ -3026,7 +3026,23 @@ export class LabViewport3D {
       for (const x of [box.min.x, box.max.x]) for (const y of [box.min.y, box.max.y])
         for (const z of [box.min.z, box.max.z]) include(x, y, z);
     }
-    const zoom = extent > 0.935 ? 0.935 / extent : 1;
+    // Only move closer when the rest of the apparatus fits too. Decorative
+    // geometry can veto magnification, but must never push the camera back.
+    const limit = 0.935;
+    let zoom = extent > limit ? limit / extent : 1;
+    if (extent < limit && !this._followingDetail) {
+      this.simRoot.traverseVisible(node => {
+        if (extent >= limit || node.userData.isBench || node.userData.isContactAO) return;
+        if (!(node.isMesh || node.isLine || node.isPoints)) return;
+        const source = node.isInstancedMesh ? node : node.geometry;
+        if (!source.boundingBox) source.computeBoundingBox();
+        if (!source.boundingBox || source.boundingBox.isEmpty()) return;
+        box.copy(source.boundingBox).applyMatrix4(node.matrixWorld);
+        for (const x of [box.min.x, box.max.x]) for (const y of [box.min.y, box.max.y])
+          for (const z of [box.min.z, box.max.z]) include(x, y, z);
+      });
+      if (extent > 0 && extent < limit) zoom = Math.min(1.35, limit / extent);
+    }
     if (camera.zoom !== zoom) {
       camera.zoom = zoom;
       camera.updateProjectionMatrix();

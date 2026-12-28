@@ -560,11 +560,14 @@ export const GRADE9_EXTRA_TYMM = [
       explanation: 'SI sistemindeki 7 temel büyüklükten biri Elektrik Akım Şiddeti (Ampermetre ile ölçülür); Kuvvet, Enerji ve Basınç ise türetilmiş büyüklüklerdir.'
     },
     init(state) {
-      state.t = 0;
-      state.animT = 0;
+      state.simT = 0;
+    },
+    onControlChange(state) {
+      state.simT = 0;
     },
     update(state, dt) {
-      state.animT = (state.animT || 0) + Math.min(0.05, Math.max(0, Number(dt) || 0));
+      const tMax = Math.max(0.5, Number(state.tVal) || 2.0);
+      state.simT = Math.min(tMax, Math.max(0, Number(state.simT) || 0) + Math.min(0.05, Math.max(0, Number(dt) || 0)));
     },
     render2D(lab, state) {
       lab.setView(0, 0, 16.2, '', 8.6);
@@ -577,7 +580,7 @@ export const GRADE9_EXTRA_TYMM = [
       const lVal = clamp(Number(state.lVal) || 4, 1, 10);
       const tVal = clamp(Number(state.tVal) || 2.0, 0.5, 5.0);
       const val = mVal ** d.expM * lVal ** d.expL * tVal ** d.expT;
-      const t = state.animT || state.t || 0;
+      const t = Math.min(tVal, Math.max(0, Number(state.simT ?? state.t) || 0));
       const accent = dark ? '#34d399' : '#059669';
 
       const active = new Set();
@@ -586,7 +589,6 @@ export const GRADE9_EXTRA_TYMM = [
       if (d.expT !== 0) active.add(6);
 
       const siBreakdown = ['kg·m/s²', 'kg/(m·s²)', 'kg·m²/s²', 'kg·m²/s³', 'm/s'][dIdx];
-      const siFormula = ['m·L / t²', 'm / (L·t²)', 'm·L² / t²', 'm·L² / t³', 'L / t'][dIdx];
 
       // Unified Studio Stage Layout (matching flagship physics_six_worlds & motion_types)
       const L = getStageLayout(lab, { headerH: 50, footerH: 64, padX: 16, padY: 10, gap: 10 });
@@ -595,7 +597,7 @@ export const GRADE9_EXTRA_TYMM = [
 
       // 1) Flagship Studio Header
       drawStageHeader(ctx, L.header, `${d.name} (${d.symbol}) · SI Ölçüm Tezgâhı`, {
-        subtitle: `Türetilmiş büyüklük = ${siBreakdown}  (${siFormula})`,
+        subtitle: `SI temel birim açılımı: ${siBreakdown}`,
         badge: `${fmt(val, 2)} ${d.symbol}`,
         accent: d.color,
         dark
@@ -690,8 +692,8 @@ export const GRADE9_EXTRA_TYMM = [
         drawOpticalRail(ctx, appL, appR, railY, railH, dark, Math.max(18, Math.round(lVal * 4)));
         drawDimBracket(ctx, appL + 18 * uScale, benchY + 2, appR - 18 * uScale, benchY + 2, `L = ${fmt(lVal, 1)} m`, '#38bdf8', dark, 6);
 
-        const cycle = (t * clamp(1.15 / tVal, 0.35, 2.2)) % 1;
-        const prog = dIdx === 0 ? cycle * cycle : cycle;
+        const u = clamp(t / tVal, 0, 1);
+        const prog = dIdx === 0 ? u * u : u;
         const spanPx = (0.38 + (lVal / 10) * 0.62) * (appW - 134 * uScale);
         const carX = appL + 52 * uScale + prog * spanPx;
         const carW = 86 * uScale;
@@ -701,9 +703,30 @@ export const GRADE9_EXTRA_TYMM = [
 
         if (dIdx === 0) {
           const postX = appR - 22 * uScale;
+          const cableY = carBotY - carH * 0.45;
           drawMetalRect(ctx, postX - 11 * uScale, railY - 76 * uScale, 22 * uScale, 76 * uScale, { tone: 'steel', dir: 'h', radius: 4, bolts: true });
-          drawBrassPin(ctx, postX - 11 * uScale, carBotY - carH * 0.45, 4 * uScale, 'brass');
-          drawHorizHelixSpring(carX + carW * 0.5 + 4, postX - 14 * uScale, carBotY - carH * 0.45, 11, 7.5 * uScale);
+          drawStatusLED(ctx, postX, railY - 66 * uScale, 3.2 * uScale, '#ef4444', true, dark);
+          drawBrassPin(ctx, postX - 11 * uScale, cableY, 4 * uScale, 'brass');
+          // Tension cable pulling the cart right (consistent with +F force direction)
+          ctx.save();
+          ctx.strokeStyle = dark ? '#cbd5e1' : '#334155';
+          ctx.lineWidth = Math.max(2.2, 3.0 * uScale);
+          ctx.beginPath();
+          ctx.moveTo(carX + carW * 0.5 + 2, cableY);
+          ctx.lineTo(postX - 11 * uScale, cableY);
+          ctx.stroke();
+          ctx.restore();
+          const dynW = clamp(46 * uScale, 36, 56);
+          const dynH = clamp(16 * uScale, 13, 20);
+          const dynX = clamp(carX + carW * 0.5 + 6 * uScale, carX + carW * 0.5 + 4, postX - 14 * uScale - dynW);
+          if (postX - 14 * uScale - (carX + carW * 0.5 + 6 * uScale) > dynW + 4) {
+            drawMetalRect(ctx, dynX, cableY - dynH * 0.5, dynW, dynH, { tone: 'anodized', dir: 'v', radius: 4 });
+            ctx.save();
+            ctx.fillStyle = d.color;
+            const gaugeFrac = clamp(val / 40, 0.12, 0.92);
+            ctx.fillRect(dynX + 5 * uScale, cableY - 2.5 * uScale, (dynW - 10 * uScale) * gaugeFrac, 5 * uScale);
+            ctx.restore();
+          }
         } else {
           const g1X = appL + 52 * uScale;
           const g2X = g1X + spanPx;
@@ -783,7 +806,7 @@ export const GRADE9_EXTRA_TYMM = [
         const cylH = clamp(128 * uScale, 98, 152);
         const cylTop = benchY - cylH;
         const compFrac = clamp(val / 28, 0.14, 0.70);
-        const fluidH = cylH * (0.80 - compFrac * 0.45) + Math.sin(t * 2.4) * 2.2 * uScale;
+        const fluidH = cylH * (0.80 - compFrac * 0.45);
         const pistonY = benchY - fluidH;
 
         drawContactShadow(ctx, appCx, benchY + 1, cylW * 0.62, 5, 0.36);
@@ -826,7 +849,7 @@ export const GRADE9_EXTRA_TYMM = [
         const topY = by + 18 * uScale;
         const pulX = appCx + 16 * uScale;
         const pulY = topY + 24 * uScale;
-        const lift = 0.5 - 0.5 * Math.cos(t * clamp(2.6 / tVal, 0.7, 3.4));
+        const lift = clamp(t / tVal, 0, 1);
         const maxStroke = clamp((42 + (lVal / 10) * 56) * uScale, 36, Math.max(44, benchY - pulY - 64 * uScale));
         const blockW = (52 + (mVal / 20) * 20) * uScale;
         const blockH = (28 + (mVal / 20) * 14) * uScale;
@@ -1158,24 +1181,37 @@ export const GRADE9_EXTRA_TYMM = [
       };
       drawFluidRect(x1, w1, y1, yBot);
       drawFluidRect(x2, w2, y2, yBot);
-      // Connecting bottom channel + canlı Pascal basınç iletim akış okları
+      // Connecting bottom channel + yalnızca piston hareket ederken akan hidrolik akış çizgileri
       ctx.fillRect(chL.x, chL.y, chR.x - chL.x, chR.y - chL.y);
       {
         const pPipeL = lab.toScreen(x1, yBot + 0.36);
         const pPipeR = lab.toScreen(x2, yBot + 0.36);
-        drawFlowStreamlines(ctx, [
-          [pPipeL.x, pPipeL.y - 12],
-          [pPipeL.x, pPipeL.y],
-          [pPipeR.x, pPipeR.y],
-          [pPipeR.x, pPipeR.y - 12]
-        ], {
-          t: state.t || 0,
-          speed: 36,
-          color: PALETTE.cyan,
-          width: 2.0,
-          alpha: 0.65,
-          chevrons: 3
-        });
+        const flowVel = state.h1Vel || 0;
+        const isFlowing = Math.abs(flowVel) > 0.005;
+        const pipePts = flowVel >= 0
+          ? [[pPipeL.x, pPipeL.y - 12], [pPipeL.x, pPipeL.y], [pPipeR.x, pPipeR.y], [pPipeR.x, pPipeR.y - 12]]
+          : [[pPipeR.x, pPipeR.y - 12], [pPipeR.x, pPipeR.y], [pPipeL.x, pPipeL.y], [pPipeL.x, pPipeL.y - 12]];
+        if (isFlowing) {
+          drawFlowStreamlines(ctx, pipePts, {
+            t: state.t || 0,
+            speed: clamp(Math.abs(flowVel) * 90, 14, 56),
+            color: PALETTE.cyan,
+            width: 2.0,
+            alpha: 0.72,
+            chevrons: 3
+          });
+        } else {
+          // Statik Pascal dengesi: sıvı akmaz, basınç tüm noktaya eşit iletilir
+          ctx.save();
+          ctx.strokeStyle = 'rgba(186, 230, 253, 0.45)';
+          ctx.lineWidth = 1.4;
+          ctx.setLineDash([4, 5]);
+          ctx.beginPath();
+          ctx.moveTo(pPipeL.x, pPipeL.y);
+          ctx.lineTo(pPipeR.x, pPipeR.y);
+          ctx.stroke();
+          ctx.restore();
+        }
       }
 
       // Cylinder steel walls with open bottom connecting channel & brass top collars
@@ -1358,7 +1394,7 @@ export const GRADE9_EXTRA_TYMM = [
     controls: [
       { id: 'rhoL', label: 'Sıvı Özkütlesi', min: 700, max: 1600, step: 50, default: 1000, unit: 'kg/m³' },
       { id: 'depth', label: 'Üst Yüzey Derinliği', min: 0.2, max: 2.2, step: 0.1, default: 0.8, unit: 'm' },
-      { id: 'blockH', label: 'Prizma Yüksekliği', min: 0.4, max: 1.5, step: 0.1, default: 0.8, unit: 'm' },
+      { id: 'blockH', label: 'Prizma Yüksekliği', min: 0.4, max: 1.5, step: 0.1, default: 1.0, unit: 'm' },
       { id: 'area', label: 'Taban Alanı', min: 0.2, max: 1.0, step: 0.1, default: 0.5, unit: 'm²' }
     ],
     presets: [
@@ -1402,10 +1438,11 @@ export const GRADE9_EXTRA_TYMM = [
       }
     },
     render2D(lab, state) {
-      lab.setView(0, 0.0, 14.5);
+      lab.setView(0, 0.1, 14.6);
       lab.drawStudioBay({ mode: 'fluids' });
       const ctx = lab.ctx;
       const c = lab.colors;
+      const dark = Boolean(lab.isDark);
 
       const rho = state.rhoL;
       const h1 = Number.isFinite(state.depthDyn) ? state.depthDyn : state.depth;
@@ -1416,103 +1453,126 @@ export const GRADE9_EXTRA_TYMM = [
       const fBot = rho * CONST.g * (h1 + H) * A;
       const fK = fBot - fTop; // = rho * g * A * H
 
-      // Laboratory bench & borosilicate glass beaker sized so all force vectors stay inside liquid
-      const surfY = 2.95;
+      // Laboratory bench & borosilicate glass beaker
+      const surfY = 2.75;
       const tankBotY = -3.05;
-      const tankH = 6.35;
-      const tankCX = -0.35;
-      const tankW = 8.1;
-      const fluidHex = rho >= 1200 ? '#8b5cf6' : rho <= 850 ? '#eab308' : '#0ea5e9';
+      const tankH = 6.15;
+      const tankCX = -0.90;
+      const tankW = 6.65;
+      const tankLeftX = tankCX - tankW * 0.5;
+      const tankRightX = tankCX + tankW * 0.5;
+      const fluidHex = rho >= 1200 ? '#7c3aed' : rho <= 850 ? '#d97706' : '#0284c7';
+
       lab.drawLabBench(tankBotY, -7.4, 7.4, { thickness: 0.42, ticks: true });
 
-      // Contact shadow under tank + tezgah ayakları
-      const tSh = lab.toScreen(tankCX, tankBotY);
-      ctx.save();
-      ctx.fillStyle = 'rgba(0, 0, 0, 0.25)';
-      ctx.beginPath();
-      ctx.ellipse(tSh.x, tSh.y + 1, (tankW * 0.51) * lab.scale, 6, 0, 0, Math.PI * 2);
-      ctx.fill();
-      for (const fx of [-6.4, 5.8]) {
-        const pf = lab.toScreen(fx, tankBotY - 0.42);
-        ctx.fillStyle = '#1e293b';
-        ctx.fillRect(pf.x - 10, pf.y, 20, 7);
-        ctx.fillStyle = '#fbbf24';
-        ctx.beginPath();
-        ctx.arc(pf.x, pf.y + 3.5, 2.2, 0, Math.PI * 2);
-        ctx.fill();
+      // Retort stand on left supporting the suspension wire physically
+      const standX = -5.85;
+      const armY = 3.58;
+      {
+        const pBaseL = lab.toScreen(standX - 0.72, tankBotY + 0.19);
+        const pBaseR = lab.toScreen(standX + 0.72, tankBotY);
+        const pRodT = lab.toScreen(standX - 0.08, armY + 0.16);
+        const pRodB = lab.toScreen(standX + 0.08, tankBotY + 0.18);
+        const pArmL = lab.toScreen(standX - 0.10, armY + 0.07);
+        const pArmR = lab.toScreen(tankCX + 0.24, armY - 0.07);
+        const pHook = lab.toScreen(tankCX, armY - 0.12);
+        const pClamp = lab.toScreen(standX, armY);
+        drawContactShadow(ctx, (pBaseL.x + pBaseR.x) * 0.5, pBaseR.y + 1, (pBaseR.x - pBaseL.x) * 0.52, 4, 0.30);
+        drawMetalRect(ctx, pBaseL.x, pBaseL.y, pBaseR.x - pBaseL.x, pBaseR.y - pBaseL.y, { tone: 'dark', dir: 'v', radius: 3 });
+        drawMetalRect(ctx, pRodT.x, pRodT.y, pRodB.x - pRodT.x, pRodB.y - pRodT.y, { tone: 'steel', dir: 'h', radius: 2 });
+        drawMetalRect(ctx, pArmL.x, pArmL.y, pArmR.x - pArmL.x, pArmR.y - pArmL.y, { tone: 'steel', dir: 'v', radius: 2 });
+        drawMetalRect(ctx, pClamp.x - 10, pClamp.y - 10, 20, 20, { tone: 'anodized', dir: 'v', radius: 3 });
+        drawBrassPin(ctx, pClamp.x, pClamp.y, 4.2, 'brass');
+        drawBrassPin(ctx, pHook.x, pHook.y + 2, 4.0, 'brass');
       }
-      ctx.restore();
 
+      // Soft contact shadow under beaker
+      const tSh = lab.toScreen(tankCX, tankBotY);
+      drawContactShadow(ctx, tSh.x, tSh.y + 1, (tankW * 0.50) * lab.scale, 6, 0.28);
+
+      // Borosilicate beaker + hydrostatic depth-pressure gradient
       lab.drawGlassBeaker(tankCX, tankBotY, tankW, tankH, (surfY - tankBotY) / tankH, fluidHex);
       {
-        const pSurfL = lab.toScreen(tankCX - tankW * 0.45, surfY);
-        const pSurfR = lab.toScreen(tankCX + tankW * 0.45, surfY);
-        const ph = (state.t || 0) * 3.1;
+        const pLiqTL = lab.toScreen(tankLeftX + 0.06, surfY);
+        const pLiqBR = lab.toScreen(tankRightX - 0.06, tankBotY + 0.08);
         ctx.save();
-        ctx.strokeStyle = 'rgba(255, 255, 255, 0.42)';
-        ctx.lineWidth = 1.3;
+        const depthGrad = ctx.createLinearGradient(0, pLiqTL.y, 0, pLiqBR.y);
+        depthGrad.addColorStop(0, 'rgba(255, 255, 255, 0.06)');
+        depthGrad.addColorStop(0.55, dark ? 'rgba(15, 23, 42, 0.14)' : 'rgba(15, 23, 42, 0.07)');
+        depthGrad.addColorStop(1, dark ? 'rgba(2, 6, 23, 0.34)' : 'rgba(15, 23, 42, 0.22)');
+        ctx.fillStyle = depthGrad;
+        ctx.fillRect(pLiqTL.x, pLiqTL.y, pLiqBR.x - pLiqTL.x, pLiqBR.y - pLiqTL.y);
+
+        // Subtle animated meniscus shimmer
+        const ph = (state.t || 0) * 2.6;
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.50)';
+        ctx.lineWidth = 1.4;
         ctx.beginPath();
-        for (let i = 0; i <= 12; i++) {
-          const u = i / 12;
-          const x = pSurfL.x + (pSurfR.x - pSurfL.x) * u;
-          const y = pSurfL.y + Math.sin(u * Math.PI * 3 + ph) * 1.8;
+        for (let i = 0; i <= 16; i++) {
+          const u = i / 16;
+          const x = pLiqTL.x + 8 + (pLiqBR.x - pLiqTL.x - 16) * u;
+          const y = pLiqTL.y + Math.sin(u * Math.PI * 3 + ph) * 1.4;
           if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
         }
         ctx.stroke();
+
+        // Graduated depth scale on inner right wall (0 m .. 5 m)
+        ctx.strokeStyle = dark ? 'rgba(226, 232, 240, 0.42)' : 'rgba(15, 23, 42, 0.35)';
+        ctx.fillStyle = dark ? 'rgba(226, 232, 240, 0.65)' : 'rgba(15, 23, 42, 0.55)';
+        ctx.lineWidth = 1.1;
+        ctx.font = '600 9.5px "Outfit", system-ui, sans-serif';
+        ctx.textAlign = 'right';
+        ctx.textBaseline = 'middle';
+        const visScaleY = 0.96;
+        for (let dm = 0; dm <= 5; dm++) {
+          const yM = surfY - dm * visScaleY;
+          if (yM < tankBotY + 0.32) break;
+          const pm = lab.toScreen(tankRightX - 0.08, yM);
+          ctx.beginPath();
+          ctx.moveTo(pm.x, pm.y);
+          ctx.lineTo(pm.x - 10, pm.y);
+          ctx.stroke();
+          if (dm >= 1) ctx.fillText(`${dm} m`, pm.x - 14, pm.y);
+        }
         ctx.restore();
       }
 
-      // Submerged prism (footprint width scales as √A; depth scale keeps top & bottom arrows strictly in fluid)
-      const visScaleY = 0.88;
+      // Submerged machined prism (footprint width scales as √A)
+      const visScaleY = 0.96;
       const blockTopY = surfY - h1 * visScaleY;
       const blockBotY = blockTopY - H * visScaleY;
-      const blockW = clamp(2.15 * Math.sqrt(A), 0.96, 2.2);
+      const blockW = clamp(1.75 * Math.sqrt(A), 0.88, 1.80);
       const cy = (blockTopY + blockBotY) * 0.5;
-      lab.drawCord(tankCX, surfY + 0.55, tankCX, blockTopY, '#94a3b8');
-      lab.drawBlock(tankCX, cy, blockW, H * visScaleY, { color: PALETTE.slate, label: 'Prizma' });
 
-      // Translucent immersion tint over prism body
+      // Suspension wire from overhead stand eyelet to prism top ring
+      lab.drawCord(tankCX, armY - 0.14, tankCX, blockTopY + 0.05, dark ? '#cbd5e1' : '#64748b');
+
       const pBTL = lab.toScreen(tankCX - blockW * 0.5, blockTopY);
       const pBBR = lab.toScreen(tankCX + blockW * 0.5, blockBotY);
+      const bwPx = Math.max(24, pBBR.x - pBTL.x);
+      const bhPx = Math.max(18, pBBR.y - pBTL.y);
+      drawBrassPin(ctx, (pBTL.x + pBBR.x) * 0.5, pBTL.y - 3, 4.2, 'brass');
+      drawMetalRect(ctx, pBTL.x, pBTL.y, bwPx, bhPx, { tone: 'anodized', dir: 'v', radius: 6, bolts: true });
       ctx.save();
-      ctx.fillStyle = `${fluidHex}34`;
-      ctx.fillRect(pBTL.x, pBTL.y, pBBR.x - pBTL.x, Math.max(0, pBBR.y - pBTL.y));
-      ctx.restore();
-
-      // Depth dimension brackets for h₁, H, and h₂ = h₁ + H inside tank
-      const dimX = tankCX - tankW * 0.5 + 0.88;
-      const pSurfL = lab.toScreen(dimX, surfY);
-      const pTopL = lab.toScreen(dimX, blockTopY);
-      const pBotL = lab.toScreen(dimX, blockBotY);
-      const pBlkEdgeX = lab.toScreen(tankCX - blockW * 0.5, blockTopY).x;
-      ctx.save();
-      ctx.strokeStyle = PALETTE.amber;
-      ctx.lineWidth = 1.5;
-      ctx.setLineDash([4, 3]);
+      ctx.fillStyle = `${fluidHex}28`;
       ctx.beginPath();
-      ctx.moveTo(pSurfL.x, pSurfL.y);
-      ctx.lineTo(pBotL.x, pBotL.y);
-      ctx.moveTo(pSurfL.x - 5, pSurfL.y);
-      ctx.lineTo(pSurfL.x + 5, pSurfL.y);
-      ctx.moveTo(pTopL.x - 5, pTopL.y);
-      ctx.lineTo(pBlkEdgeX, pTopL.y);
-      ctx.moveTo(pBotL.x - 5, pBotL.y);
-      ctx.lineTo(pBlkEdgeX, pBotL.y);
-      ctx.stroke();
-      ctx.setLineDash([]);
+      ctx.roundRect(pBTL.x, pBTL.y, bwPx, bhPx, 6);
+      ctx.fill();
+      ctx.fillStyle = '#f8fafc';
+      drawRichText(ctx, 'Prizma', (pBTL.x + pBBR.x) * 0.5, (pBTL.y + pBBR.y) * 0.5, 11.5, '700', 'center');
       ctx.restore();
 
-      // Hydrostatic pressure intensity profile arrows along inner left wall (scaled with depth & ρ)
+      // Hydrostatic pressure profile arrows along inner left wall (P = ρgh)
       const rhoNorm = rho / 1600;
-      const wallX = tankCX - tankW * 0.5 + 0.08;
+      const wallX = tankLeftX + 0.10;
       ctx.save();
-      ctx.strokeStyle = 'rgba(56, 189, 248, 0.52)';
-      ctx.fillStyle = 'rgba(56, 189, 248, 0.52)';
-      ctx.lineWidth = 1.6;
-      for (let dStep = 0.6; dStep <= 4.8; dStep += 0.9) {
+      ctx.strokeStyle = dark ? 'rgba(186, 230, 253, 0.50)' : 'rgba(255, 255, 255, 0.62)';
+      ctx.fillStyle = dark ? 'rgba(186, 230, 253, 0.55)' : 'rgba(255, 255, 255, 0.68)';
+      ctx.lineWidth = 1.5;
+      for (let dStep = 0.65; dStep <= 4.7; dStep += 0.90) {
         const yP = surfY - dStep;
         if (yP < tankBotY + 0.35) break;
-        const pLen = (0.12 + dStep * 0.12) * (0.45 + 0.55 * rhoNorm);
+        const pLen = (0.12 + dStep * 0.105) * (0.45 + 0.55 * rhoNorm);
         const pW1 = lab.toScreen(wallX, yP);
         const pW2 = lab.toScreen(wallX + pLen, yP);
         ctx.beginPath();
@@ -1521,82 +1581,220 @@ export const GRADE9_EXTRA_TYMM = [
         ctx.stroke();
         ctx.beginPath();
         ctx.moveTo(pW2.x, pW2.y);
-        ctx.lineTo(pW2.x - 5, pW2.y - 2.8);
-        ctx.lineTo(pW2.x - 5, pW2.y + 2.8);
+        ctx.lineTo(pW2.x - 5.5, pW2.y - 2.8);
+        ctx.lineTo(pW2.x - 5.5, pW2.y + 2.8);
         ctx.closePath();
         ctx.fill();
       }
       ctx.restore();
 
-      // Unified linear pressure-head scale (NO per-vector clamps):
-      // vBotLen - vTopLen === vFkLen exactly, vFkLen stays invariant with depth, arrows never exit fluid
-      const unitH = 0.66 * visScaleY * Math.pow((rho * A) / 1600, 0.32);
+      // Connected depth dimension brackets right outside left beaker wall (h₁, H, h₂)
+      {
+        const dimX = tankLeftX - 0.34;
+        const pSurfDim = lab.toScreen(dimX, surfY);
+        const pTopDim = lab.toScreen(dimX, blockTopY);
+        const pBotDim = lab.toScreen(dimX, blockBotY);
+        const pBlkEdge = lab.toScreen(tankCX - blockW * 0.5, blockTopY).x;
+
+        ctx.save();
+        // Subtle dashed extension guides from prism/surface out to bracket
+        ctx.strokeStyle = dark ? 'rgba(251, 191, 36, 0.45)' : 'rgba(180, 83, 9, 0.40)';
+        ctx.lineWidth = 1.1;
+        ctx.setLineDash([4, 3]);
+        ctx.beginPath();
+        ctx.moveTo(pSurfDim.x, pSurfDim.y);
+        ctx.lineTo(lab.toScreen(tankLeftX + 0.15, surfY).x, pSurfDim.y);
+        ctx.moveTo(pTopDim.x, pTopDim.y);
+        ctx.lineTo(pBlkEdge - 6, pTopDim.y);
+        ctx.moveTo(pBotDim.x, pBotDim.y);
+        ctx.lineTo(pBlkEdge - 6, pBotDim.y);
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        // Solid crisp vertical dimension spine + ticks
+        const drawSpan = (yA, yB, color) => {
+          ctx.strokeStyle = color;
+          ctx.lineWidth = 1.8;
+          ctx.beginPath();
+          ctx.moveTo(pSurfDim.x, yA);
+          ctx.lineTo(pSurfDim.x, yB);
+          ctx.moveTo(pSurfDim.x - 5, yA);
+          ctx.lineTo(pSurfDim.x + 5, yA);
+          ctx.moveTo(pSurfDim.x - 5, yB);
+          ctx.lineTo(pSurfDim.x + 5, yB);
+          ctx.stroke();
+        };
+        drawSpan(pSurfDim.y, pTopDim.y, PALETTE.amber);
+        drawSpan(pTopDim.y, pBotDim.y, dark ? '#e2e8f0' : '#334155');
+
+        // Clean right-aligned labels right beside the bracket (never floating orphaned)
+        const lblX = pSurfDim.x - 9;
+        const yH1 = (pSurfDim.y + pTopDim.y) * 0.5;
+        const yH = (pTopDim.y + pBotDim.y) * 0.5;
+        ctx.fillStyle = dark ? '#fbbf24' : '#b45309';
+        drawRichText(ctx, `h₁ = ${fmt(h1, 1)} m`, lblX, yH1, 11, '700', 'right');
+        ctx.fillStyle = c.text;
+        drawRichText(ctx, `H = ${fmt(H, 1)} m`, lblX, yH, 11, '700', 'right');
+        ctx.fillStyle = dark ? '#34d399' : '#047857';
+        drawRichText(ctx, `h₂ = ${fmt(h1 + H, 1)} m`, lblX, pBotDim.y + 13, 11, '700', 'right');
+        ctx.restore();
+      }
+
+      // Unified linear pressure-head scale (vBotLen - vTopLen === vFkLen)
+      const unitH = 0.56 * visScaleY * Math.pow((rho * A) / 1600, 0.32);
       const vTopLen = h1 * unitH;
       const vBotLen = (h1 + H) * unitH;
-      const vFkLen = H * unitH;
 
       if (lab.showVectors !== false) {
         lab.drawVector(tankCX, blockTopY + vTopLen, 0, -vTopLen, { color: PALETTE.red, width: 2.9 });
-        lab.queueLabel(`F_üst: ${fmt(fTop / 1000, 2)} kN`, tankCX + 0.05, Math.min(surfY - 0.14, blockTopY + vTopLen + 0.24), { color: PALETTE.red });
+        lab.queueLabel(`F_üst: ${fmt(fTop / 1000, 2)} kN`, tankCX + 0.05, Math.min(surfY + 0.30, blockTopY + vTopLen + 0.28), { color: PALETTE.red });
 
         lab.drawVector(tankCX, blockBotY - vBotLen, 0, vBotLen, { color: PALETTE.emerald, width: 2.9 });
-        lab.queueLabel(`F_alt: ${fmt(fBot / 1000, 2)} kN`, tankCX + 0.05, Math.max(tankBotY + 0.22, blockBotY - vBotLen - 0.26), { color: PALETTE.emerald });
+        lab.queueLabel(`F_alt: ${fmt(fBot / 1000, 2)} kN`, tankCX + 0.05, Math.max(tankBotY + 0.28, blockBotY - vBotLen - 0.28), { color: PALETTE.emerald });
 
-        // Three symmetric depth-graded lateral pressure arrow pairs demonstrating P = ρgh and ΣF_x = 0
+        // Three symmetric depth-graded lateral pressure arrow pairs (P = ρgh, ΣF_x = 0)
         const sideFracs = [0.18, 0.50, 0.82];
-        const maxSideLen = Math.max(0.45, (tankW * 0.5 - blockW * 0.5) - 1.15);
+        const maxSideLen = Math.max(0.42, (tankW * 0.5 - blockW * 0.5) - 0.95);
         for (let si = 0; si < sideFracs.length; si++) {
           const frac = sideFracs[si];
           const hHere = h1 + H * frac;
           const yHere = blockTopY - H * visScaleY * frac;
-          const sLen = Math.min(maxSideLen, hHere * unitH * 0.52);
+          const sLen = Math.min(maxSideLen, hHere * unitH * 0.48);
           lab.drawVector(tankCX - blockW * 0.5 - sLen, yHere, sLen, 0, { color: PALETTE.blue, width: si === 1 ? 2.4 : 1.7 });
           lab.drawVector(tankCX + blockW * 0.5 + sLen, yHere, -sLen, 0, { color: PALETTE.blue, width: si === 1 ? 2.4 : 1.7 });
         }
-        const midSideLen = Math.min(maxSideLen, (h1 + H * 0.5) * unitH * 0.52);
-        lab.queueLabel('F_sol', tankCX - blockW * 0.5 - midSideLen - 0.34, cy + 0.34, { color: PALETTE.blue });
-        lab.queueLabel('F_sağ', tankCX + blockW * 0.5 + midSideLen + 0.34, cy + 0.34, { color: PALETTE.blue });
-
-        // Visual proof panel beside tank (below gauge): F_alt − F_üst = Fₖ to exact same scale
-        const baseDiffY = -2.45;
-        const dxAlt = 4.65;
-        const dxUst = 5.45;
-        const dxNet = 6.25;
-        const diffScale = Math.min(1, 2.35 / Math.max(0.01, vBotLen));
-        const dBot = vBotLen * diffScale;
-        const dTop = vTopLen * diffScale;
-        const dNet = vFkLen * diffScale;
-        lab.drawVector(dxAlt, baseDiffY, 0, dBot, { color: PALETTE.emerald, width: 2.6, label: 'F_alt' });
-        lab.drawVector(dxUst, baseDiffY + dBot, 0, -dTop, { color: PALETTE.red, width: 2.6, label: 'F_üst' });
-        lab.drawVector(dxNet, baseDiffY, 0, dNet, { color: PALETTE.amber, width: 3.1, label: 'Fₖ' });
-        // Horizontal guide lines connecting base, net top, and F_alt tip
-        ctx.save();
-        ctx.strokeStyle = lab.isDark ? 'rgba(148,163,184,0.35)' : 'rgba(71,85,105,0.32)';
-        ctx.lineWidth = 1;
-        ctx.setLineDash([3, 3]);
-        for (const gy of [baseDiffY, baseDiffY + dNet, baseDiffY + dBot]) {
-          const p1 = lab.toScreen(dxAlt - 0.25, gy);
-          const p2 = lab.toScreen(dxNet + 0.28, gy);
-          ctx.beginPath();
-          ctx.moveTo(p1.x, p1.y);
-          ctx.lineTo(p2.x, p2.y);
-          ctx.stroke();
-        }
-        ctx.setLineDash([]);
-        ctx.restore();
-        lab.queueLabel('Kaldırma kuvveti', 5.45, baseDiffY - 0.34, { color: PALETTE.amber, plain: true });
+        const midSideLen = Math.min(maxSideLen, (h1 + H * 0.5) * unitH * 0.48);
+        lab.queueLabel('F_sol', tankCX - blockW * 0.5 - midSideLen - 0.36, cy + 0.36, { color: PALETTE.blue });
+        lab.queueLabel('F_sağ', tankCX + blockW * 0.5 + midSideLen + 0.36, cy + 0.36, { color: PALETTE.blue });
       }
+
+      // Unified Right-Side Studio Instrument Console (Analog Gauge + Clean Force-Difference Bar Panel)
       {
-        const pBuoyBadge = lab.toScreen(6.65, 3.35);
-        drawInstrumentPill(ctx, pBuoyBadge.x, pBuoyBadge.y, 'Net Kaldırma', `Kaldırma ${fmt(fK / 1000, 2)} kN`, {
-          accent: PALETTE.amber,
-          dark: lab.isDark,
-          align: 'right'
-        });
-      }
+        const conL = 2.95;
+        const conR = 6.95;
+        const conT = 3.28;
+        const conB = tankBotY + 0.08;
+        const pCT = lab.toScreen(conL, conT);
+        const pCB = lab.toScreen(conR, conB);
+        const conW = pCB.x - pCT.x;
+        const conH = pCB.y - pCT.y;
+        const conMidX = (conL + conR) * 0.5;
+        const pFoot = lab.toScreen(conMidX, tankBotY);
 
-      // Analog net buoyancy gauge cleanly above the vector difference column (zero overlap)
-      lab.drawAnalogGauge(5.55, 2.02, 0.90, fK / 1000, 25, 'Net Fₖ', 'kN', PALETTE.amber, false);
+        drawContactShadow(ctx, pFoot.x, pFoot.y + 1, conW * 0.46, 5, 0.28);
+
+        ctx.save();
+        // Elevated console body
+        const bgGrad = ctx.createLinearGradient(pCT.x, pCT.y, pCT.x, pCB.y);
+        if (dark) {
+          bgGrad.addColorStop(0, 'rgba(30, 41, 59, 0.92)');
+          bgGrad.addColorStop(1, 'rgba(15, 23, 42, 0.95)');
+        } else {
+          bgGrad.addColorStop(0, 'rgba(255, 255, 255, 0.96)');
+          bgGrad.addColorStop(1, 'rgba(241, 245, 249, 0.96)');
+        }
+        ctx.fillStyle = bgGrad;
+        ctx.strokeStyle = dark ? 'rgba(148, 163, 184, 0.26)' : 'rgba(15, 23, 42, 0.14)';
+        ctx.lineWidth = 1.4;
+        ctx.beginPath();
+        ctx.roundRect(pCT.x, pCT.y, conW, conH, 12);
+        ctx.fill();
+        ctx.stroke();
+
+        // Top specular hairline
+        ctx.strokeStyle = dark ? 'rgba(255, 255, 255, 0.12)' : 'rgba(255, 255, 255, 0.95)';
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(pCT.x + 12, pCT.y + 1.2);
+        ctx.lineTo(pCB.x - 12, pCT.y + 1.2);
+        ctx.stroke();
+
+        // Console title
+        ctx.fillStyle = c.textMuted;
+        drawRichText(ctx, 'NET KALDIRMA KUVVETİ', pCT.x + conW * 0.5, pCT.y + 18, 9.5, '700', 'center');
+
+        // Divider between gauge section and force-difference bars
+        const divY = lab.toScreen(conL, 0.42).y;
+        ctx.strokeStyle = dark ? 'rgba(148, 163, 184, 0.20)' : 'rgba(15, 23, 42, 0.10)';
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(pCT.x + 14, divY);
+        ctx.lineTo(pCB.x - 14, divY);
+        ctx.stroke();
+
+        // Section 2: Clean proportional force-difference bar chart (F_alt − F_üst = Fₖ)
+        const padX = 16;
+        const barX = pCT.x + padX;
+        const barW = Math.max(60, conW - padX * 2);
+        ctx.fillStyle = c.text;
+        drawRichText(ctx, 'Basınç Kuvveti Farkı', pCT.x + conW * 0.5, divY + 18, 11, '700', 'center');
+        ctx.fillStyle = c.textMuted;
+        drawRichText(ctx, 'Alt ve üst yüzeyleri karşılaştır.', pCT.x + conW * 0.5, divY + 33, 9.5, '600', 'center');
+
+        const fAltKN = fBot / 1000;
+        const fTopKN = fTop / 1000;
+        const fK_KN = fK / 1000;
+        // Stable reference ceiling so changing depth h₁ visibly shifts F_alt & F_üst equally while Fₖ stays constant
+        const maxBarKN = Math.max(20, Math.ceil(fAltKN / 20) * 20);
+
+        const rows = [
+          { label: 'F_alt  (↑)', val: fAltKN, color: PALETTE.emerald, splitAt: fTopKN },
+          { label: 'F_üst  (↓)', val: fTopKN, color: PALETTE.red },
+          { label: 'Fₖ  (Net ↑)', val: fK_KN, color: PALETTE.amber, highlight: true }
+        ];
+        const rowStartY = divY + 52;
+        const rowStep = clamp((pCB.y - rowStartY - 34) / 3, 34, 48);
+
+        rows.forEach((r, idx) => {
+          const ry = rowStartY + idx * rowStep;
+          if (r.highlight) {
+            ctx.fillStyle = dark ? 'rgba(245, 158, 11, 0.12)' : 'rgba(245, 158, 11, 0.10)';
+            ctx.strokeStyle = dark ? 'rgba(245, 158, 11, 0.35)' : 'rgba(217, 119, 6, 0.30)';
+            ctx.lineWidth = 1;
+            ctx.beginPath();
+            ctx.roundRect(barX - 6, ry - 8, barW + 12, rowStep - 4, 7);
+            ctx.fill();
+            ctx.stroke();
+          }
+
+          ctx.fillStyle = r.color;
+          drawRichText(ctx, r.label, barX, ry + 3, 10.5, '700', 'left');
+          ctx.fillStyle = c.text;
+          drawRichText(ctx, `${fmt(r.val, 2)} kN`, barX + barW, ry + 3, 10.5, '700', 'right');
+
+          const trackY = ry + 13;
+          const trackH = 9;
+          ctx.fillStyle = dark ? 'rgba(15, 23, 42, 0.72)' : 'rgba(226, 232, 240, 0.90)';
+          ctx.beginPath();
+          ctx.roundRect(barX, trackY, barW, trackH, 4.5);
+          ctx.fill();
+
+          const fillW = clamp((r.val / maxBarKN) * barW, 4, barW);
+          ctx.fillStyle = r.color;
+          ctx.beginPath();
+          ctx.roundRect(barX, trackY, fillW, trackH, 4.5);
+          ctx.fill();
+
+          // Visual split tick on F_alt showing where F_üst ends and Fₖ begins
+          if (Number.isFinite(r.splitAt) && r.splitAt > 0.05) {
+            const splitX = barX + clamp((r.splitAt / maxBarKN) * barW, 4, barW - 2);
+            ctx.strokeStyle = dark ? '#0f172a' : '#ffffff';
+            ctx.lineWidth = 1.8;
+            ctx.beginPath();
+            ctx.moveTo(splitX, trackY - 1);
+            ctx.lineTo(splitX, trackY + trackH + 1);
+            ctx.stroke();
+          }
+        });
+
+        // Compact horizontal-balance note inside console footer
+        ctx.fillStyle = dark ? '#60a5fa' : '#1d4ed8';
+        drawRichText(ctx, 'Yatay kuvvetler dengede mi?', pCT.x + conW * 0.5, pCB.y - 16, 9.5, '600', 'center');
+        ctx.restore();
+
+        // Analog net buoyancy gauge cleanly centered in the upper console
+        lab.drawAnalogGauge(conMidX, 1.80, 0.84, fK / 1000, 25, 'Net Fₖ', 'kN', PALETTE.amber, false);
+      }
 
       // Direct drag handle on prism to vary depth h₁ 1-to-1 on canvas
       lab.registerHandle('prism_depth', tankCX, cy, (wx, wy) => {
@@ -1605,13 +1803,6 @@ export const GRADE9_EXTRA_TYMM = [
         state.depth = clamp(Math.round(newH1 * 10) / 10, 0.2, 2.2);
         if (state.syncUI) state.syncUI();
       }, { color: PALETTE.amber, radius: 15 });
-
-      const lblDimX = tankCX - tankW * 0.5 - 1.15;
-      lab.queueLabel(`h₁ = ${fmt(h1, 1)} m`, lblDimX, (surfY + blockTopY) * 0.5, { color: PALETTE.amber, plain: true });
-      lab.queueLabel(`H = ${fmt(H, 1)} m`, lblDimX, cy, { color: c.text, plain: true });
-      lab.queueLabel(`h₂ = ${fmt(h1 + H, 1)} m`, lblDimX, blockBotY - 0.22, { color: PALETTE.emerald, plain: true });
-      lab.queueLabel('Yatay kuvvetler', lblDimX - 0.15, -2.45, { color: PALETTE.blue, plain: true });
-      lab.queueLabel(`Net Kaldırma: ${fmt(fK / 1000, 2)} kN`, tankCX, 3.68, { color: PALETTE.amber });
     },
     measure(state) {
       const V = state.blockH * state.area;
@@ -1717,7 +1908,7 @@ export const GRADE9_EXTRA_TYMM = [
     },
     render2D(lab, state) {
       const compact = lab.width < 650;
-      lab.setView(0, -0.1, compact ? 9.8 : 16, '', compact ? 12 : 7.8);
+      lab.setView(0, -0.1, compact ? 9 : 16, '', compact ? 12 : 7.4);
       lab.drawStudioBay({ mode: 'heat' });
       const { ctx } = lab;
       const heat = state.power * state.timeS;
@@ -1931,8 +2122,10 @@ export const GRADE9_EXTRA_TYMM = [
         state.finished = false;
       } else if (id === 'preset' || id === 'qKJ') {
         state.finished = true;
-      } else if (state.qKJ >= solveWaterPhase(state.mass, state.qKJ).limitKJ) {
-        state.qKJ = 0;
+      } else {
+        if (state.qKJ >= solveWaterPhase(state.mass, state.qKJ).limitKJ) {
+          state.qKJ = 0;
+        }
         state.finished = false;
       }
     },
@@ -1949,7 +2142,7 @@ export const GRADE9_EXTRA_TYMM = [
     },
     render2D(lab, state) {
       const compact = lab.width < 640;
-      lab.setView(0, compact ? -0.45 : 0, compact ? 9.1 : 15.7, '', compact ? 12.1 : 8.1);
+      lab.setView(0, compact ? -0.45 : 0, compact ? 8.2 : 15.7, '', compact ? 12.1 : 7.2);
       lab.drawStudioBay({ mode: 'heat' });
       const ctx = lab.ctx;
       const c = lab.colors;
@@ -2275,8 +2468,8 @@ export const GRADE9_EXTRA_TYMM = [
           { label: 'Aktarılan Isı', value: fmt(st.heatKJ, 1), unit: 'kJ', energyKind: 'eHeat', joules: st.heatKJ * 1000 },
           { label: 'Sıvı Oranı', value: fmt(st.fWater * 100, 0), unit: '%' },
           { label: 'Buhar Oranı', value: fmt(st.fSteam * 100, 0), unit: '%' },
-          { label: 'Buzun Erime Isısı (0 °C)', value: fmt(st.Q2, 1), unit: 'kJ' },
-          { label: 'Etanolün Erime Isısı (−114 °C)', value: fmt(state.mass * ETHANOL_FUSION_KJ_PER_KG, 1), unit: 'kJ' }
+          { label: 'Buz İçin Isı (Q_e)', value: fmt(st.Q2, 1), unit: 'kJ' },
+          { label: 'Etanol İçin Isı (Q_e)', value: fmt(state.mass * ETHANOL_FUSION_KJ_PER_KG, 1), unit: 'kJ' }
         ],
         headers: ['Q (kJ)', 'T (°C)', 'Faz', 'Buz/Su/Buhar (%)', 'Buzun erimesi (kJ)', 'Etanolün erimesi (kJ)'],
         row: [

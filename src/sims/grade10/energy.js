@@ -103,6 +103,7 @@ export const GRADE10_ENERGY = [
       ctx.fillStyle = c.textMuted;
       ctx.font = '600 10px "JetBrains Mono", monospace';
       ctx.textAlign = 'center';
+      const benchBottomY = lab.toScreen(0, -0.45).y;
       for (let xm = 0; xm <= 12; xm += 2) {
         const pt = lab.toScreen(xm, 0);
         ctx.strokeStyle = c.axis;
@@ -111,7 +112,7 @@ export const GRADE10_ENERGY = [
         ctx.moveTo(pt.x, pt.y);
         ctx.lineTo(pt.x, pt.y + 7);
         ctx.stroke();
-        ctx.fillText(`${xm} m`, pt.x, pt.y + 24);
+        ctx.fillText(`${xm} m`, pt.x, Math.max(pt.y + 24, benchBottomY + 15));
       }
 
       // Highlighted displacement ribbon Δx

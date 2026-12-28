@@ -1,0 +1,431 @@
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Fizik Stüdyo — 2B Anasayfa Tasarım Seçenekleri</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #0c0f14;
+      --surface: #141923;
+      --surface-2: #1b2230;
+      --border: rgba(255, 255, 255, 0.10);
+      --text: #f3f6fb;
+      --muted: #98a4b8;
+      --accent: #38bdf8;
+    }
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      padding: 14px 24px;
+      background: rgba(12, 15, 20, 0.90);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border);
+      flex-wrap: wrap;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .brand h1 {
+      margin: 0;
+      font-family: 'Space Grotesk', sans-serif;
+      font-size: 18px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+    }
+    .brand span {
+      font-size: 12px;
+      color: var(--muted);
+      font-family: 'JetBrains Mono', monospace;
+    }
+    .top-actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 9px 14px;
+      border-radius: 9px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      font-size: 13px;
+      font-weight: 600;
+      text-decoration: none;
+      cursor: pointer;
+      transition: background 0.15s ease, border-color 0.15s ease;
+    }
+    .btn:hover { background: var(--surface-2); border-color: rgba(255,255,255,0.22); }
+    .btn-primary {
+      background: #e84c1e;
+      border-color: #e84c1e;
+      color: #fff;
+    }
+    .btn-primary:hover { background: #d44116; border-color: #d44116; }
+
+    .wrap {
+      max-width: 1400px;
+      margin: 0 auto;
+      padding: 28px 24px 48px;
+    }
+    .intro {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+      gap: 24px;
+      margin-bottom: 24px;
+      flex-wrap: wrap;
+    }
+    .intro h2 {
+      margin: 0 0 8px;
+      font-family: 'Space Grotesk', sans-serif;
+      font-size: clamp(24px, 3vw, 34px);
+      line-height: 1.15;
+      letter-spacing: -0.025em;
+    }
+    .intro p {
+      margin: 0;
+      color: var(--muted);
+      max-width: 68ch;
+      font-size: 14.5px;
+      line-height: 1.55;
+    }
+    .badge-row {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .pill {
+      padding: 6px 10px;
+      border-radius: 999px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      font-size: 12px;
+      color: #cbd5e1;
+      font-family: 'JetBrains Mono', monospace;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+      gap: 16px;
+      margin-bottom: 28px;
+    }
+    .card {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      padding: 18px;
+      border-radius: 14px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      transition: border-color 0.15s ease, transform 0.15s ease;
+    }
+    .card.active {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 1px rgba(56, 189, 248, 0.35);
+    }
+    .card-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+    .card-num {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 11.5px;
+      color: var(--muted);
+    }
+    .swatches {
+      display: flex;
+      gap: 5px;
+    }
+    .swatch {
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      border: 1px solid rgba(255,255,255,0.25);
+    }
+    .card h3 {
+      margin: 0;
+      font-family: 'Space Grotesk', sans-serif;
+      font-size: 19px;
+      letter-spacing: -0.015em;
+    }
+    .card .sub {
+      margin: -6px 0 0;
+      font-size: 12.5px;
+      color: var(--accent);
+      font-weight: 500;
+    }
+    .card p {
+      margin: 0;
+      font-size: 13.5px;
+      line-height: 1.5;
+      color: var(--muted);
+      flex: 1;
+    }
+    .card-meta {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+    .tag {
+      font-size: 11.5px;
+      padding: 4px 8px;
+      border-radius: 6px;
+      background: rgba(255,255,255,0.05);
+      color: #cbd5e1;
+    }
+    .card-actions {
+      display: flex;
+      gap: 8px;
+      margin-top: 4px;
+    }
+    .card-actions .btn { flex: 1; justify-content: center; }
+
+    .stage-box {
+      border-radius: 16px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      overflow: hidden;
+    }
+    .stage-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 12px 16px;
+      border-bottom: 1px solid var(--border);
+      background: var(--surface-2);
+      flex-wrap: wrap;
+    }
+    .stage-title {
+      font-size: 13.5px;
+      font-weight: 600;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .stage-title code {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 12px;
+      color: var(--accent);
+    }
+    .vp-group {
+      display: inline-flex;
+      gap: 4px;
+      padding: 3px;
+      border-radius: 9px;
+      background: rgba(0,0,0,0.28);
+      border: 1px solid var(--border);
+    }
+    .vp-btn {
+      padding: 6px 11px;
+      border-radius: 7px;
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .vp-btn.active {
+      background: #fff;
+      color: #0c0f14;
+    }
+    .stage-canvas {
+      display: flex;
+      justify-content: center;
+      padding: 16px;
+      background: #07090d;
+      min-height: 760px;
+    }
+    iframe#previewFrame {
+      width: 100%;
+      height: 760px;
+      border: 1px solid rgba(255,255,255,0.14);
+      border-radius: 10px;
+      background: #fff;
+      transition: width 0.22s ease;
+    }
+    @media (max-width: 720px) {
+      .wrap { padding: 18px 14px 36px; }
+      .stage-canvas { padding: 8px; min-height: 640px; }
+      iframe#previewFrame { height: 640px; }
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <h1>Fizik Stüdyo · 2B Anasayfa Tasarım Galerisi</h1>
+      <span>193 Gerçek TYMM Deneyi · Canlı Simülasyonsuz</span>
+    </div>
+    <div class="top-actions">
+      <a class="btn" href="../../index.html">Mevcut Uygulamaya Dön (Dokunulmadı)</a>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <section class="intro">
+      <div>
+        <h2>5 Birbirinden Tamamen Farklı Anasayfa Konsepti</h2>
+        <p>Her tasarım farklı bir mimari, tipografi, renk dili ve etkileşim modeliyle sıfırdan üretildi. Hiçbirinde canlı deney akışı yok; tamamı projenin gerçek 193 deneyiyle çalışır, arama ve filtreleme yapar, tıklanan deneyi doğrudan mevcut uygulamada açar.</p>
+      </div>
+      <div class="badge-row">
+        <span class="pill">9–12. Sınıf · 193 Deney</span>
+        <span class="pill">Öğrenci + Öğretmen Modu</span>
+        <span class="pill">Telefon · Tablet · Tahta</span>
+      </div>
+    </section>
+
+    <section class="grid" id="conceptGrid"></section>
+
+    <section class="stage-box" aria-label="Canlı Önizleme Alanı">
+      <div class="stage-bar">
+        <div class="stage-title">
+          <span id="stageName">1. Laboratuvar Konsolu</span>
+          <code id="stageFile">01-laboratuvar-konsolu.html</code>
+        </div>
+        <div class="vp-group" role="group" aria-label="Cihaz Genişliği">
+          <button type="button" class="vp-btn active" data-width="100%">Masaüstü / Tahta</button>
+          <button type="button" class="vp-btn" data-width="820px">Tablet (820px)</button>
+          <button type="button" class="vp-btn" data-width="390px">Telefon (390px)</button>
+        </div>
+        <a id="openFullBtn" class="btn btn-primary" href="./01-laboratuvar-konsolu.html" target="_blank" rel="noopener">Yeni Sekmede Tam Ekran Aç</a>
+      </div>
+      <div class="stage-canvas">
+        <iframe id="previewFrame" src="./01-laboratuvar-konsolu.html" title="Anasayfa Tasarım Önizlemesi"></iframe>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const CONCEPTS = [
+      {
+        num: '01',
+        name: 'Laboratuvar Konsolu',
+        sub: 'Endüstriyel Optik Cihaz · Leica / Braun / Teenage Engineering',
+        file: './01-laboratuvar-konsolu.html',
+        fileLabel: '01-laboratuvar-konsolu.html',
+        desc: 'Kaydırmasız 3 sütunlu donanım konsolu. Solda sınıf/tema seçici, ortada hızlı dizin, sağda seçili deneyin tam fişi ve Öğretmen Tahta Modu.',
+        tags: ['3 Sütunlu Konsol', 'Klavye Gezinme', 'Öğretmen Tahta Modu'],
+        colors: ['#ECEEF0', '#1F242B', '#E84C1E', '#1D4ED8']
+      },
+      {
+        num: '02',
+        name: 'Spektrum Atlas',
+        sub: 'Gözlemevi & 9→12 Müfredat Takımyıldızı · CERN / Linear',
+        file: './02-spektrum-atlas.html',
+        fileLabel: '02-spektrum-atlas.html',
+        desc: 'Koyu astronomi paleti üzerinde etkileşimli statik SVG 9→12 konu takımyıldızı haritası, ⌘K komut paleti ve öğretmenler için Müfredat Matrisi.',
+        tags: ['SVG Takımyıldızı', '⌘K Komut Paleti', 'Müfredat Matrisi'],
+        colors: ['#060A14', '#0E1629', '#38BDF8', '#F59E0B']
+      },
+      {
+        num: '03',
+        name: 'Bauhaus Fizik Zine',
+        sub: 'Yüksek Enerjili Gençlik Posteri & Baskı Estetiği',
+        file: './03-bauhaus-poster.html',
+        fileLabel: '03-bauhaus-poster.html',
+        desc: 'Lise öğrencisinin dikkatini anında çeken cesur 2px mürekkep çerçeveli poster dili, büyük renk bloklu sınıf sekmeleri ve yüksek kontrast tahta görünümü.',
+        tags: ['Gençlik Poster Dili', 'Geometrik Glifler', 'Yüksek Kontrast Tahta'],
+        colors: ['#FAFBF8', '#111315', '#0047FF', '#D9F93D']
+      },
+      {
+        num: '04',
+        name: 'Prizma Galeri',
+        sub: 'Aydınlık Müze Kiosku · Ars Electronica / Spatial Light',
+        file: './04-prizma-galeri.html',
+        fileLabel: '04-prizma-galeri.html',
+        desc: 'Ferah gün ışığı yüzeyi, incecik 3px optik spektrum çizgisi, 4 yıllık sınıf kanatları ve sayfa değiştirmeden açılan hızlı ön izleme çekmecesi.',
+        tags: ['4 Sınıf Kanadı', 'Hızlı İnceleme Çekmecesi', 'Sakin & Ferah'],
+        colors: ['#F7F9FC', '#0F172A', '#06B6D4', '#EC4899']
+      },
+      {
+        num: '05',
+        name: 'Bilim Almanağı',
+        sub: 'Çağdaş Bilim Dergisi & Ders Akışı Planlayıcı · Quanta / Monocle',
+        file: './05-bilim-almanagi.html',
+        fileLabel: '05-bilim-almanagi.html',
+        desc: 'Adaçayı tonlu arşiv kâğıdı, editöryal serif başlıklar, tablo/kart geçişi ve öğretmenler için 40 dakikalık ders akışı sepeti (link paylaşımı dahil).',
+        tags: ['Editöryal Dizin', 'Tablo / Kart Geçişi', 'Ders Akışı Sepeti'],
+        colors: ['#F1F3EE', '#13231D', '#0D7A5F', '#284B7A']
+      }
+    ];
+
+    const grid = document.getElementById('conceptGrid');
+    const frame = document.getElementById('previewFrame');
+    const stageName = document.getElementById('stageName');
+    const stageFile = document.getElementById('stageFile');
+    const openFullBtn = document.getElementById('openFullBtn');
+    let activeIdx = 0;
+
+    function renderCards() {
+      grid.innerHTML = CONCEPTS.map((c, idx) => `
+        <article class="card ${idx === activeIdx ? 'active' : ''}">
+          <div class="card-head">
+            <span class="card-num">KONSEPT ${c.num}</span>
+            <div class="swatches">${c.colors.map(hex => `<span class="swatch" style="background:${hex}" title="${hex}"></span>`).join('')}</div>
+          </div>
+          <h3>${c.name}</h3>
+          <div class="sub">${c.sub}</div>
+          <p>${c.desc}</p>
+          <div class="card-meta">${c.tags.map(t => `<span class="tag">${t}</span>`).join('')}</div>
+          <div class="card-actions">
+            <button type="button" class="btn" data-select="${idx}">Önizle</button>
+            <a class="btn btn-primary" href="${c.file}" target="_blank" rel="noopener">Tam Ekran</a>
+          </div>
+        </article>
+      `).join('');
+
+      grid.querySelectorAll('[data-select]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          activeIdx = Number(btn.dataset.select);
+          const item = CONCEPTS[activeIdx];
+          frame.src = item.file;
+          stageName.textContent = `${Number(item.num)}. ${item.name}`;
+          stageFile.textContent = item.fileLabel;
+          openFullBtn.href = item.file;
+          renderCards();
+          document.querySelector('.stage-box').scrollIntoView({ behavior: 'smooth', block: 'start' });
+        });
+      });
+    }
+
+    document.querySelectorAll('.vp-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.vp-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        frame.style.width = btn.dataset.width;
+      });
+    });
+
+    renderCards();
+  </script>
+</body>
+</html>

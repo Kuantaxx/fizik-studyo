@@ -1,0 +1,311 @@
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>TYMM Fizik Laboratuvarı — Konsept 2: Atölye &amp; Karatahta</title>
+  <link rel="stylesheet" href="../alternatif-anasayfa/_shared/fonts.css">
+  <style>
+    :root {
+      --bg: #0F1419;
+      --rail: #131A22;
+      --card: #171E26;
+      --card-2: #1C2530;
+      --border: rgba(148, 163, 184, 0.16);
+      --border-hi: rgba(56, 189, 248, 0.45);
+      --text: #F1F5F9;
+      --muted: #94A3B8;
+      --cyan: #38BDF8;
+      --cyan-soft: rgba(56, 189, 248, 0.14);
+      --amber: #F59E0B;
+      --amber-soft: rgba(245, 158, 11, 0.14);
+      --svg-bg: #171E26;
+    }
+    body.board-mode { font-size: 112%; }
+    body.board-mode .card-title { font-size: 17px; }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; height: 100%; background: var(--bg); color: var(--text); font-family: 'Plus Jakarta Sans', 'Inter', system-ui, sans-serif; }
+    a { color: inherit; text-decoration: none; }
+    button { font: inherit; cursor: pointer; }
+
+    .shell { display: grid; grid-template-columns: 236px 1fr; min-height: 100vh; }
+
+    /* Sol İnce Ray */
+    .rail { background: var(--rail); border-right: 1px solid var(--border); padding: 18px 14px; display: flex; flex-direction: column; gap: 20px; position: sticky; top: 0; height: 100vh; overflow-y: auto; }
+    .brand { display: flex; align-items: center; gap: 10px; padding: 2px 4px; }
+    .brand-icon { width: 32px; height: 32px; border-radius: 8px; background: var(--cyan-soft); border: 1px solid var(--border-hi); color: var(--cyan); display: grid; place-items: center; font-weight: 800; font-size: 13px; }
+    .brand-name { font-size: 13.5px; font-weight: 800; letter-spacing: 0.01em; line-height: 1.15; }
+    .brand-sub { font-size: 10.5px; color: var(--muted); }
+
+    .rail-label { font-size: 10px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.1em; color: var(--muted); margin-bottom: 8px; padding-left: 4px; }
+    .grade-row { display: grid; grid-template-columns: repeat(5, 1fr); gap: 5px; }
+    .gbtn { border: 1px solid var(--border); background: var(--card); color: var(--muted); font-size: 12px; font-weight: 700; padding: 7px 0; border-radius: 7px; }
+    .gbtn:hover { color: var(--text); border-color: rgba(148,163,184,0.35); }
+    .gbtn.active { background: var(--cyan-soft); color: var(--cyan); border-color: var(--border-hi); }
+
+    .topic-list { display: flex; flex-direction: column; gap: 3px; }
+    .tbtn { border: 1px solid transparent; background: transparent; color: var(--muted); text-align: left; padding: 8px 10px; border-radius: 8px; font-size: 12.5px; font-weight: 600; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .tbtn:hover { background: rgba(148,163,184,0.08); color: var(--text); }
+    .tbtn.active { background: var(--cyan-soft); color: var(--cyan); border-color: rgba(56,189,248,0.3); }
+    .tbtn .cnt { font-size: 10.5px; font-family: ui-monospace, monospace; opacity: 0.75; }
+
+    .rail-foot { margin-top: auto; padding-top: 12px; border-top: 1px solid var(--border); display: flex; flex-direction: column; gap: 6px; }
+    .rail-link { padding: 8px 10px; border-radius: 8px; font-size: 12px; font-weight: 700; color: var(--muted); border: 1px solid var(--border); text-align: center; }
+    .rail-link:hover { color: var(--text); border-color: var(--cyan); }
+
+    /* Sağ Ana Alan */
+    .main { min-width: 0; display: flex; flex-direction: column; }
+    .topbar { position: sticky; top: 0; z-index: 30; background: rgba(15, 20, 25, 0.92); backdrop-filter: blur(8px); border-bottom: 1px solid var(--border); padding: 12px 24px; display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+    .cmd-wrap { flex: 1 1 280px; max-width: 520px; position: relative; }
+    .cmd-input { width: 100%; padding: 9px 40px 9px 14px; border-radius: 9px; border: 1px solid var(--border); background: var(--card); color: var(--text); font-size: 13.5px; outline: none; }
+    .cmd-input:focus { border-color: var(--cyan); box-shadow: 0 0 0 3px var(--cyan-soft); }
+    .cmd-kbd { position: absolute; right: 10px; top: 50%; transform: translateY(-50%); font-size: 11px; font-family: ui-monospace, monospace; color: var(--muted); border: 1px solid var(--border); padding: 1px 6px; border-radius: 5px; }
+
+    .top-right { display: flex; align-items: center; gap: 8px; margin-left: auto; }
+    .board-btn { border: 1px solid rgba(245, 158, 11, 0.45); background: var(--amber-soft); color: var(--amber); font-size: 12px; font-weight: 700; padding: 7px 12px; border-radius: 8px; }
+    .board-btn.active { background: var(--amber); color: #111827; }
+    .plan-pill { border: 1px solid var(--border); background: var(--card); color: var(--text); font-size: 12px; font-weight: 700; padding: 7px 12px; border-radius: 8px; }
+
+    .content { padding: 22px 24px 48px; display: flex; flex-direction: column; gap: 28px; }
+    .sec-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; margin-bottom: 14px; }
+    .sec-head h2 { margin: 0; font-size: 17px; font-weight: 800; letter-spacing: -0.015em; }
+    .sec-head p { margin: 3px 0 0; font-size: 12.5px; color: var(--muted); }
+    .badge { font-size: 11px; font-family: ui-monospace, monospace; padding: 3px 9px; border-radius: 999px; border: 1px solid var(--border); color: var(--muted); }
+
+    /* Öğrenci Keşif Kartları */
+    .cards-4 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; }
+    .scard { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 14px; display: flex; flex-direction: column; gap: 10px; transition: border-color .15s, transform .15s; }
+    .scard:hover { border-color: var(--border-hi); transform: translateY(-2px); }
+    .scard-head { display: flex; align-items: center; justify-content: space-between; gap: 6px; font-size: 11px; font-family: ui-monospace, monospace; color: var(--cyan); }
+    .card-title { font-size: 14.5px; font-weight: 800; line-height: 1.28; min-height: 38px; }
+    .schema-box { background: #0C1116; border: 1px solid rgba(148,163,184,0.12); border-radius: 8px; padding: 6px; color: #CBD5E1; }
+    .phys-svg { width: 100%; height: 92px; display: block; }
+    .scard-foot { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: auto; }
+    .scard-meta { font-size: 11.5px; color: var(--muted); }
+    .go-btn { padding: 6px 11px; border-radius: 7px; border: 1px solid var(--border-hi); background: var(--cyan-soft); color: var(--cyan); font-size: 12px; font-weight: 700; }
+    .go-btn:hover { background: var(--cyan); color: #0B1220; }
+
+    /* Öğretmen Masası Ders Paketleri */
+    .tcards-4 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; }
+    .tcard { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 15px; display: flex; flex-direction: column; gap: 8px; }
+    .tcard-top { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+    .tcode { font-size: 11px; font-family: ui-monospace, monospace; font-weight: 700; color: var(--amber); background: var(--amber-soft); padding: 2px 7px; border-radius: 5px; }
+    .tbadge { font-size: 10.5px; color: var(--muted); border: 1px solid var(--border); padding: 2px 7px; border-radius: 5px; }
+    .tcard h3 { margin: 2px 0 0; font-size: 14.5px; font-weight: 800; line-height: 1.28; }
+    .tcard p { margin: 0; font-size: 12px; line-height: 1.48; color: var(--muted); flex: 1; }
+    .tlaunch { margin-top: 6px; width: 100%; padding: 8px 10px; border-radius: 8px; border: 1px solid var(--border); background: var(--card-2); color: var(--text); font-size: 12px; font-weight: 700; text-align: center; display: block; }
+    .tlaunch:hover { border-color: var(--amber); color: var(--amber); }
+
+    .add-plan { border: 1px solid var(--border); background: transparent; color: var(--muted); font-size: 11px; font-weight: 700; padding: 2px 7px; border-radius: 5px; }
+    .add-plan.in { background: var(--amber); color: #111827; border-color: var(--amber); }
+
+    .more-btn { align-self: center; border: 1px solid var(--border); background: var(--card); color: var(--text); padding: 9px 20px; border-radius: 8px; font-size: 13px; font-weight: 700; }
+    .more-btn:hover { border-color: var(--cyan); color: var(--cyan); }
+    mark { background: rgba(245, 158, 11, 0.35); color: #fff; padding: 0 2px; border-radius: 2px; }
+
+    @media (max-width: 1160px) { .cards-4, .tcards-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+    @media (max-width: 820px) { .shell { grid-template-columns: 1fr; } .rail { position: static; height: auto; border-right: 0; border-bottom: 1px solid var(--border); } }
+    @media (max-width: 560px) { .cards-4, .tcards-4 { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body>
+  <div class="shell">
+    <aside class="rail">
+      <div class="brand">
+        <span class="brand-icon">FİZ</span>
+        <div>
+          <div class="brand-name">TYMM FİZİK LAB</div>
+          <div class="brand-sub">Dijital Deney Konsolu</div>
+        </div>
+      </div>
+
+      <div>
+        <div class="rail-label">Sınıflar</div>
+        <div class="grade-row" id="gradeRow"></div>
+      </div>
+
+      <div>
+        <div class="rail-label">Kazanım Alanları</div>
+        <div class="topic-list" id="topicList"></div>
+      </div>
+
+      <div class="rail-foot">
+        <a class="rail-link" href="../../index.html?gorunum=kampus">3B Kampüs'e Geç ↗</a>
+        <a class="rail-link" href="../../index.html?gorunum=katalog">Tam Katalog ↗</a>
+      </div>
+    </aside>
+
+    <div class="main">
+      <header class="topbar">
+        <div class="cmd-wrap">
+          <input class="cmd-input" id="q" type="search" placeholder="Deney, konu veya kazanım kodu ara... (/)">
+          <span class="cmd-kbd">/</span>
+        </div>
+        <div class="top-right">
+          <button class="board-btn" id="boardBtn" type="button">● Akıllı Tahta Modu</button>
+          <a class="plan-pill" id="planPill" href="../../index.html">Ders Planı (0)</a>
+        </div>
+      </header>
+
+      <main class="content">
+        <section>
+          <div class="sec-head">
+            <div>
+              <h2>Öğrenci Keşif Kartları</h2>
+              <p>Kazanım odaklı etkileşimli sanal deney ve simülasyon modülleri</p>
+            </div>
+            <span class="badge" id="countBadge">193 deney</span>
+          </div>
+          <div class="cards-4" id="simGrid"></div>
+          <div style="text-align:center;margin-top:16px">
+            <button class="more-btn" id="moreBtn" type="button" hidden>Daha Fazla Göster</button>
+          </div>
+        </section>
+
+        <section>
+          <div class="sec-head">
+            <div>
+              <h2>Öğretmen Masası — Hazır Ders Paketleri</h2>
+              <p>Müfredat uyumlu 40 dakikalık akıllı tahta sunum ve deney setleri</p>
+            </div>
+            <span class="badge">4 paket hazır</span>
+          </div>
+          <div class="tcards-4" id="teacherGrid"></div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <script>window.FIZIK_APP_BASE = '../../index.html';</script>
+  <script src="../alternatif-anasayfa/_shared/catalog.js"></script>
+  <script src="../alternatif-anasayfa/_shared/engine.js"></script>
+  <script src="./_schematics.js"></script>
+  <script>
+    (function () {
+      var E = window.FizikEngine;
+      var S = window.FizikSchematics;
+      var state = { grade: 'all', theme: 'all', q: '', limit: 8 };
+
+      var BUNDLES = [
+        { code: 'FİZ.9.3.4', title: 'Basınç ve Kaldırma Kuvveti', desc: 'Torricelli barometresi, sıvı basıncı ve Arşimet prensibi deney seti.', codes: ['FİZ.9.3.1', 'FİZ.9.3.4', 'FİZ.9.3.5'] },
+        { code: 'FİZ.10.2.1', title: 'Elektrik Devreleri ve Ohm Yasası', desc: 'Seri-paralel dirençler, akım-gerilim grafikleri ve devre analizi.', codes: ['FİZ.10.2.1', 'FİZ.10.2.4'] },
+        { code: 'FİZ.11.1.4', title: 'İki Boyutta Hareket ve Atışlar', desc: 'Serbest düşme, yatay atış ve eğik atış menzil-yükseklik analizi.', codes: ['FİZ.11.1.1', 'FİZ.11.1.4', 'FİZ.11.1.7'] },
+        { code: 'FİZ.12.4.8', title: 'Modern Fizik ve Nükleer Enerji', desc: 'Fotoelektrik olay, Bohr atom modeli, fisyon ve füzyon tepkimeleri.', codes: ['FİZ.12.4.2', 'FİZ.12.4.8'] }
+      ];
+
+      function renderRail() {
+        var gHtml = '<button class="gbtn' + (state.grade === 'all' ? ' active' : '') + '" data-g="all">Tümü</button>';
+        [9, 10, 11, 12].forEach(function (g) {
+          gHtml += '<button class="gbtn' + (String(state.grade) === String(g) ? ' active' : '') + '" data-g="' + g + '">' + g + '</button>';
+        });
+        document.getElementById('gradeRow').innerHTML = gHtml;
+
+        var tHtml = '<button class="tbtn' + (state.theme === 'all' ? ' active' : '') + '" data-t="all"><span>Tüm Temalar</span><span class="cnt">' + E.counts.total + '</span></button>';
+        E.themes.forEach(function (t) {
+          tHtml += '<button class="tbtn' + (state.theme === t.name ? ' active' : '') + '" data-t="' + E.esc(t.name) + '"><span>' + E.esc(t.short) + '</span><span class="cnt">' + t.count + '</span></button>';
+        });
+        document.getElementById('topicList').innerHTML = tHtml;
+      }
+
+      function renderPlanPill() {
+        var c = E.plan.codes();
+        var pill = document.getElementById('planPill');
+        pill.textContent = 'Ders Planı (' + c.length + ')';
+        pill.href = E.plan.shareUrl();
+      }
+
+      function renderSims() {
+        var list = E.search(state.q, { grade: state.grade, theme: state.theme });
+        document.getElementById('countBadge').textContent = list.length + ' deney';
+        var slice = list.slice(0, state.limit);
+        var grid = document.getElementById('simGrid');
+        if (!slice.length) {
+          grid.innerHTML = '<div style="grid-column:1/-1;padding:28px;text-align:center;border:1px dashed var(--border);border-radius:10px;color:var(--muted)">Eşleşen deney bulunamadı.</div>';
+          document.getElementById('moreBtn').hidden = true;
+          return;
+        }
+        grid.innerHTML = slice.map(function (it) {
+          var inP = E.plan.has(it.code);
+          return '<article class="scard">' +
+            '<div class="scard-head"><span>' + E.highlight(it.code, state.q) + '</span><button class="add-plan' + (inP ? ' in' : '') + '" data-plan="' + E.esc(it.code) + '" type="button">' + (inP ? '✓ Planda' : '+ Plan') + '</button></div>' +
+            '<div class="card-title"><a href="' + E.openUrl(it.code) + '">' + E.highlight(it.title, state.q) + '</a></div>' +
+            '<div class="schema-box">' + S.render(it.themeSlug, '#38BDF8') + '</div>' +
+            '<div class="scard-foot"><span class="scard-meta">' + it.grade + '. Sınıf · ' + E.esc(it.themeShort) + '</span><a class="go-btn" href="' + E.openUrl(it.code) + '">Keşfet →</a></div>' +
+          '</article>';
+        }).join('');
+        var mb = document.getElementById('moreBtn');
+        mb.hidden = list.length <= state.limit;
+        mb.textContent = 'Daha Fazla Deney (' + (list.length - state.limit) + ')';
+      }
+
+      function renderBundles() {
+        document.getElementById('teacherGrid').innerHTML = BUNDLES.map(function (b) {
+          var valid = b.codes.filter(function (c) { return !!E.get(c); });
+          var url = '../../index.html?plan=' + valid.map(encodeURIComponent).join(',');
+          return '<article class="tcard">' +
+            '<div class="tcard-top"><span class="tcode">' + E.esc(b.code) + '</span><span class="tbadge">40 dk · Akıllı Tahta</span></div>' +
+            '<h3>' + E.esc(b.title) + '</h3>' +
+            '<p>' + E.esc(b.desc) + '</p>' +
+            '<a class="tlaunch" href="' + url + '">▶ Tahtada Başlat (' + valid.length + ' deney)</a>' +
+          '</article>';
+        }).join('');
+      }
+
+      document.getElementById('gradeRow').addEventListener('click', function (e) {
+        var b = e.target.closest('[data-g]');
+        if (!b) return;
+        state.grade = b.getAttribute('data-g');
+        state.limit = 8;
+        renderRail();
+        renderSims();
+      });
+
+      document.getElementById('topicList').addEventListener('click', function (e) {
+        var b = e.target.closest('[data-t]');
+        if (!b) return;
+        state.theme = b.getAttribute('data-t');
+        state.limit = 8;
+        renderRail();
+        renderSims();
+      });
+
+      document.getElementById('simGrid').addEventListener('click', function (e) {
+        var b = e.target.closest('[data-plan]');
+        if (!b) return;
+        E.plan.toggle(b.getAttribute('data-plan'));
+        renderSims();
+        renderPlanPill();
+      });
+
+      var qInput = document.getElementById('q');
+      qInput.addEventListener('input', E.debounce(function () {
+        state.q = qInput.value;
+        state.limit = 12;
+        renderSims();
+      }, 90));
+
+      document.getElementById('moreBtn').addEventListener('click', function () {
+        state.limit += 12;
+        renderSims();
+      });
+
+      document.getElementById('boardBtn').addEventListener('click', function () {
+        document.body.classList.toggle('board-mode');
+        this.classList.toggle('active');
+      });
+
+      window.addEventListener('keydown', function (e) {
+        if (e.key === '/' && document.activeElement !== qInput) {
+          e.preventDefault();
+          qInput.focus();
+        }
+      });
+
+      renderRail();
+      renderSims();
+      renderBundles();
+      renderPlanPill();
+    })();
+  </script>
+</body>
+</html>

@@ -135,7 +135,7 @@ export const SIGNATURE_SCHOLARS = Object.freeze([
     field: 'Hareket',
     portrait: 'assets/scientists/portraits/galileo.jpg',
     simCode: 'FİZ.11.1.3-egik',
-    simTitle: 'İki Boyutta Sabit İvmeli Hareket (Eğik Atış)',
+    simTitle: 'İki Boyutta Hareket: Eğik (Serbest Düşme)',
     grade: '11',
     summary: 'Yatay ve düşey hareketin birbirinden bağımsız parabol çizdiğini gösterdi.',
   }),

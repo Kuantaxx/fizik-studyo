@@ -30,8 +30,10 @@ export const CONST = Object.freeze({
 export function uTubeBalance({ h1, rho1, rho2, refY = 0 }) {
   const h2 = h1 * rho1 / rho2;
   const scale = CONST.g / 100000;
-  const pLeft = rho1 * Math.max(0, h1 - refY) * scale;
-  // Below the interface both arms contain the same connected liquid.
+  // Below the interface (refY < 0), both arms contain the continuous bottom liquid (rho2).
+  const pLeft = refY < 0
+    ? (rho1 * h1 + rho2 * (-refY)) * scale
+    : rho1 * Math.max(0, h1 - refY) * scale;
   const pRight = refY <= 0 ? pLeft : rho2 * Math.max(0, h2 - refY) * scale;
   return { h2, pLeft, pRight };
 }
@@ -42,7 +44,10 @@ export function airfoilFlow({ scene, camber = 8, rhoAir = 1.2, vAir = 42 }, spee
   const area = isRoof ? 10 : 12;
   const vTop = speed * (1 + (isRoof ? 0.014 : 0.022) * camber);
   const vBot = isRoof ? 0 : speed * (1 - 0.008 * camber);
-  const deltaP = 0.5 * rhoAir * (vTop ** 2 - vBot ** 2);
+  // Indoor air under a roof is at static atmospheric pressure P_∞, so ΔP = ½ρ(v_top² − v_wind²).
+  const deltaP = isRoof
+    ? 0.5 * rhoAir * (vTop ** 2 - speed ** 2)
+    : 0.5 * rhoAir * (vTop ** 2 - vBot ** 2);
   const liftGap = isRoof ? clamp((deltaP - 450) / 1400, 0, 0.35) : 0;
   return { isRoof, area, vTop, vBot, deltaP, liftGap, fLift: deltaP * area };
 }
@@ -257,9 +262,10 @@ export function inductionCoilState(st, position = st.xMag ?? 0) {
   const profile = 1 + (position / width) ** 2;
   const phi = st.B0 * 0.01 / profile ** 1.5;
   const fluxSlope = -3 * position * st.B0 * 0.01 / (width ** 2 * profile ** 2.5);
-  const emf = -st.N * fluxSlope * st.vMag;
-  return { phi, fluxSlope, emf, current: emf / resistance,
-    force: -((st.N * fluxSlope) ** 2) / resistance * st.vMag };
+  const velocity = st.finished ? 0 : st.vMag;
+  const emf = -st.N * fluxSlope * velocity;
+  return { phi, fluxSlope, velocity, emf, current: emf / resistance,
+    force: -((st.N * fluxSlope) ** 2) / resistance * velocity };
 }
 
 /** Parallel conductors with separation in centimeters and length in meters. */
@@ -292,12 +298,14 @@ export function solveRaceCar(radiusM, mu, clA, massKg) {
   const rho = 1.225;
   const g = CONST.g;
   const denom = massKg / radiusM - 0.5 * mu * rho * clA;
-  const vMax = Math.sqrt((mu * massKg * g) / Math.max(denom, 0.5));
+  const unbounded = denom <= 0;
+  const vMax = unbounded ? Infinity : Math.sqrt((mu * massKg * g) / denom);
   const vNoAero = Math.sqrt(mu * g * radiusM);
-  const downforceN = 0.5 * rho * clA * vMax * vMax;
-  const normalN = massKg * g + downforceN;
-  const latG = (vMax * vMax) / (radiusM * g);
+  const downforceN = unbounded ? Infinity : 0.5 * rho * clA * vMax * vMax;
+  const normalN = unbounded ? Infinity : massKg * g + downforceN;
+  const latG = unbounded ? Infinity : (vMax * vMax) / (radiusM * g);
   return {
+    unbounded,
     vMax,
     vMaxKmh: vMax * 3.6,
     vNoAero,
@@ -336,8 +344,8 @@ export function solveBankedTurn(radius, angleDeg, muS, speedKmh) {
   const vMin = minNum > 0 ? Math.sqrt((g * radius * minNum) / minDen) : 0;
 
   const maxNum = sT + muS * cT;
-  const maxDen = Math.max(0.05, cT - muS * sT);
-  const vMax = Math.sqrt((g * radius * maxNum) / maxDen);
+  const maxDen = cT - muS * sT;
+  const vMax = maxDen <= 0 ? Infinity : Math.sqrt((g * radius * maxNum) / maxDen);
 
   const vIdealKmh = vIdeal * 3.6;
   const vMinKmh = vMin * 3.6;
@@ -409,11 +417,18 @@ export function baseExcitationResponse(baseAmplitude, frequency, naturalFrequenc
   };
 }
 
-export function barometerColumn({ altitude, fluidRho, tiltDeg }) {
+export function barometerColumn({ altitude = 0, fluidRho, tiltDeg, tempC = 15, humidity = 0 }) {
   const safeRho = Math.max(1, Number(fluidRho) || 1000);
   const safeTilt = clamp(tiltDeg ?? 0, -88.9, 88.9);
-  const pressure = CONST.P_atm * Math.exp(-altitude / 8400);
-  const height = pressure / (safeRho * CONST.g);
+  const T = clamp(Number.isFinite(Number(tempC)) ? Number(tempC) : 15, -20, 45);
+  const rh = clamp(Number.isFinite(Number(humidity)) ? Number(humidity) : 0, 0, 100);
+  // Sıcaklık ve nem arttıkça hava yoğunluğu ve açık hava basıncı azalır
+  const tempOffset = -(T - 15) * 140;
+  const humidityDrop = (rh / 100) * 1800 * (0.4 + 0.6 * ((T + 20) / 65));
+  const pSea = Math.max(85000, CONST.P_atm + tempOffset - humidityDrop);
+  const pressure = pSea * Math.exp(-(Number(altitude) || 0) / 8400);
+  // Deniz seviyesinde 1 atm = 76 cm Hg (Torricelli standardı; g_std ≈ 9,80665 m/s²)
+  const height = 0.76 * (pressure / CONST.P_atm) * (CONST.rho_hg / safeRho);
   return { pressure, height, length: height / Math.cos(deg2rad(safeTilt)) };
 }
 
@@ -717,25 +732,27 @@ export function apparentDepthState(depth, observerIndex, mediumIndex) {
 export function calcEyeOptics(eyeType, objDist, diopter) {
   const dObj = Math.max(0.25, objDist);
   const invObj = 1 / dObj;
+  const nEye = 1.336;   // Göz içi camsı cisim kırıcılık indisi
   const pRetina = 60.0; // Normal gözde retina odak gücü (Diyoptri)
   let pTotal;
+  let idealDiopter = 0;
   if (eyeType === 'myopia') {
     // Miyop gözde optik güç fazladır; uzak noktanın (33 cm) içindeki yakın cisimlere uyumla net odaklanır
     const excess = Math.max(0, 3.0 - invObj);
     pTotal = pRetina + excess + diopter;
+    idealDiopter = -excess;
   } else if (eyeType === 'hyperopia') {
-    // Hipermetrop gözde kırma gücü yetersizdir; odak retinanın arkasına düşer
-    pTotal = pRetina - 2.5 - invObj + diopter;
+    // Hipermetrop gözde sınırlı uyum (2.0 D) sonrası kırma gücü yetersiz kalır; odak retinanın arkasına düşer
+    const deficit = Math.max(0, 2.5 + invObj - 2.0);
+    pTotal = pRetina - deficit + diopter;
+    idealDiopter = deficit;
   } else {
     // Normal göz uyum yeteneği ile gözlüksüz her mesafeyi retinaya odaklar
     pTotal = pRetina + diopter;
   }
-  const sRetMm = 1000 / pRetina; // 16.67 mm
-  const sImgMm = 1000 / Math.max(30, pTotal);
+  const sRetMm = (1000 * nEye) / pRetina; // ≈ 22.27 mm (göz içi eksenel odak uzunluğu)
+  const sImgMm = (1000 * nEye) / Math.max(30, pTotal);
   const offsetMm = sImgMm - sRetMm; // < 0: retina önü, > 0: retina arkası
-  let idealDiopter = 0;
-  if (eyeType === 'myopia') idealDiopter = -Math.max(0, 3.0 - invObj);
-  else if (eyeType === 'hyperopia') idealDiopter = 2.5 + invObj;
   return { pTotal, sRetMm, sImgMm, offsetMm, idealDiopter };
 }
 
@@ -935,6 +952,12 @@ export function heatPumpState(st) {
   return { roomT, setT, outT, qNeed, r };
 }
 
+export function electromagnetForceN(ni) {
+  // Ferromanyetik çekirdek doyumu (F_sat = 36 kN, N·I_sat = 1550 A·sarım)
+  const x = Math.max(0, Number(ni) || 0) / 1550;
+  return 36000 * Math.pow(Math.tanh(x), 2);
+}
+
 export function electromagnetState(st) {
   const active = Number(st.powered) === 1;
   const isCrane = st.device !== 'relay';
@@ -942,15 +965,16 @@ export function electromagnetState(st) {
   const N = Number(st.turns ?? 300);
   const visibleTurns = 4 + Math.round(N / 50);
   const ni = I * N;
-  const fMagN = 9800 * Math.pow(ni / 900, 2);
+  const fMagN = active ? electromagnetForceN(ni) : 0;
+  const saturated = active && ni >= 2200;
   const loadKg = Number(st.loadKg ?? 600);
   const loadG = loadKg * CONST.g;
   const threshN = isCrane ? loadG : 4200;
   const ok = active && fMagN >= threshN;
   const result = isCrane
-    ? (!active ? 'Yük bırakıldı' : ok ? 'Yük tutuluyor' : 'Aşırı yük')
+    ? (!active ? 'Yük bırakıldı' : ok ? (saturated ? 'Yük tutuluyor (Doyum)' : 'Yük tutuluyor') : 'Aşırı yük')
     : (!active ? 'Kontak açık' : ok ? 'Kontak kapalı' : 'Çekim yetersiz');
-  return { active, isCrane, I, N, visibleTurns, ni, fMagN, loadKg, loadG, threshN, ok, result };
+  return { active, isCrane, I, N, visibleTurns, ni, fMagN, saturated, loadKg, loadG, threshN, ok, result };
 }
 
 export function brakingDistance(speed, deceleration) {

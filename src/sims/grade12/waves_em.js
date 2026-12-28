@@ -102,7 +102,7 @@ const SPECTRUM_BANDS = {
     lambdaStr: '550 nm',
     freqStr: '545 THz',
     energyStr: '2.25 eV',
-    usage: 'İnsan görmesi ve optik fiber',
+    usage: 'Görme ve optik fiber',
     visLambda: 2.4,
     colorHex: 0x22c55e,
     colorCss: '#22c55e',

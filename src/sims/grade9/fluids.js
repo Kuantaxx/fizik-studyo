@@ -10,7 +10,7 @@ import { drawSkyBackdrop, drawFlowStreamlines, drawInstrumentPill } from './g9_v
 export function barometerTube(state) {
   const fluidRho = Number(state.fluidRho);
   const { pressure, height, length } = barometerColumn({ ...state, fluidRho });
-  return { pressure, height, length, tubeLength: 1.15 * CONST.rho_hg / fluidRho };
+  return { pressure, height, length, tubeLength: 1.18 * CONST.rho_hg / fluidRho };
 }
 
 const VENTURI_INLET_DIAMETER = 0.20;
@@ -1033,7 +1033,7 @@ export const GRADE9_FLUIDS = [
       }
     },
     render2D(lab, state) {
-      lab.setView(0.7, 0.1, 19.8);
+      lab.setView(0.7, 0.1, 19.8, '', 9.8);
       lab.drawStudioBay({ mode: 'fluids' });
       const ctx = lab.ctx;
       const c = lab.colors;
@@ -1581,8 +1581,14 @@ export const GRADE9_FLUIDS = [
       'Gözle: Önce boru eğimini değiştir, ardından rakımı yükselt ve barometre sıvısını değiştirerek sütun yüksekliğini karşılaştır.',
       'Açıkla: Sıvıyı ve dış basıncı ayrı ayrı değiştirdiğinde sütun yüksekliğinde ne gözledin?'
     ],
-    misconception: 'Barometre borusu yana eğildiğinde dikey cıva yüksekliğinin de azalacağı veya artacağı sanılır; oysa hidrostatik denge yalnızca dikey yüksekliğe bağlıdır.',
-    boundary: 'Sıcaklığı sabit atmosfer varsayılır. Sıvının buhar basıncı ihmal edilir. Deniz seviyesinde cıva sütunu yaklaşık 76 cm olur. Su seçildiğinde daha uzun bir boru kendi ölçeğinde çizilir.',
+    guide: [
+      'Torricelli barometresinde sıvı sütununun yüksekliğini rakım, hava sıcaklığı, nem, boru eğimi ve sıvı türüne göre karşılaştırın.',
+      'Tahmin Et: Hava sıcaklığı, nem veya rakım arttığında açık hava basıncı ve cıva yüksekliği nasıl değişir? Boru eğildiğinde dikey yükseklik değişir mi?',
+      'Gözle: Rakım, sıcaklık, nem ve boru eğimini tek tek değiştirerek açık hava basıncını ve sıvı sütununu izle.',
+      'Açıkla: Sıcaklık, nem ve rakımın açık hava basıncını nasıl etkilediğini; boru eğiminin ise dikey yüksekliği neden değiştirmediğini açıkla.'
+    ],
+    misconception: 'Barometre borusu yana eğildiğinde dikey cıva yüksekliğinin değişeceği veya nemli havanın basıncı artıracağı sanılır; oysa sıcaklık ve nem arttıkça açık hava basıncı azalır, boru eğimi ise dikey yüksekliği değiştirmez.',
+    boundary: 'Rakım, hava sıcaklığı ve nemin açık hava basıncına etkisi lise düzeyinde modellenir; sıvının buhar basıncı ihmal edilir. Deniz seviyesinde (15 °C, %0 nem) cıva sütunu 76 cm olur.',
     legend: [
       { color: PALETTE.blue, label: 'Açık Hava Basıncı' },
       { color: PALETTE.slate, label: 'Sıvı Sütunu' },
@@ -1590,6 +1596,8 @@ export const GRADE9_FLUIDS = [
     ],
     controls: [
       { id: 'altitude', label: 'Rakım', min: 0, max: 5000, step: 250, default: 0, unit: 'm' },
+      { id: 'tempC', label: 'Hava Sıcaklığı', min: -20, max: 45, step: 1, default: 15, unit: '°C' },
+      { id: 'humidity', label: 'Nem Oranı', min: 0, max: 100, step: 5, default: 0, unit: '%' },
       { id: 'tiltDeg', label: 'Boru Eğimi', min: 0, max: 45, step: 5, default: 0, unit: '°' },
       {
         id: 'fluidRho',
@@ -1603,9 +1611,11 @@ export const GRADE9_FLUIDS = [
       }
     ],
     presets: [
-      { label: 'Deniz Seviyesi', values: { altitude: 0, tiltDeg: 0, fluidRho: 13600 } },
-      { label: 'Eğimli Boru', values: { altitude: 0, tiltDeg: 35, fluidRho: 13600 } },
-      { label: 'Erciyes', values: { altitude: 4000, tiltDeg: 0, fluidRho: 13600 } }
+      { label: 'Deniz Seviyesi', values: { altitude: 0, tempC: 15, humidity: 0, tiltDeg: 0, fluidRho: 13600 } },
+      { label: 'Eğimli Boru', values: { altitude: 0, tempC: 15, humidity: 0, tiltDeg: 35, fluidRho: 13600 } },
+      { label: 'Erciyes', values: { altitude: 4000, tempC: -5, humidity: 30, tiltDeg: 0, fluidRho: 13600 } },
+      { label: 'Sıcak & Nemli', values: { altitude: 0, tempC: 38, humidity: 85, tiltDeg: 0, fluidRho: 13600 } },
+      { label: 'Soğuk & Kuru', values: { altitude: 0, tempC: -15, humidity: 10, tiltDeg: 0, fluidRho: 13600 } }
     ],
     probe: {
       question: 'Deniz seviyesinde dikey duran ve sıvı sütunu için yeterince uzun olan Torricelli barometre borusu düşeyle 30° açı yapacak biçimde eğilirse cıva sütununun dikey yüksekliği (h) nasıl değişir?',
@@ -1675,7 +1685,7 @@ export const GRADE9_FLUIDS = [
           radius: 10
         });
         ctx.restore();
-        drawInstrumentPill(ctx, pWinTL.x + 12, pWinTL.y + 18, 'Rakım', `${fmt(state.altitude, 0)} m · P₀=${fmt(P0 / 1000, 1)} kPa`, {
+        drawInstrumentPill(ctx, pWinTL.x + 12, pWinTL.y + 18, 'Ortam', `${fmt(state.altitude, 0)} m · ${fmt(state.tempC ?? 15, 0)} °C · %${fmt(state.humidity ?? 0, 0)} nem · P₀=${fmt(P0 / 1000, 1)} kPa`, {
           accent: PALETTE.blue,
           dark: lab.isDark,
           align: 'left'
@@ -1903,8 +1913,8 @@ export const GRADE9_FLUIDS = [
           { label: 'Boru İçi Sıvı Uzunluğu', value: displayLength(length), unit: lengthUnit },
           { label: 'Boru Uzunluğu', value: displayLength(tubeLength), unit: lengthUnit }
         ],
-        headers: ['z (m)', 'P₀ (kPa)', 'θ (°)', 'h_dikey (cm)', 'L_boru (cm)'],
-        row: [fmt(state.altitude, 0), fmt(P0 / 1000, 2), fmt(state.tiltDeg, 0), fmt(hMeters * 100, 1), fmt(length * 100, 1)],
+        headers: ['z (m)', 'T (°C)', 'Nem (%)', 'P₀ (kPa)', 'h_dikey (cm)', 'L_boru (cm)'],
+        row: [fmt(state.altitude, 0), fmt(state.tempC ?? 15, 0), fmt(state.humidity ?? 0, 0), fmt(P0 / 1000, 2), fmt(hMeters * 100, 1), fmt(length * 100, 1)],
         plot: {
           title: 'Açık Hava Basıncı – Rakım',
           xLabel: 'Rakım (m)',
@@ -1912,7 +1922,7 @@ export const GRADE9_FLUIDS = [
           xMin: 0,
           xMax: 5000,
           yMin: 50,
-          yMax: 105,
+          yMax: 115,
           color: PALETTE.blue,
           curveFn: (altitude) => barometerColumn({ ...state, altitude }).pressure / 1000,
           point: { x: state.altitude, y: P0 / 1000 }
@@ -3305,62 +3315,7 @@ export const GRADE9_FLUIDS = [
         const tubeTopY = 4.2;
         const isSubAtm = pPa < CONST.P_atm;
         const freeSurfY = levelAt(pPa);
-        const wTube = 0.44;
-
-        const tl = lab.toScreen(mx - wTube / 2, tubeTopY);
-        const br = lab.toScreen(mx + wTube / 2, topWallY);
-        const fTop = lab.toScreen(mx - wTube / 2 + 0.03, freeSurfY);
-        // Liquid column extends continuously down to the actual pipe wall junction (zero air gap!)
-        const fBot = lab.toScreen(mx + wTube / 2 - 0.03, topWallY);
-
-        ctx.fillStyle = lab.isDark ? 'rgba(15, 23, 42, 0.58)' : 'rgba(255, 255, 255, 0.76)';
-        ctx.fillRect(tl.x, tl.y, br.x - tl.x, br.y - tl.y);
-
-        // Volumetric liquid column with meniscus (amber tint if sub-atmospheric vacuum)
-        const colGrad = ctx.createLinearGradient(fTop.x, 0, fBot.x, 0);
-        if (isSubAtm) {
-          colGrad.addColorStop(0, 'rgba(217, 119, 6, 0.82)');
-          colGrad.addColorStop(0.5, 'rgba(251, 191, 36, 0.72)');
-          colGrad.addColorStop(1, 'rgba(217, 119, 6, 0.86)');
-        } else {
-          colGrad.addColorStop(0, 'rgba(2, 132, 199, 0.84)');
-          colGrad.addColorStop(0.5, 'rgba(56, 189, 248, 0.76)');
-          colGrad.addColorStop(1, 'rgba(2, 132, 199, 0.88)');
-        }
-        ctx.fillStyle = colGrad;
-        ctx.fillRect(fTop.x, fTop.y, fBot.x - fTop.x, fBot.y - fTop.y);
-        ctx.strokeStyle = 'rgba(255, 255, 255, 0.72)';
-        ctx.lineWidth = 2;
-        ctx.beginPath();
-        ctx.moveTo(fTop.x, fTop.y + 1);
-        ctx.lineTo(fBot.x, fTop.y + 1);
-        ctx.stroke();
-
-        // Graduated scale ticks along piezometer glass wall
-        ctx.strokeStyle = lab.isDark ? 'rgba(226, 232, 240, 0.45)' : 'rgba(15, 23, 42, 0.40)';
-        ctx.lineWidth = 1;
-        for (let k = 1; k <= 7; k++) {
-          const ty = lerp(br.y, tl.y, k / 8);
-          ctx.beginPath();
-          ctx.moveTo(br.x - 1, ty);
-          ctx.lineTo(br.x - (k % 2 === 0 ? 8 : 5), ty);
-          ctx.stroke();
-        }
-
-        // Brass compression fitting collar at pipe junction
-        ctx.fillStyle = '#d97706';
-        ctx.fillRect(tl.x - 2, br.y - 4, (br.x - tl.x) + 4, 6);
-
-        ctx.strokeStyle = c.glassStroke;
-        ctx.lineWidth = 2;
-        ctx.beginPath();
-        ctx.moveTo(tl.x, tl.y);
-        ctx.lineTo(tl.x, br.y);
-        ctx.moveTo(br.x, br.y);
-        ctx.lineTo(br.x, tl.y);
-        ctx.lineTo(tl.x, tl.y);
-        ctx.stroke();
-
+        lab.drawManometer(mx, topWallY, tubeTopY, freeSurfY, { wTube: 0.44, isSubAtm });
         const compact = lab.scale < 27;
         const reading = compact ? tag : `${tag}: ${fmt(pPa / 1000, 1)} kPa`;
         lab.queueLabel(reading, mx, tubeTopY + 0.42, {

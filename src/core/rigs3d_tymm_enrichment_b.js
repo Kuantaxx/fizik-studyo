@@ -942,18 +942,21 @@ export function createTymmEnrichmentRig3DB(sim) {
       const m = clamp(st.mass ?? 800, 700, 1400);
       const isWet = mu < 0.65;
       const { vMax, downforceN: fDown, normalN } = solveRaceCar(R, mu, clA, m);
-      c.loadMat.emissiveIntensity = clamp(normalN / 20000, 0.2, 1.4);
-      c.phase = ((st.t || 0) * (1.2 + vMax * 0.032)) % 1;
+      const vVis = Number.isFinite(vMax) ? vMax : 140;
+      const fDownVis = Number.isFinite(fDown) ? fDown : 160000;
+      const normVis = Number.isFinite(normalN) ? normalN : 200000;
+      c.loadMat.emissiveIntensity = clamp(normVis / 20000, 0.2, 1.4);
+      c.phase = ((st.t || 0) * (1.2 + vVis * 0.032)) % 1;
 
-      for (const w of c.wheels) w.rotation.z = -(st.t || 0) * vMax * 0.30;
+      for (const w of c.wheels) w.rotation.z = -(st.t || 0) * vVis * 0.30;
       const hasAero = clA > 0.05;
       c.rearWingGrp.visible = hasAero;
       c.frontAeroGrp.visible = hasAero;
       c.flap.rotation.z = -(0.08 + (clA / 3) * 0.58);
       // Compress only the sprung chassis while all 4 tires stay grounded on the asphalt
-      const squat = clamp(fDown / 160000, 0, 0.062);
+      const squat = clamp(fDownVis / 160000, 0, 0.062);
       c.bodyGrp.position.y = -squat;
-      c.groundGlowMat.opacity = hasAero ? clamp(0.10 + (fDown / 26000) * 0.44, 0.10, 0.54) : 0;
+      c.groundGlowMat.opacity = hasAero ? clamp(0.10 + (fDownVis / 26000) * 0.44, 0.10, 0.54) : 0;
 
       // Wet vs. dry tire compound sidewall color, track gloss & pulsing FIA rain light
       const compHex = isWet ? 0x38bdf8 : 0xef4444;

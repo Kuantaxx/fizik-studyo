@@ -7,6 +7,7 @@
 import { clamp, fmt } from '../../core/math.js';
 import { PALETTE, drawRichCtxText, measureRichText } from '../../core/canvas2d.js';
 import { drawSimSprite } from '../realistic_sprites.js';
+import { drawWirePath } from '../enrichment_helpers.js';
 
 function drawRoundedRect(ctx, x, y, w, h, r) {
   const rad = Math.min(r, Math.abs(w) * 0.5, Math.abs(h) * 0.5);
@@ -68,32 +69,7 @@ function drawBadge(ctx, x, y, text, color, isDark) {
 }
 
 function drawWire(lab, pts, color = null, width = 3.0) {
-  const ctx = lab.ctx;
-  const screenPts = pts.map(([wx, wy]) => lab.toScreen(wx, wy));
-  if (screenPts.length < 2) return;
-  const trace = (oy = 0) => {
-    ctx.beginPath();
-    screenPts.forEach((p, i) => {
-      if (i === 0) ctx.moveTo(p.x, p.y + oy);
-      else ctx.lineTo(p.x, p.y + oy);
-    });
-  };
-  ctx.save();
-  ctx.lineJoin = 'round';
-  ctx.lineCap = 'round';
-  trace(1.6);
-  ctx.strokeStyle = lab.isDark ? 'rgba(2, 6, 23, 0.44)' : 'rgba(15, 23, 42, 0.16)';
-  ctx.lineWidth = width + 1.6;
-  ctx.stroke();
-  trace(0);
-  ctx.strokeStyle = color || lab.colors.metal;
-  ctx.lineWidth = width;
-  ctx.stroke();
-  trace(-0.45);
-  ctx.strokeStyle = 'rgba(255, 255, 255, 0.28)';
-  ctx.lineWidth = Math.max(0.7, width * 0.26);
-  ctx.stroke();
-  ctx.restore();
+  drawWirePath(lab, pts, color, width);
 }
 
 export function solveRL(L, R, V, switchState, t, iStart) {
@@ -184,10 +160,9 @@ export const GRADE11_SELF_INDUCTION_SHADOW = [
       'Özindüksiyon katsayısı L’yi artırarak τ zaman sabitinin ve geçiş süresinin uzadığını grafikte gözlemle.'
     ],
     steps: [
-      'Anahtarı "Kapalı (Akım Artışı)" konumuna al: akımın kararlı değerine hemen değil belirli bir zaman sabitiyle yükseldiğini ve galvanometrenin negatif (−) özindüksiyon EMK gösterdiğini gözlemle.',
-      'Akım kararlı değere ulaştıktan sonra (ΔI/Δt ≈ 0) özindüksiyon EMK’sının sıfıra düştüğünü doğrula.',
-      'Anahtarı "Açık (Sönümleme)" konumuna al: bobinin akımın düşmesini engelleyecek yönde pozitif (+) özindüksiyon EMK ürettiğini ve paralel lambanın anlık parlayıp söndüğünü incele.',
-      'Özindüksiyon katsayısı L’yi artırarak τ zaman sabitinin ve geçiş süresinin uzadığını grafikte gözlemle.'
+      'Tahmin Et: Akım taşıyan bir bobin devresinde anahtar kapatıldığında veya açıldığında özindüksiyon EMK ne zaman oluşur ve akım sabitlendiğinde değeri kaç olur?',
+      'Gözle: Anahtarı "Kapalı" konumuna alıp akımın yükselişini ve (−) özindüksiyon EMK’sının kararlı durumda sıfırlanmasını izle; ardından "Açık" konuma alıp (+) EMK ve L artışının geçiş süresine etkisini kaydet.',
+      'Açıkla: ε_öz = −L·(ΔI/Δt) bağıntısına göre özindüksiyon EMK’sının yalnızca akım değişirken oluştuğunu ve Lenz yasasıyla değişime nasıl karşı koyduğunu açıkla.'
     ],
     misconception: 'Özindüksiyon akımının devre akımı varken her zaman var olduğu sanılır. Oysa özindüksiyon EMK yalnızca akım DEĞİŞİRKEN (ΔI/Δt ≠ 0) oluşur; sabit doğru akımda (kararlı durum) bobin ideal tel gibi davranır ve ε_öz = 0 olur.',
     boundary: 'Bobinin iç omik direnci toplam R içine dahil edilmiştir; anahtar açıldığında akım bobine paralel bağlı R değerli gösterge lambası üzerinden sönümlenir.',
@@ -518,10 +493,9 @@ export const GRADE11_SELF_INDUCTION_SHADOW = [
       'Güneş Tutulması ve Ay Tutulması önayarlarıyla gök cisimlerinin gölge konisi içindeki konumlarını karşılaştır.'
     ],
     steps: [
-      'Noktasal Kaynak modunda engel veya perdeyi kaydırarak yalnızca keskin kenarlı Tam Gölge oluştuğunu gözlemle.',
-      'Küresel Kaynak moduna geç: iç teğet ışınların Tam Gölgeyi, dış teğet ışınların ise Yarı Gölgeyi nasıl sınırlandırdığını incele.',
-      'Kaynak yarıçapını (R_k) engel yarıçapından (R_e) büyük yapıp perdeyi uzaklaştır: tam gölge konisinin ucu kapandığında halkalı (antumbra) gölgeye geçişi gör.',
-      'Güneş Tutulması ve Ay Tutulması önayarlarıyla gök cisimlerinin gölge konisi içindeki konumlarını karşılaştır.'
+      'Tahmin Et: Küresel ışık kaynağının yarıçapı büyütülürse perde üzerindeki tam gölge ve yarı gölge alanları nasıl değişir?',
+      'Gözle: Noktasal ve Küresel Kaynak modlarında iç/dış teğet ışınları incele; R_k > R_e yapıp perdeyi uzaklaştırarak halkalı gölgeyi ve Güneş/Ay Tutulması önayarlarını gözlemle.',
+      'Açıkla: Işığın doğrusal yayılması ve iç-dış teğet ışınların geometrisiyle küresel kaynak büyüdükçe tam gölgenin neden küçüldüğünü, yarı gölgenin ise neden büyüdüğünü açıkla.'
     ],
     misconception: 'Işık kaynağının büyüklüğünün gölgeyi her zaman büyüttüğü sanılır. Oysa küresel kaynak büyüdükçe yarı gölge büyür, ancak iç teğet ışınlar içeri eğildiği için TAM GÖLGE küçülür ve hatta belirli bir mesafeden sonra yok olur.',
     boundary: 'Işık homojen ortamda doğrusal yayılır; kırınım (ışığın kenarlardan bükülmesi) ve atmosferik saçılma ihmal edilmiştir.',

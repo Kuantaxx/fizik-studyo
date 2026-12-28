@@ -311,7 +311,7 @@ export function createVideoTrackerModal({ getActiveSim, onAnnounce } = {}) {
   let mode = 'demo'; // 'demo' | 'video'
   let videoEl = null;
   let videoObjectUrl = null;
-  let videoName = 'Örnek 2B Hareket (Eğik Atış) Videosu';
+  let videoName = 'Örnek İki Boyutta Hareket (Eğik) Videosu';
 
   const stageW = 720;
   const stageH = 420;
@@ -486,7 +486,7 @@ export function createVideoTrackerModal({ getActiveSim, onAnnounce } = {}) {
     fpsSampleToken += 1;
     playing = false;
     mode = 'demo';
-    videoName = 'Örnek 2B Hareket (Eğik Atış) Videosu (g = 10 m/s²)';
+    videoName = 'Örnek İki Boyutta Hareket (Eğik) Videosu (g = 10 m/s²)';
     duration = DEMO_DURATION;
     scalePxPerM = DEMO_SCALE_PX_PER_M;
     currentTime = 0;
@@ -501,7 +501,7 @@ export function createVideoTrackerModal({ getActiveSim, onAnnounce } = {}) {
     syncScrubberUI();
     updateDataPanel();
     renderStage();
-    onAnnounce?.('Örnek 2B Hareket (Eğik Atış) Videosu yüklendi. Topun üzerine tıklayarak kare kare izleyin.');
+    onAnnounce?.('Örnek İki Boyutta Hareket (Eğik) Videosu yüklendi. Topun üzerine tıklayarak kare kare izle.');
   }
 
   function startFpsSampling() {
@@ -986,7 +986,7 @@ export function createVideoTrackerModal({ getActiveSim, onAnnounce } = {}) {
             <div class="tf7-vt-toolbar">
               <button type="button" id="btnVtUpload" class="tf7-vt-btn">Video Yükle</button>
               <input type="file" id="vtFileInput" aria-label="Video seç" accept="video/*,.mp4,.webm,.mov" hidden />
-              <button type="button" id="btnVtDemo" class="tf7-vt-btn primary">Örnek 2B Hareket (Eğik Atış) Videosu</button>
+              <button type="button" id="btnVtDemo" class="tf7-vt-btn primary">Örnek İki Boyutta Hareket (Eğik) Videosu</button>
               <button type="button" id="btnVtClear" class="tf7-vt-btn">Noktaları Temizle</button>
               <button type="button" id="btnVtCsv" class="tf7-vt-btn">CSV İndir</button>
             </div>

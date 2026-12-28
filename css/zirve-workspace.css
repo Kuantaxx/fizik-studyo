@@ -1,0 +1,487 @@
+/* Zirve's workspace surrounds the experiment. Keep all canvas and classroom palettes independent. */
+#activeCover, .zirve-panel-icon { display: none; }
+
+@media screen and (min-width: 901px) {
+  html:where([data-theme-mode="system"], [data-theme="midnight"]):not([data-a11y-contrast="more"]):has(body.precision-ui:not(.smartboard-mode,.high-contrast)) {
+    --inspector-w: clamp(276px, 23vw, 372px);
+  }
+}
+
+html:is([data-theme-mode="system"], [data-theme="midnight"]):not([data-a11y-contrast="more"])
+body.precision-ui:not(.smartboard-mode, .high-contrast) {
+  --zirve-gold: #ffda58;
+  --zirve-turquoise: #82e3d2;
+  --zirve-ui: Outfit, Arial, sans-serif;
+  --zirve-heading: Archivo, var(--zirve-ui);
+
+  & :is(.app-topbar, #controlCard, .transport-bar, #simScreenTabs, #stageToolRail) {
+    color-scheme: dark;
+    --tf7-sans: var(--zirve-ui);
+    --text-primary: #f6f8fb;
+    --text-secondary: #c1cfe1;
+    --text-muted: #aabbd0;
+    --accent: var(--zirve-turquoise);
+    --accent-soft: #173039;
+    --tf7-panel: #0e1724;
+    --tf7-panel2: #182536;
+    --tf7-seam: #ffffff1c;
+    --tf7-seam-strong: #ffffff38;
+    --tf7-hover: #28394c;
+    --tf7-ink: #f6f8fb;
+    --tf7-ink2: #cfdaea;
+    --tf7-mut: #a7b8cc;
+    --tf7-orange: var(--zirve-gold);
+    --tf7-orange-bg: var(--zirve-gold);
+    --tf7-orange-hover: #ffe689;
+    --tf7-accent-fg: #111823;
+    --tf7-accent-ring: #ffda583b;
+    --tf7-active-bg: #314359;
+    --tf7-active-fg: #fff;
+    --tf7-code-fg: var(--zirve-gold);
+    --tf7-code-bg: transparent;
+    --tf7-tag-fg: var(--zirve-gold);
+    --tf7-tag-bg: #ffda5815;
+    --tf7-record-bg: #103732;
+    --tf7-record-fg: var(--zirve-turquoise);
+    --tf7-record-border: #82e3d244;
+    --tf7-count-bg: #82e3d2;
+    --tf7-count-fg: #0a2725;
+    --pr-surface: #182536;
+    --pr-surface2: #101b29;
+    --pr-readout: var(--zirve-gold);
+    --dial-ink: var(--zirve-gold);
+    --tf7-r: 11px;
+    --pr-r-sm: 8px;
+    color: var(--tf7-ink);
+    font-family: var(--zirve-ui);
+  }
+}
+
+/* Earlier workspace sheets use important declarations throughout. Keep these overrides
+   in one layer, limited to the regular workspace and its default or midnight theme. */
+@layer zirveWorkspace {
+  @media screen {
+    html:is([data-theme-mode="system"], [data-theme="midnight"]):not([data-a11y-contrast="more"])
+    body.precision-ui:not(.smartboard-mode, .high-contrast) {
+      & :is(.app-topbar, #controlCard, footer.transport-bar) {
+        & :is(button, summary, select, input):focus-visible {
+          outline: 2px solid var(--zirve-gold) !important;
+          outline-offset: 2px !important;
+        }
+      }
+      & .app-topbar:has(.sim-menu[open]) { z-index: 44 !important; }
+      & .app-topbar .ws-theme-panel .tb-font-ctrl { height: 40px !important; }
+      & .app-topbar .sim-menu-panel { border-radius: 14px !important; }
+      & .app-topbar {
+        background: #080e17 !important;
+        border-top: none !important;
+        border-bottom: 1px solid #ffffff1c !important;
+      }
+      & .app-topbar :is(.topbar-quick-actions, .tb-home-pill, .topbar-search-pill, .tb-focus-pill, .sim-menu > summary) {
+        background: transparent !important;
+        border-color: transparent !important;
+        box-shadow: none !important;
+      }
+      & #btnGoHome {
+        background: url("../assets/zirve/logo.svg") no-repeat center / 29px 29px !important;
+      }
+      & #btnGoHome :is(svg, span), & #btnOpenCatalog > svg:first-child { display: none !important; }
+      & .app-topbar :is(.view-mode-switch, .learning-switch) {
+        background: #111c2a !important;
+        border-color: #ffffff14 !important;
+      }
+      & .app-topbar .view-mode-btn.active, & .transport-bar #btnPlayPause {
+        background: var(--zirve-gold) !important;
+        color: #111722 !important;
+        border-color: transparent !important;
+        box-shadow: none !important;
+      }
+      & .app-topbar .learning-switch [aria-pressed="true"] {
+        color: var(--zirve-turquoise) !important;
+        background: #1a383a !important;
+      }
+      & .app-topbar #btnReopenControls[aria-expanded="true"] {
+        color: var(--zirve-gold) !important;
+        background: #ffda5817 !important;
+        border-color: #ffda5833 !important;
+      }
+      & .app-topbar :is(.tb-pill-btn,.sim-menu > summary,.topbar-search-pill,.tb-focus-pill,.tb-step-btn) {
+        color: #d6e1ef !important;
+        font-weight: 500 !important;
+      }
+      & .app-topbar :is(.tb-pill-btn,.sim-menu > summary,.topbar-search-pill,.tb-focus-pill,.tb-step-btn):hover,
+      & .app-topbar .sim-menu[open] > summary {
+        color: #fff !important;
+        background: #203045 !important;
+      }
+      & .app-topbar .topbar-catalog-capsule {
+        background: #131f2e !important;
+        border: 1px solid #ffffff24 !important;
+        border-radius: 13px !important;
+        box-shadow: none !important;
+        gap: 2px !important;
+        padding: 3px !important;
+      }
+      & .app-topbar .topbar-catalog-capsule:focus-within,
+      & .app-topbar .topbar-catalog-capsule:hover { border-color: #ffda5890 !important; }
+      & #btnOpenCatalog {
+        display: grid !important;
+        grid-template-columns: auto minmax(0, 1fr) auto !important;
+        grid-template-rows: 14px 20px !important;
+        gap: 0 10px !important;
+        align-content: center !important;
+        text-align: left !important;
+        padding: 0 6px !important;
+        color: #f8fbff !important;
+        background: transparent !important;
+      }
+      & #activeCover[src] {
+        display: block !important;
+        grid-area: 1 / 1 / 3 !important;
+        width: 54px !important;
+        height: 36px !important;
+        object-fit: cover;
+        border-radius: 7px;
+      }
+      & #btnOpenCatalog .chevron-ico { grid-area: 1 / 3 / 3; color: var(--zirve-gold); }
+      & #activeCodePill, & #activeTitlePill {
+        display: block !important;
+        width: 100% !important;
+        max-width: none !important;
+        min-width: 0 !important;
+        height: auto !important;
+        border: none !important;
+        padding: 0 !important;
+        text-align: left !important;
+        overflow: hidden !important;
+        text-overflow: ellipsis !important;
+        white-space: nowrap !important;
+        margin: 0 !important;
+      }
+      & #activeCodePill {
+        grid-area: 1 / 2;
+        font: 600 10.5px/14px var(--zirve-ui) !important;
+        letter-spacing: .08em !important;
+        background: none !important;
+        color: var(--zirve-gold) !important;
+      }
+      & #activeTitlePill {
+        grid-area: 2 / 2;
+        font: 600 15px/20px var(--zirve-heading) !important;
+        letter-spacing: -.02em !important;
+        color: #f8fbff !important;
+      }
+      & #controlCard {
+        background: #0e1724 !important;
+        box-shadow: -5px 0 18px #04122512 !important;
+        border-color: #ffffff17 !important;
+      }
+      & #controlCard .inspector-head {
+        height: 49px !important;
+        padding-inline: 18px 9px !important;
+        background: #101c2b !important;
+        color: #fff !important;
+      }
+      & #controlCard .inspector-head-title { justify-content: flex-start !important; display: flex; align-items: center; gap: 10px !important; }
+      & #controlCard .zirve-panel-icon { display: block !important; flex-shrink: 0; color: var(--zirve-gold); }
+      & #controlCard :is(.inspector-label, .section-title) {
+        color: #f8fbff !important;
+        font: 600 16px/1.25 var(--zirve-heading) !important;
+        letter-spacing: -.025em !important;
+      }
+      & #btnToggleControls { color: #bed0df !important; }
+      & #controlCard .inspector-scroll {
+        scrollbar-width: thin;
+        scrollbar-color: #354962 #101a28;
+      }
+      & #controlCard :is(.inspector-section, .inspector-scroll, #controlsList) {
+        background: transparent !important;
+        color: #eff5ff !important;
+      }
+      & #controlCard #controlsList .ctrl-row {
+        background: transparent !important;
+        margin-inline: 0 !important;
+        padding: 10px 3px 9px !important;
+        border: none !important;
+        border-radius: 0 !important;
+      }
+      & #controlCard #controlsList .ctrl-row + .ctrl-row {
+        border-top: 1px solid #ffffff13 !important;
+      }
+      & #controlsList .ctrl-top,
+      & #controlsList .ctrl-top > span:first-child {
+        font: 500 13.5px/1.35 var(--zirve-ui) !important;
+        color: #e2ebf8 !important;
+      }
+      & #controlsList .ctrl-val {
+        font: 600 13px/1.35 var(--zirve-ui) !important;
+        font-variant-numeric: tabular-nums !important;
+        color: var(--zirve-gold) !important;
+        background: #ffda5812 !important;
+        border: 1px solid #ffda582b !important;
+        border-radius: 7px !important;
+        padding: 3px 9px !important;
+      }
+      & #controlsList :is(.ctrl-select, .ctrl-val-edit) {
+        border-radius: 9px !important;
+        background-color: #192638 !important;
+        border: 1px solid #ffffff26 !important;
+        color: #f4f7fc !important;
+        min-height: 34px !important;
+        font-weight: 500 !important;
+      }
+      & #controlsList .ctrl-select option { background: #192638; color: #fff; }
+      & #controlsList .ctrl-range {
+        background: linear-gradient(90deg,var(--zirve-gold) var(--pct),#36465a var(--pct)) center / 100% 4px no-repeat !important;
+      }
+      & #controlsList .ctrl-range::-webkit-slider-thumb {
+        background: var(--zirve-gold) !important;
+        border: 3px solid #142132 !important;
+        box-shadow: 0 0 0 1px var(--zirve-gold), 0 2px 5px #0006 !important;
+        width: 16px !important;
+        height: 16px !important;
+        margin-top: -6px !important;
+      }
+      & #controlCard :is(.preset-chip, .env-preset-chip) {
+        color: #dbe7f4 !important;
+        background: #192638 !important;
+        border: 1px solid #ffffff1c !important;
+        border-radius: 9px !important;
+        min-height: 30px !important;
+        font-weight: 500 !important;
+      }
+      & #controlCard :is(.preset-chip, .env-preset-chip):is(:hover, .active, [aria-pressed="true"]) {
+        background: #243746 !important;
+        border-color: var(--zirve-turquoise) !important;
+        color: var(--zirve-turquoise) !important;
+      }
+      & #controlCard :is(.env-preset-lbl, .safety-hud-lbl) { color: #b6c7db !important; }
+      & #controlCard .graph-head-actions { flex-wrap: wrap !important; height: auto !important; }
+      & #controlCard .graph-head-actions :is(#btnGhostGraph,#btnExportGraphPng):not(:disabled) {
+        color: #c6d7e9 !important;
+        border-color: #ffffff26 !important;
+      }
+      & #controlCard .graph-values { border-color: #ffffff20 !important; }
+      & #controlCard .graph-frame { border-radius: 12px !important; overflow: hidden; }
+      & #controlCard .graph-values { background: #152233 !important; color: #dbe7f4 !important; }
+      & #controlCard .graph-values summary { color: #dbe7f4 !important; }
+      & #controlCard .mission-card {
+        color: #e3effb !important;
+        background: #132b35 !important;
+        border: 1px solid #82e3d228 !important;
+        border-radius: 12px !important;
+      }
+      & #controlCard .mission-card :is(strong, summary) { color: var(--zirve-turquoise) !important; }
+      & #controlCard .mission-card button { border-color: #82e3d260 !important; }
+      & #controlCard #safetySignsHud { background: #132032 !important; }
+      & #controlCard .graph-mode-seg { border-radius: 8px !important; }
+      & #controlCard .gmode-btn { border-radius: 5px !important; }
+      & #simGraphHeading::before {
+        display: inline-block;
+        content: '';
+        width: 7px; height: 7px;
+        background: var(--zirve-turquoise);
+        border-radius: 50%;
+        margin: 0 9px 2px 2px;
+      }
+      & #controlCard .pr-inspector-resizer::after { background-color: #697d92 !important; }
+      & #simScreenTabs :is(.active,[aria-selected="true"]) {
+        background: #ffda5818 !important;
+        color: var(--zirve-gold) !important;
+      }
+      & .transport-bar {
+        background: #0c1521 !important;
+        border-color: #ffffff15 !important;
+      }
+      & .transport-bar #btnRecordPoint {
+        color: var(--zirve-turquoise) !important;
+        background: #142e32 !important;
+        border-color: #82e3d24a !important;
+      }
+    }
+    html[data-theme="okul-lab"][data-theme-mode="system"] body.precision-ui:not(.high-contrast, .smartboard-mode) #controlCard .graph-frame {
+      background: #f6f9fc !important;
+    }
+  }
+  @media screen and (min-width: 901px) {
+    html:is([data-theme-mode="system"], [data-theme="midnight"]):not([data-a11y-contrast="more"])
+    body.precision-ui:not(.smartboard-mode, .high-contrast) {
+      --topbar-h: 64px !important;
+      & .app-topbar { grid-template-rows: 1fr !important; align-items: center !important; }
+      & .app-topbar :is(.topbar-left,.topbar-center,.topbar-right) {
+        height: 100% !important;
+        max-height: none !important;
+        align-items: center !important;
+      }
+      & .app-topbar :is(.topbar-quick-actions,.topbar-catalog-capsule,.topbar-search-pill,.tb-focus-pill) svg {
+        width: 17px !important;
+        height: 17px !important;
+      }
+      & .app-topbar .topbar-catalog-capsule .tb-step-btn:hover {
+        color: var(--zirve-gold) !important;
+      }
+      & #simScreenTabs .screen-tab-btn { font-size: 12px !important; font-weight: 550 !important; }
+      & #telemetryHud :is(.metric-lbl,.telemetry-title) {
+        font: 550 12px/1.25 var(--zirve-ui) !important;
+        letter-spacing: 0 !important;
+      }
+      & #telemetryHud .metric-val { font-size: 13px !important; }
+      & #controlCard #inspectorParamsSection {
+        scrollbar-color: #40536c transparent;
+        scrollbar-width: thin;
+      }
+      & #controlCard:not(.is-graph-collapsed) #simGraphSection {
+        min-height: min(315px, 43dvh) !important;
+        overflow-y: auto;
+        scrollbar-width: thin;
+      }
+      & #controlCard .preset-chip { font-size: 12.5px !important; }
+      & #controlCard .ctrl-select { font: 500 13px var(--zirve-ui) !important; }
+      & .transport-bar > .t-btn { font-size: 12.5px !important; }
+      & #btnPlayPause { padding-inline: 16px !important; }
+      & .transport-bar > .t-btn:not(#btnPlayPause):hover { border-color: #ffffff55 !important; }
+      & #btnPlayPause:hover { background: #ffe88e !important; }
+      & .app-topbar :is(.tb-pill-lbl,.sim-menu > summary, .view-mode-btn,.learning-switch button) {
+        font-size: 12.5px !important;
+      }
+      & .app-topbar { height: 64px !important; min-height: 64px !important; }
+      & .app-topbar :is(.tb-home-pill,.tb-focus-pill,.topbar-search-pill,.sim-menu > summary,#btnReopenControls,.topbar-quick-actions,.view-mode-switch,.learning-switch) {
+        height: 38px !important; min-height: 38px !important; max-height: none !important;
+      }
+      & .app-topbar :is(.learning-switch button,.view-mode-btn,.topbar-quick-actions .rail-btn) {
+        height: 32px !important; max-height: none !important;
+      }
+      & .app-topbar .topbar-catalog-capsule {
+        height: 48px !important; min-height: 48px !important; max-height: none !important;
+      }
+      & .app-topbar .topbar-catalog-capsule button {
+        height: 40px !important; max-height: none !important;
+      }
+    }
+  }
+
+  @media screen and (max-width: 1180px) {
+    html:is([data-theme-mode="system"], [data-theme="midnight"]):not([data-a11y-contrast="more"])
+    body.precision-ui:not(.smartboard-mode, .high-contrast) {
+      & #activeCover[src] { display: none !important; }
+      & #btnOpenCatalog { grid-template-columns: 0 minmax(0,1fr) auto !important; gap: 0 3px !important; }
+      & #activeTitlePill { font-size: 13px !important; }
+      & .app-topbar .topbar-center { padding-inline: 0 !important; }
+      & .app-topbar .topbar-catalog-capsule { width: 100% !important; }
+      & .app-topbar .view-mode-btn { min-width: 30px !important; padding-inline: 6px !important; }
+    }
+  }
+
+  @media screen and (max-width: 900px) {
+    html:is([data-theme-mode="system"], [data-theme="midnight"]):not([data-a11y-contrast="more"])
+    body.precision-ui:not(.smartboard-mode, .high-contrast) {
+      & .app-topbar { gap: 4px !important; }
+      & .app-topbar :is(.topbar-center, .topbar-catalog-capsule) {
+        height: 44px !important;
+        min-height: 44px !important;
+        max-height: none !important;
+      }
+      & #btnOpenCatalog { height: 36px !important; max-height: none !important; padding-inline: 2px !important; }
+      & #activeCodePill { font-size: 10px !important; }
+      & .app-topbar .topbar-right { gap: 2px !important; }
+      & .app-topbar .view-mode-btn { padding-inline: 3px !important; min-width: 24px !important; }
+      & .app-topbar .sim-menu > summary { padding-inline: 6px !important; }
+      & .transport-bar { gap: 4px !important; }
+      & .transport-bar > .t-btn:not(#btnPlayPause) > svg {
+        display: block !important;
+        width: 16px !important;
+        height: 16px !important;
+        flex-shrink: 0 !important;
+      }
+      & .transport-bar .precision-sahne-trigger {
+        display: flex !important;
+        align-items: center !important;
+        justify-content: center !important;
+        gap: 3px !important;
+        min-height: 36px !important;
+        height: 36px !important;
+        padding: 0 6px !important;
+        border: 1px solid #ffffff26 !important;
+        font: 500 12px var(--zirve-ui) !important;
+      }
+      & #controlCard .inspector-head { border-radius: 14px 14px 0 0; }
+      & #controlCard #safetySignsHud { border-radius: 0 0 14px 14px; }
+      & .transport-bar .precision-sahne-trigger {
+        background: #182536 !important;
+        color: #f8fbff !important;
+      }
+      & #controlCard .inspector-head { min-height: 44px !important; }
+    }
+  }
+  @media screen and (max-width: 650px) and (min-height: 501px) {
+    html:is([data-theme-mode="system"], [data-theme="midnight"]):not([data-a11y-contrast="more"])
+    body.precision-ui:not(.smartboard-mode, .high-contrast) {
+      & .app-topbar .topbar-left { display: contents !important; }
+      & .app-topbar .topbar-center { order: 1 !important; flex: 1 1 0 !important; }
+      & #viewModeSwitch { order: 2 !important; }
+      & .app-topbar .learning-switch { order: 3 !important; }
+      & .app-topbar::before { content: ''; order: 3; flex: 0 0 100%; height: 0; }
+      & .app-topbar .topbar-right { order: 4 !important; flex: 1 1 0 !important; min-width: 0 !important; }
+      & .app-topbar .learning-switch button { font-size: 11.5px !important; padding-inline: 6px !important; }
+      & .app-topbar .sim-menu > summary { font-size: 11.5px !important; }
+    }
+  }
+
+  /* Keep every tool available on short laptop and phone toolbars. */
+  @media screen and (min-width: 901px) and (max-width: 1420px) {
+    html:is([data-theme-mode="system"], [data-theme="midnight"]):not([data-a11y-contrast="more"])
+    body.precision-ui:not(.smartboard-mode, .high-contrast) .transport-bar {
+      gap: 3px !important;
+      padding-inline: 6px !important;
+      & #btnToggleTimeline > span { display: none !important; }
+      & #btnToggleTimeline { width: 32px !important; padding-inline: 0 !important; }
+      & #efToggleBtn > span:not(.ef-toggle-ico, .ef-status-dot) { display: none !important; }
+      & #efToggleBtn { min-width: 38px !important; width: auto !important; gap: 3px !important; padding-inline: 6px !important; }
+    }
+  }
+  @media screen and (min-width: 901px) and (max-width: 1120px) {
+    html:is([data-theme-mode="system"], [data-theme="midnight"]):not([data-a11y-contrast="more"])
+    body.precision-ui:not(.smartboard-mode, .high-contrast) .transport-bar {
+      & #btnRecordPoint > span:not(.count-badge),
+      & #btnPrecisionSahne > span:not(.precision-sahne-count) { display: none !important; }
+      & #btnPrecisionSahne { width: auto !important; min-width: 0 !important; padding-inline: 5px !important; }
+      & #btnPlayPause > #playPauseLabel { display: none !important; }
+      & #btnPlayPause { width: 36px !important; min-width: 36px !important; }
+      & #speedControlWrap > svg { display: none !important; }
+      & #speedControlWrap { padding-inline: 3px !important; width: 60px !important; }
+      & #btnPlayPause { padding-inline: 9px !important; }
+    }
+  }
+  @media screen and (max-width: 430px) {
+    html:is([data-theme-mode="system"], [data-theme="midnight"]):not([data-a11y-contrast="more"])
+    body.precision-ui:not(.smartboard-mode, .high-contrast) .transport-bar {
+      gap: 3px !important;
+      padding-inline: 5px !important;
+      & #btnPrecisionSahne {
+        width: 36px !important; min-width: 36px !important;
+        padding: 0 !important;
+      }
+      & #btnPrecisionSahne > span { display: none !important; }
+      & #btnPrecisionSahne svg { display: block !important; }
+      & .legend-toggle-btn { padding-inline: 4px !important; }
+    }
+  }
+  @media screen and (max-width: 380px) {
+    html:is([data-theme-mode="system"], [data-theme="midnight"]):not([data-a11y-contrast="more"])
+    body.precision-ui:not(.smartboard-mode, .high-contrast) {
+      & .transport-bar {
+        gap: 2px !important;
+        & #btnPlayPause { min-width: 35px !important; width: auto !important; padding: 0 5px !important; }
+        & #btnPlayPause #playPauseIcon, & #btnPlayPause svg { display: flex !important; }
+        & #playPauseLabel { display: none !important; }
+        & #legendDock { max-width: 35px !important; }
+        & .legend-mini-dots { max-width: 16px; overflow: hidden; }
+      }
+      & .app-topbar { gap: 2px !important; }
+      & .app-topbar .sim-menu > summary { padding-inline: 2px !important; gap: 1px !important; font-size: 11px !important; }
+      & .app-topbar .sim-menu > summary::after { display: none !important; }
+      & .app-topbar .topbar-right { gap: 1px !important; }
+      & .app-topbar .learning-switch button { font-size: 11px !important; padding-inline: 3px !important; min-width: 0 !important; }
+    }
+  }
+}

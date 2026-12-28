@@ -11,24 +11,25 @@ export const SIGNATURE_HOME_DESIGN_ID = 'iki-kanatli-ansiklopedi';
 export const DEFAULT_HOME_DESIGN_ID = SIGNATURE_HOME_DESIGN_ID;
 
 export const HOME_ARCHETYPES = Object.freeze({
-  signature: 'İki Kanatlı Ansiklopedi'
+  signature: 'Merak Akışı'
 });
 
 const SIGNATURE_HOME_DESIGN = Object.freeze({
   id: SIGNATURE_HOME_DESIGN_ID,
-  name: 'İki Kanatlı Ansiklopedi',
-  shortName: 'İki Kanatlı',
+  name: 'Merak Akışı',
+  shortName: 'Merak Akışı',
   archetype: 'signature',
   category: 'signature',
   surface: 'light',
+  defaultSurface: 'light',
   tone: 'light',
   layout: 'signature',
   heroMode: 'signature',
   showBench: false,
   showDiscovery: false,
-  tagline: 'Büyük açık atlas kitap, 4 sınıf şeridi ve Fizik Şehri + Bilim Müzesi + Deneyap kanadı',
-  fontPair: 'Newsreader + Plus Jakarta Sans + JetBrains Mono',
-  palette: ['#f5f1e6', '#ffffff', '#1b2738', '#155e75', '#d97706']
+  tagline: 'Öğrenci odaklı merak soruları, Ekin & FİZ sesli rehberi, Keşif Mekânları ve canlı 2B Deney Dolabı',
+  fontPair: 'Plus Jakarta Sans + JetBrains Mono',
+  palette: ['#f2f7f4', '#ffffff', '#11332b', '#f95738', '#f4d35e']
 });
 
 export function getHomeDesignById() {

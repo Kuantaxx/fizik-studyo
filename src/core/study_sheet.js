@@ -1,4 +1,6 @@
 // Keep student writing out of shared URLs, timeline frames and physics state.
+import { formatMathHTML } from './canvas2d.js';
+
 const sheets = new WeakMap();
 
 export function restoreStudy(sim, state, store) {
@@ -213,7 +215,11 @@ export function mountStudySheet(container, sim, state, switchScreen, complete, f
         }).className = 'record-trial';
       }
     } else add(intro, 'div', sheet.missing || 'Kanıtların hazır. Aşağıda kendi yorumunu yaz.');
-    if (sheet.reading) add(intro, 'div', sheet.reading).className = 'study-reading';
+    if (sheet.reading) {
+      const readEl = add(intro, 'div', '');
+      readEl.className = 'study-reading';
+      readEl.innerHTML = formatMathHTML(sheet.reading);
+    }
     if (!sheet.trials && sheet.capture) {
       button(body, sheet.saved ? 'Ölçümü güncelle' : 'Ölçümü çalışmama ekle', () => {
         sheet.captureMeasurement();
@@ -225,7 +231,10 @@ export function mountStudySheet(container, sim, state, switchScreen, complete, f
       details.open = expanded;
       add(details, 'summary', 'Kanıtlarım (' + sheet.evidence.length + ')');
       const list = add(details, 'ul', '');
-      for (const item of sheet.evidence) add(list, 'li', item);
+      for (const item of sheet.evidence) {
+        const li = add(list, 'li', '');
+        li.innerHTML = formatMathHTML(item);
+      }
     }
     if (sheet.source) {
       const a = add(body, 'a', sheet.key + ' kurum sayfasını incele ↗');

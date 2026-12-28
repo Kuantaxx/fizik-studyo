@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Offline Android Kotlin WebView project generator & packager for Fizik Stüdyo.
+"""Offline Android Kotlin WebView project generator & packager for Fizik Atlası.
 
 Produces:
   - android/ (complete Android Studio / Gradle Kotlin project with bundled offline assets)
@@ -140,7 +140,7 @@ ANDROID_MANIFEST = """<?xml version="1.0" encoding="utf-8"?>
 
 STRINGS_XML = """<?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">Fizik Stüdyo</string>
+    <string name="app_name">Fizik Atlası</string>
 </resources>
 """
 
@@ -317,11 +317,11 @@ class MainActivity : AppCompatActivity() {
 }
 """
 
-PROGUARD_RULES = """# Fizik Stüdyo WebView rules
+PROGUARD_RULES = """# Fizik Atlası WebView rules
 -keep class tr.edu.fizikstudyo.** { *; }
 """
 
-README_ANDROID = """# Fizik Stüdyo — Android Uygulaması (Çevrimdışı)
+README_ANDROID = """# Fizik Atlası — Android Uygulaması (Çevrimdışı)
 
 Simülasyonlar ve Deneyap Atölyesi yerel WebView içinde çalışır. Kamera yalnızca kullanıcı izin verirse açılır. Video ve JSON içe aktarma Android belge seçicisini kullanır.
 

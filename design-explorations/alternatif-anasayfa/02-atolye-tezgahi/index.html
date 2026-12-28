@@ -1,0 +1,1169 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="theme-color" content="#13264A" />
+<meta name="description" content="Fizik Stüdyo · Atölye Tezgâhı — 9–12. sınıf TYMM fizik kazanımları için 193 deneylik atölye. Düzeneğini seç, iş emrini al, deneyi aç." />
+<title>Atölye Tezgâhı — Fizik Stüdyo | 193 Deney</title>
+<link rel="stylesheet" href="../_shared/fonts.css" />
+<style>
+  :root {
+    --yellow: #F5C518;
+    --yellow-deep: #D9A900;
+    --navy: #13264A;
+    --navy-2: #0D1C38;
+    --navy-3: #1C3460;
+    --paper: #F7F3E8;
+    --white: #FFFEFA;
+    --red: #E2482B;
+    --red-ink: #FFFFFF;
+    --green: #2C7A6B;
+    --ink: #13264A;
+    --ink-2: #33436A;
+    --muted: #52607D;
+    --line: rgba(19, 38, 74, 0.18);
+    --line-strong: rgba(19, 38, 74, 0.42);
+    --disp: 'Bricolage Grotesque', 'Outfit', system-ui, sans-serif;
+    --sans: 'Outfit', system-ui, -apple-system, 'Segoe UI', sans-serif;
+    --mono: 'JetBrains Mono', ui-monospace, Menlo, monospace;
+    --wrap: 1320px;
+    --gutter: clamp(16px, 4vw, 56px);
+    --r: 10px;
+  }
+  *, *::before, *::after { box-sizing: border-box; }
+  html { scroll-behavior: smooth; scroll-padding-top: 84px; -webkit-text-size-adjust: 100%; }
+  body {
+    margin: 0;
+    background: var(--paper);
+    color: var(--ink);
+    font-family: var(--sans);
+    font-size: 16px;
+    line-height: 1.55;
+    -webkit-font-smoothing: antialiased;
+    overflow-x: clip;
+  }
+  html { overflow-x: clip; }
+  img, svg { display: block; max-width: 100%; }
+  a { color: inherit; }
+  button, input { font: inherit; color: inherit; }
+  button { cursor: pointer; }
+  h1, h2, h3, h4, p { margin: 0; }
+  :focus-visible { outline: 3px solid var(--red); outline-offset: 3px; border-radius: 6px; }
+  .navy :focus-visible, .drawer :focus-visible, .cart-backdrop ~ * :focus-visible { outline-color: var(--yellow); }
+  .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+  [hidden] { display: none !important; }
+  .wrap { width: min(var(--wrap), calc(100% - var(--gutter) * 2)); margin-inline: auto; }
+  .skip { position: fixed; left: 12px; top: -70px; z-index: 200; background: var(--navy); color: #fff; padding: 10px 16px; border-radius: 8px; text-decoration: none; font-weight: 700; }
+  .skip:focus { top: 12px; }
+  .mono { font-family: var(--mono); font-size: 12px; letter-spacing: 0.05em; text-transform: uppercase; }
+
+  /* ---------- Boyalı etiketler ---------- */
+  .tape {
+    display: inline-block; background: var(--yellow); color: var(--navy);
+    font-family: var(--mono); font-weight: 700; font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase;
+    padding: 5px 12px; transform: rotate(-1deg); box-shadow: 1px 2px 0 rgba(19, 38, 74, 0.25);
+  }
+
+  /* ---------- ÜST ŞERİT ---------- */
+  .strip { background: var(--navy-2); color: #E9EEF7; font-family: var(--mono); font-size: 12px; letter-spacing: 0.05em; }
+  .strip .wrap { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 18px; padding: 8px 0; }
+  .strip strong { color: var(--yellow); }
+  .strip .st-r { color: #B9C6DE; }
+
+  /* ---------- HEADER ---------- */
+  header.top {
+    position: sticky; top: 0; z-index: 60; background: var(--paper);
+    border-bottom: 2px solid var(--navy);
+  }
+  .topbar { display: flex; align-items: center; gap: 14px; min-height: 70px; }
+  .brand { display: inline-flex; align-items: center; gap: 10px; text-decoration: none; flex: 0 0 auto; }
+  .brand-mark { width: 42px; height: 42px; background: var(--yellow); border: 2px solid var(--navy); border-radius: 10px; display: grid; place-items: center; }
+  .brand-name { font-family: var(--disp); font-weight: 800; font-size: 20px; letter-spacing: -0.03em; line-height: 1; }
+  .brand-sub { display: block; font-family: var(--mono); font-size: 10.5px; letter-spacing: 0.06em; color: var(--muted); margin-top: 3px; text-transform: uppercase; }
+  nav.main { display: flex; align-items: center; gap: 4px; margin-left: auto; }
+  nav.main a, nav.main button.navlink {
+    display: inline-flex; align-items: center; min-height: 44px; padding: 0 12px; border-radius: 8px;
+    text-decoration: none; font-weight: 600; font-size: 15.5px; color: var(--ink-2); background: none; border: 0;
+  }
+  nav.main a:hover, nav.main button.navlink:hover { background: rgba(19, 38, 74, 0.07); color: var(--navy); }
+  .cart-btn {
+    display: inline-flex; align-items: center; gap: 8px; min-height: 46px; padding: 0 16px; margin-left: 8px;
+    background: var(--red); color: var(--red-ink); border: 2px solid var(--navy); border-radius: 10px;
+    font-weight: 700; font-size: 15px; box-shadow: 3px 3px 0 var(--navy); white-space: nowrap;
+  }
+  .cart-btn:hover { background: #C93A1F; }
+  .cart-btn:active { transform: translate(2px, 2px); box-shadow: 1px 1px 0 var(--navy); }
+  .cart-btn .count {
+    display: inline-grid; place-items: center; min-width: 24px; height: 24px; padding: 0 5px; border-radius: 999px;
+    background: var(--yellow); color: var(--navy); font-family: var(--mono); font-size: 12.5px; font-weight: 700;
+  }
+  .menu-btn { display: none; width: 46px; height: 46px; margin-left: auto; background: var(--white); border: 2px solid var(--navy); border-radius: 10px; align-items: center; justify-content: center; flex: 0 0 auto; }
+  .menu-btn svg { flex: 0 0 auto; }
+  .mobile-menu { display: none; border-top: 2px solid var(--navy); background: var(--white); }
+  .mobile-menu.open { display: block; }
+  .mobile-menu a, .mobile-menu button { display: flex; width: 100%; align-items: center; min-height: 50px; padding: 0 4px; text-decoration: none; font-weight: 600; font-size: 17px; border: 0; border-bottom: 1px solid var(--line); background: none; text-align: left; }
+  .mobile-menu a:last-child { border-bottom: 0; }
+
+  /* ---------- HERO ---------- */
+  .hero { position: relative; padding: clamp(26px, 4vw, 56px) 0 clamp(34px, 5vw, 70px); }
+  .hero-grid { display: grid; grid-template-columns: minmax(0, 1.08fr) minmax(0, 0.92fr); gap: clamp(22px, 4vw, 56px); align-items: center; }
+  .eyebrow { display: inline-flex; align-items: center; gap: 10px; font-family: var(--mono); font-size: 12.5px; font-weight: 700; letter-spacing: 0.07em; text-transform: uppercase; color: var(--ink-2); margin-bottom: 18px; }
+  .eyebrow i { width: 10px; height: 10px; border-radius: 50%; background: var(--red); display: block; }
+  h1 {
+    font-family: var(--disp); font-weight: 800; font-size: clamp(46px, 8.4vw, 126px);
+    line-height: 0.88; letter-spacing: -0.05em; color: var(--navy); text-wrap: balance;
+  }
+  h1 .paint {
+    display: inline-block; background: var(--yellow); padding: 0 0.08em 0.02em; margin: 0 -0.02em;
+    transform: rotate(-1.1deg); box-decoration-break: clone; -webkit-box-decoration-break: clone;
+    box-shadow: 4px 5px 0 var(--navy);
+  }
+  .hero-lead { margin-top: clamp(18px, 2.4vw, 28px); max-width: 50ch; font-size: clamp(17px, 1.45vw, 20.5px); line-height: 1.5; color: var(--ink-2); }
+  .hero-lead strong { color: var(--navy); }
+  .hero-cta { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 26px; }
+  .btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: 9px; min-height: 50px; padding: 0 20px;
+    border-radius: 10px; border: 2px solid var(--navy); font-weight: 700; font-size: 16px; text-decoration: none;
+    background: var(--white); color: var(--navy); white-space: nowrap; transition: transform 0.12s ease, box-shadow 0.12s ease, background-color 0.15s ease;
+  }
+  .btn:hover { background: #fff; }
+  .btn:active { transform: translate(2px, 2px); }
+  .btn.primary { background: var(--navy); color: #fff; box-shadow: 4px 4px 0 var(--yellow); }
+  .btn.primary:hover { background: var(--navy-3); }
+  .btn.primary:active { box-shadow: 2px 2px 0 var(--yellow); }
+  .btn.red { background: var(--red); color: #fff; box-shadow: 4px 4px 0 var(--navy); }
+  .btn.red:hover { background: #C93A1F; }
+  .btn.red:active { box-shadow: 2px 2px 0 var(--navy); }
+  .btn.small { min-height: 42px; padding: 0 14px; font-size: 14.5px; box-shadow: none; }
+  .btn.block { width: 100%; }
+  .btn[disabled] { opacity: 0.55; cursor: not-allowed; }
+  .daily {
+    display: inline-flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-top: 20px; padding: 9px 14px 9px 10px;
+    background: var(--white); border: 1.5px dashed var(--navy); border-radius: 10px; text-decoration: none; max-width: 100%;
+  }
+  .daily:hover { background: #fff; border-style: solid; }
+  .daily .daily-tag { background: var(--navy); color: var(--yellow); font-family: var(--mono); font-size: 11px; font-weight: 700; letter-spacing: 0.06em; padding: 4px 8px; border-radius: 6px; text-transform: uppercase; white-space: nowrap; flex: 0 0 auto; }
+  .daily .daily-title { font-weight: 700; color: var(--navy); overflow-wrap: anywhere; flex: 1 1 8ch; min-width: 0; }
+  .daily .daily-arrow { color: var(--red); font-weight: 800; flex: 0 0 auto; }
+  .hero-stats { display: flex; flex-wrap: wrap; gap: 10px 28px; margin-top: 30px; padding-top: 20px; border-top: 2px solid var(--navy); }
+  .hstat { display: flex; flex-direction: column; gap: 1px; }
+  .hstat b { font-family: var(--disp); font-weight: 800; font-size: clamp(26px, 2.8vw, 38px); line-height: 1; letter-spacing: -0.03em; color: var(--navy); }
+  .hstat span { font-family: var(--mono); font-size: 11.5px; letter-spacing: 0.05em; text-transform: uppercase; color: var(--muted); }
+
+  /* Pegboard duvarı */
+  .peg {
+    position: relative; background-color: var(--navy);
+    background-image: radial-gradient(circle, rgba(255,255,255,0.16) 1.6px, transparent 1.9px);
+    background-size: 22px 22px; background-position: 10px 10px;
+    border: 2px solid var(--navy-2); border-radius: 16px; padding: clamp(18px, 2.4vw, 30px);
+    box-shadow: 10px 10px 0 var(--yellow);
+    color: #fff; overflow: hidden; isolation: isolate;
+  }
+  .peg-inner { position: relative; z-index: 1; }
+  .peg .big193 { font-family: var(--disp); font-weight: 800; font-size: clamp(96px, 13vw, 190px); line-height: 0.8; letter-spacing: -0.07em; color: var(--yellow); margin: 0; text-shadow: 5px 5px 0 rgba(0,0,0,0.35); }
+  .peg .big193-label { display: flex; align-items: center; gap: 12px; margin-top: 10px; font-family: var(--mono); font-size: 12px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: #E9EEF7; }
+  .peg .big193-label::after { content: ''; flex: 1; height: 2px; background: repeating-linear-gradient(90deg, #E9EEF7 0 8px, transparent 8px 14px); opacity: 0.7; }
+  .tools { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px; margin-top: clamp(18px, 2.4vw, 30px); }
+  .tool {
+    position: relative; background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.16); border-radius: 12px;
+    padding: 10px 6px 8px; display: flex; flex-direction: column; align-items: center; gap: 4px; min-width: 0;
+  }
+  .tool::before { content: ''; position: absolute; top: -6px; left: 50%; width: 8px; height: 8px; margin-left: -4px; border-radius: 50%; background: var(--yellow); box-shadow: 0 0 0 3px rgba(245,197,24,0.3); }
+  .tool svg { width: clamp(36px, 4.4vw, 58px); height: auto; }
+  .tool span { font-family: var(--mono); font-size: 10.5px; letter-spacing: 0.04em; color: #C9D5EA; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+  .peg-note { margin-top: clamp(16px, 2vw, 24px); display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between; }
+  .peg-note p { font-size: 15px; color: #DCE5F2; max-width: 34ch; line-height: 1.45; }
+  .peg-note .tape { transform: rotate(1deg); flex: 0 0 auto; }
+
+  /* ---------- BÖLÜM BAŞLIKLARI ---------- */
+  section { scroll-margin-top: 80px; }
+  .sec { padding: clamp(38px, 5.5vw, 84px) 0; }
+  .sec-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 14px 32px; flex-wrap: wrap; margin-bottom: clamp(20px, 2.6vw, 34px); }
+  .sec-kicker { display: flex; align-items: center; gap: 10px; font-family: var(--mono); font-size: 12px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-2); margin-bottom: 10px; }
+  .sec-kicker b { display: inline-grid; place-items: center; width: 26px; height: 26px; border-radius: 7px; background: var(--navy); color: var(--yellow); font-size: 12px; }
+  h2 { font-family: var(--disp); font-weight: 800; font-size: clamp(32px, 4.4vw, 62px); line-height: 0.94; letter-spacing: -0.04em; color: var(--navy); text-wrap: balance; }
+  .sec-desc { max-width: 46ch; color: var(--ink-2); font-size: clamp(15.5px, 1.2vw, 17.5px); line-height: 1.5; }
+
+  /* ---------- İŞ EMRİ TEZGÂHI ---------- */
+  .bench { background: var(--yellow); border-top: 2px solid var(--navy); border-bottom: 2px solid var(--navy); position: relative; }
+  .bench::before { content: ''; position: absolute; inset: 0; background-image: repeating-linear-gradient(-45deg, rgba(19,38,74,0.05) 0 14px, transparent 14px 28px); pointer-events: none; }
+  .bench .wrap { position: relative; }
+  .bench h2 { color: var(--navy); }
+  .bench .sec-kicker b { background: var(--navy); color: var(--yellow); }
+  .bench .sec-desc { color: #22355E; }
+  .bench-grid { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 0.75fr); gap: clamp(18px, 3vw, 36px); align-items: start; }
+  .steps { display: grid; gap: 14px; }
+  .step { background: var(--paper); border: 2px solid var(--navy); border-radius: 14px; padding: 14px 16px 16px; box-shadow: 4px 4px 0 var(--navy); }
+  .step-head { display: flex; align-items: baseline; gap: 10px; margin-bottom: 10px; }
+  .step-no { font-family: var(--disp); font-weight: 800; font-size: 30px; line-height: 1; color: var(--red); letter-spacing: -0.04em; }
+  .step-title { font-family: var(--disp); font-weight: 800; font-size: 19px; letter-spacing: -0.02em; color: var(--navy); }
+  .step-hint { font-size: 14px; color: var(--muted); margin-left: auto; text-align: right; }
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; }
+  .chip {
+    display: inline-flex; align-items: center; gap: 7px; min-height: 44px; padding: 0 14px; border-radius: 999px;
+    border: 2px solid var(--navy); background: var(--white); color: var(--navy); font-weight: 700; font-size: 15px; white-space: nowrap;
+    transition: background-color 0.14s ease, color 0.14s ease;
+  }
+  .chip small { font-family: var(--mono); font-weight: 500; font-size: 12px; opacity: 0.8; }
+  .chip:hover { background: #fff; }
+  .chip[aria-pressed="true"] { background: var(--navy); color: #fff; }
+  .chip[aria-pressed="true"] small { color: var(--yellow); opacity: 1; }
+  .exp-opts { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 8px; }
+  .exp-opt {
+    display: flex; flex-direction: column; align-items: flex-start; gap: 2px; text-align: left; min-height: 62px; padding: 9px 12px;
+    border-radius: 10px; border: 1.5px solid var(--line-strong); background: var(--white); color: var(--navy);
+  }
+  .exp-opt:hover { border-color: var(--navy); }
+  .exp-opt[aria-pressed="true"] { border: 2px solid var(--navy); background: var(--yellow); box-shadow: 3px 3px 0 var(--navy); }
+  .exp-opt code { font-family: var(--mono); font-size: 11.5px; color: var(--ink-2); }
+  .exp-opt span { font-weight: 700; font-size: 14.5px; line-height: 1.28; overflow-wrap: anywhere; }
+  .ticket {
+    position: relative; background: var(--white); border: 2px solid var(--navy); border-radius: 14px; padding: 26px 20px 20px;
+    box-shadow: 6px 6px 0 var(--navy);
+  }
+  .ticket::before { content: ''; position: absolute; top: -13px; left: 50%; width: 112px; height: 24px; margin-left: -56px; background: rgba(226, 72, 43, 0.86); transform: rotate(-2deg); border-left: 2px dashed rgba(255,255,255,0.55); border-right: 2px dashed rgba(255,255,255,0.55); }
+  .ticket-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; }
+  .ticket-top .mono { font-weight: 700; color: var(--muted); }
+  .ticket-code { display: inline-block; font-family: var(--mono); font-weight: 700; font-size: 13px; background: var(--navy); color: var(--yellow); padding: 4px 9px; border-radius: 6px; }
+  .ticket h3 { font-family: var(--disp); font-weight: 800; font-size: clamp(23px, 2.2vw, 30px); line-height: 1.05; letter-spacing: -0.03em; color: var(--navy); overflow-wrap: anywhere; }
+  .ticket-outcome { margin-top: 10px; padding-top: 10px; border-top: 1.5px dashed var(--line-strong); font-size: 15px; line-height: 1.5; color: var(--ink-2); }
+  .ticket-outcome b { display: block; font-family: var(--mono); font-size: 11px; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); margin-bottom: 4px; }
+  .meta-row { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; }
+  .tag { font-family: var(--mono); font-size: 11.5px; padding: 4px 8px; border-radius: 6px; background: rgba(19, 38, 74, 0.08); color: var(--ink-2); white-space: nowrap; }
+  .tag.y { background: var(--yellow); color: var(--navy); font-weight: 700; }
+  .tag.r { background: #FBE0D9; color: #8A2410; font-weight: 700; }
+  .tag.g { background: #D7ECE6; color: #174B41; font-weight: 700; }
+  .tag.n { background: var(--navy); color: #fff; }
+  .tag.o { background: transparent; border: 1px solid var(--line-strong); }
+  .ticket-foot { display: grid; gap: 9px; margin-top: 16px; }
+  .ticket-foot .row { display: grid; grid-template-columns: 1fr 1fr; gap: 9px; }
+  .barcode { margin-top: 16px; display: flex; align-items: flex-end; justify-content: space-between; gap: 10px; }
+  .barcode i { display: block; height: 26px; background: var(--navy); }
+  .barcode span { font-family: var(--mono); font-size: 11px; color: var(--muted); white-space: nowrap; }
+
+  /* ---------- RAF / KATALOG ---------- */
+  .filters { background: var(--white); border: 2px solid var(--navy); border-radius: 14px; padding: clamp(14px, 1.8vw, 20px); box-shadow: 5px 5px 0 var(--navy); }
+  .search-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 10px; align-items: end; }
+  .field { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+  .field label { font-family: var(--mono); font-size: 11.5px; font-weight: 700; letter-spacing: 0.07em; text-transform: uppercase; color: var(--ink-2); }
+  .search-box { position: relative; }
+  .search-box svg { position: absolute; left: 14px; top: 50%; transform: translateY(-50%); width: 20px; height: 20px; color: var(--ink-2); }
+  .search-box input {
+    width: 100%; min-height: 54px; padding: 0 86px 0 44px; border-radius: 10px; border: 2px solid var(--navy); background: var(--paper);
+    font-size: 17px; font-weight: 500; color: var(--navy);
+  }
+  .search-box input::placeholder { color: #5B6885; opacity: 1; }
+  .search-box input:focus { background: #fff; outline: 3px solid var(--yellow); outline-offset: 1px; border-color: var(--navy); }
+  .search-box kbd { position: absolute; right: 12px; top: 50%; transform: translateY(-50%); font-family: var(--mono); font-size: 11.5px; color: var(--ink-2); background: #fff; border: 1px solid var(--line-strong); border-bottom-width: 2px; border-radius: 6px; padding: 3px 7px; white-space: nowrap; }
+  .filter-rows { display: grid; gap: 12px; margin-top: 16px; padding-top: 14px; border-top: 1.5px dashed var(--line-strong); }
+  .frow { display: grid; grid-template-columns: 96px minmax(0, 1fr); gap: 10px; align-items: start; }
+  .frow > .flabel { font-family: var(--mono); font-size: 11.5px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); padding-top: 12px; }
+  .grade-tabs { display: flex; flex-wrap: wrap; gap: 6px; }
+  .gtab { display: inline-flex; align-items: center; gap: 7px; min-height: 44px; padding: 0 14px; border-radius: 9px; border: 2px solid var(--navy); background: var(--paper); font-weight: 700; font-size: 15px; color: var(--navy); }
+  .gtab small { font-family: var(--mono); font-size: 12px; font-weight: 600; opacity: 0.75; }
+  .gtab:hover { background: #fff; }
+  .gtab[aria-pressed="true"] { background: var(--navy); color: #fff; }
+  .gtab[aria-pressed="true"] small { color: var(--yellow); opacity: 1; }
+  .gtab.t9[aria-pressed="true"] { background: #0B6B63; }
+  .gtab.t10[aria-pressed="true"] { background: #A85B00; }
+  .gtab.t11[aria-pressed="true"] { background: #B33A1E; }
+  .gtab.t12[aria-pressed="true"] { background: #4B3596; }
+  .ctab { display: inline-flex; align-items: center; min-height: 40px; padding: 0 12px; border-radius: 8px; border: 1.5px solid var(--line-strong); background: #fff; font-weight: 600; font-size: 14px; color: var(--navy); white-space: nowrap; }
+  .ctab small { margin-left: 6px; font-family: var(--mono); font-size: 11.5px; color: var(--muted); }
+  .ctab:hover { border-color: var(--navy); }
+  .ctab[aria-pressed="true"] { background: var(--navy); border-color: var(--navy); color: #fff; }
+  .ctab[aria-pressed="true"] small { color: var(--yellow); }
+  .toolbar { display: flex; align-items: center; justify-content: space-between; gap: 10px 18px; flex-wrap: wrap; margin: clamp(18px, 2.4vw, 28px) 0 14px; }
+  .result-line { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+  .result-line strong { font-family: var(--disp); font-weight: 800; font-size: clamp(22px, 2.4vw, 30px); letter-spacing: -0.03em; color: var(--navy); }
+  .result-line span { color: var(--muted); font-size: 15px; }
+  .clear-btn { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 14px; border-radius: 9px; border: 2px solid var(--red); background: #fff; color: #9C2A12; font-weight: 700; font-size: 14.5px; }
+  .clear-btn:hover { background: var(--red); color: #fff; }
+  .results { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+  .card {
+    position: relative; display: flex; flex-direction: column; gap: 8px; padding: 16px 16px 14px 22px;
+    background: var(--white); border: 2px solid var(--navy); border-radius: 12px; min-width: 0;
+    transition: transform 0.14s ease, box-shadow 0.14s ease;
+  }
+  .card::before { content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 8px; border-radius: 9px 0 0 9px; background: var(--stripe, var(--navy)); }
+  .card:hover { transform: translate(-2px, -2px); box-shadow: 5px 5px 0 var(--navy); }
+  .card[data-grade="9"] { --stripe: #0B8A7F; }
+  .card[data-grade="10"] { --stripe: #E0A100; }
+  .card[data-grade="11"] { --stripe: #E2482B; }
+  .card[data-grade="12"] { --stripe: #5B43B8; }
+  .card-top { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .card-code { font-family: var(--mono); font-size: 12px; font-weight: 700; color: var(--ink-2); }
+  .card-title { font-family: var(--disp); font-weight: 700; font-size: clamp(19px, 1.6vw, 22px); line-height: 1.12; letter-spacing: -0.022em; color: var(--navy); overflow-wrap: anywhere; }
+  .card-outcome { font-size: 14.5px; line-height: 1.48; color: var(--ink-2); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  .card mark { background: var(--yellow); color: var(--navy); padding: 0 2px; border-radius: 3px; }
+  .card-meta { display: flex; flex-wrap: wrap; gap: 6px; }
+  .card-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: auto; padding-top: 8px; border-top: 1.5px dashed var(--line); }
+  .card-actions .open { margin-right: auto; }
+  .card-actions .btn { min-height: 42px; padding: 0 14px; font-size: 14.5px; }
+  .add-btn[aria-pressed="true"] { background: var(--green); border-color: var(--navy); color: #fff; }
+  .empty { grid-column: 1 / -1; text-align: center; padding: clamp(28px, 5vw, 56px) 18px; border: 2px dashed var(--navy); border-radius: 14px; background: var(--white); }
+  .empty h3 { font-family: var(--disp); font-weight: 800; font-size: clamp(22px, 2.4vw, 30px); letter-spacing: -0.03em; color: var(--navy); margin-bottom: 6px; }
+  .empty p { color: var(--ink-2); max-width: 46ch; margin: 0 auto 16px; }
+  .more-wrap { display: flex; flex-direction: column; align-items: center; gap: 8px; margin-top: 22px; }
+  .more-wrap p { font-family: var(--mono); font-size: 12px; color: var(--muted); }
+
+  /* ---------- ÖĞRETMEN TEZGÂHI ---------- */
+  .navy { background-color: var(--navy); color: #E9EEF7; }
+  .peg-bg { background-image: radial-gradient(circle, rgba(255,255,255,0.11) 1.5px, transparent 1.8px); background-size: 24px 24px; }
+  .teacher { border-top: 2px solid var(--navy-2); border-bottom: 2px solid var(--navy-2); }
+  .teacher h2 { color: #fff; }
+  .teacher .sec-kicker { color: #C9D5EA; }
+  .teacher .sec-kicker b { background: var(--yellow); color: var(--navy); }
+  .teacher .sec-desc { color: #C9D5EA; }
+  .teacher-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: clamp(18px, 3vw, 40px); align-items: start; }
+  .flow { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; list-style: none; margin: 0; padding: 0; }
+  .flow li { background: rgba(255,255,255,0.07); border: 1px solid rgba(255,255,255,0.18); border-radius: 12px; padding: 12px 12px 14px; min-width: 0; }
+  .flow li b { display: block; font-family: var(--disp); font-weight: 800; font-size: 28px; line-height: 1; color: var(--yellow); letter-spacing: -0.03em; margin-bottom: 6px; }
+  .flow li strong { display: block; font-size: 16px; color: #fff; margin-bottom: 3px; }
+  .flow li span { font-size: 13.5px; line-height: 1.4; color: #C9D5EA; display: block; }
+  .flow-note { margin-top: 16px; padding: 14px 16px; border-left: 4px solid var(--yellow); background: rgba(0,0,0,0.22); border-radius: 0 10px 10px 0; font-size: 15.5px; line-height: 1.55; color: #E9EEF7; max-width: 60ch; }
+  .flow-note strong { color: var(--yellow); }
+  .packs { display: grid; gap: 10px; }
+  .pack { background: var(--paper); color: var(--navy); border-radius: 12px; padding: 14px 16px; display: grid; gap: 8px; border: 2px solid var(--navy-2); }
+  .pack-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+  .pack-head h3 { font-family: var(--disp); font-weight: 800; font-size: 19px; letter-spacing: -0.02em; }
+  .pack ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+  .pack li { display: flex; gap: 8px; align-items: baseline; font-size: 14.5px; line-height: 1.35; }
+  .pack li code { font-family: var(--mono); font-size: 11.5px; color: var(--ink-2); flex: 0 0 auto; }
+  .pack-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+  .pack-actions .btn { min-height: 42px; padding: 0 14px; font-size: 14.5px; }
+
+  /* ---------- KEŞİF KAPILARI ---------- */
+  .doors { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px; list-style: none; margin: 0; padding: 0; }
+  .door { display: flex; flex-direction: column; gap: 6px; height: 100%; padding: 16px 14px 14px; border-radius: 12px; border: 2px solid var(--navy); background: var(--white); text-decoration: none; color: var(--navy); position: relative; overflow: hidden; transition: transform 0.14s ease, box-shadow 0.14s ease; }
+  .door:hover { transform: translate(-2px, -2px); box-shadow: 5px 5px 0 var(--navy); }
+  .door .door-no { font-family: var(--mono); font-size: 11.5px; font-weight: 700; color: var(--muted); }
+  .door h3 { font-family: var(--disp); font-weight: 800; font-size: 20px; line-height: 1.08; letter-spacing: -0.025em; margin-top: 14px; }
+  .door p { font-size: 14px; line-height: 1.4; color: var(--ink-2); }
+  .door .door-go { margin-top: auto; padding-top: 10px; font-weight: 700; color: var(--red); display: inline-flex; align-items: center; gap: 5px; font-size: 14.5px; }
+  .door .door-sign { position: absolute; top: 0; right: 0; width: 46px; height: 46px; background: var(--yellow); clip-path: polygon(0 0, 100% 0, 100% 100%); }
+  .door .door-sign::after { content: ''; position: absolute; right: 10px; top: 10px; width: 9px; height: 9px; border-radius: 50%; background: var(--navy); }
+
+  /* ---------- FOOTER ---------- */
+  footer { background: var(--navy-2); color: #C9D5EA; padding: 30px 0 36px; border-top: 4px solid var(--yellow); }
+  .foot-grid { display: flex; flex-wrap: wrap; gap: 18px 32px; align-items: flex-start; justify-content: space-between; }
+  footer .brand-name { color: #fff; }
+  footer p { font-size: 14.5px; line-height: 1.55; max-width: 58ch; margin-top: 10px; }
+  .foot-links { display: flex; flex-wrap: wrap; gap: 8px; }
+  .foot-links a { display: inline-flex; align-items: center; min-height: 40px; padding: 0 14px; border-radius: 8px; border: 1.5px solid rgba(255,255,255,0.3); color: #fff; text-decoration: none; font-weight: 600; font-size: 14.5px; }
+  .foot-links a:hover { background: var(--yellow); color: var(--navy); border-color: var(--yellow); }
+  .foot-bottom { margin-top: 22px; padding-top: 14px; border-top: 1px solid rgba(255,255,255,0.16); display: flex; flex-wrap: wrap; gap: 8px 20px; justify-content: space-between; font-family: var(--mono); font-size: 11.5px; color: #9FB0CD; letter-spacing: 0.04em; }
+
+  /* ---------- SEPET ÇEKMECESİ ---------- */
+  .backdrop { position: fixed; inset: 0; z-index: 80; background: rgba(8, 16, 32, 0.62); opacity: 0; pointer-events: none; transition: opacity 0.2s ease; }
+  .backdrop.open { opacity: 1; pointer-events: auto; }
+  .drawer {
+    position: fixed; top: 0; right: 0; bottom: 0; z-index: 90; width: min(440px, 100%); max-width: 100vw;
+    background: var(--paper); color: var(--navy); border-left: 2px solid var(--navy);
+    display: flex; flex-direction: column; transform: translateX(102%); transition: transform 0.26s cubic-bezier(0.22, 1, 0.36, 1);
+    visibility: hidden;
+  }
+  .drawer.open { transform: none; visibility: visible; }
+  .drawer-head { display: flex; align-items: center; gap: 12px; padding: 16px 18px; background: var(--yellow); border-bottom: 2px solid var(--navy); }
+  .drawer-head h2 { font-size: 24px; letter-spacing: -0.03em; line-height: 1; }
+  .drawer-head .mono { color: #22355E; margin-top: 3px; display: block; }
+  .icon-btn { display: inline-grid; place-items: center; width: 44px; height: 44px; border-radius: 10px; border: 2px solid var(--navy); background: var(--white); color: var(--navy); flex: 0 0 auto; margin-left: auto; }
+  .icon-btn:hover { background: var(--navy); color: #fff; }
+  .drawer-body { flex: 1; overflow-y: auto; padding: 16px 18px; }
+  .drawer-note { font-size: 14px; color: var(--ink-2); line-height: 1.45; margin-bottom: 12px; }
+  .cart-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+  .cart-item { background: var(--white); border: 2px solid var(--navy); border-radius: 10px; padding: 10px 12px; display: grid; grid-template-columns: 24px minmax(0, 1fr) auto; gap: 10px; align-items: start; }
+  .cart-item .ci-no { font-family: var(--disp); font-weight: 800; font-size: 20px; line-height: 1.1; color: var(--red); letter-spacing: -0.03em; }
+  .cart-item code { font-family: var(--mono); font-size: 11.5px; color: var(--muted); display: block; }
+  .cart-item a.ci-title { display: block; font-weight: 700; font-size: 15.5px; line-height: 1.3; color: var(--navy); text-decoration: none; overflow-wrap: anywhere; }
+  .cart-item a.ci-title:hover { text-decoration: underline; }
+  .ci-meta { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 6px; }
+  .ci-remove { width: 40px; height: 40px; display: grid; place-items: center; border-radius: 8px; border: 1.5px solid var(--line-strong); background: #fff; color: #9C2A12; font-weight: 800; font-size: 18px; line-height: 1; }
+  .ci-remove:hover { background: var(--red); color: #fff; border-color: var(--red); }
+  .cart-empty { text-align: center; padding: 30px 10px; border: 2px dashed var(--line-strong); border-radius: 12px; color: var(--ink-2); }
+  .cart-empty strong { display: block; font-family: var(--disp); font-weight: 800; font-size: 22px; color: var(--navy); margin-bottom: 4px; }
+  .drawer-foot { padding: 14px 18px 18px; border-top: 2px solid var(--navy); background: var(--white); display: grid; gap: 9px; }
+  .drawer-foot .row { display: grid; grid-template-columns: 1fr 1fr; gap: 9px; }
+  .linkout { font-family: var(--mono); font-size: 11.5px; color: var(--muted); overflow-wrap: anywhere; }
+  .linkout a { color: var(--navy); }
+  .toast {
+    position: fixed; left: 50%; bottom: 22px; z-index: 120; transform: translate(-50%, 24px); opacity: 0; pointer-events: none;
+    background: var(--navy); color: #fff; border: 2px solid var(--yellow); border-radius: 10px; padding: 11px 16px;
+    font-weight: 600; font-size: 15px; max-width: calc(100vw - 28px); text-align: center; box-shadow: 0 12px 30px -12px rgba(0,0,0,0.6);
+    transition: opacity 0.2s ease, transform 0.2s ease;
+  }
+  .toast.show { opacity: 1; transform: translate(-50%, 0); }
+
+  /* ---------- RESPONSIVE ---------- */
+  @media (max-width: 1120px) {
+    .hero-grid { grid-template-columns: 1fr; }
+    .peg { max-width: 720px; box-shadow: 8px 8px 0 var(--yellow); }
+    .bench-grid, .teacher-grid { grid-template-columns: 1fr; }
+    .doors { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  }
+  @media (max-width: 900px) {
+    nav.main { display: none; }
+    .menu-btn { display: inline-flex; }
+    .cart-btn.desktop { display: none; }
+    .results { grid-template-columns: 1fr; }
+    .frow { grid-template-columns: 1fr; gap: 6px; }
+    .frow > .flabel { padding-top: 0; }
+  }
+  @media (max-width: 640px) {
+    .hero { padding-top: 22px; }
+    .tools { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; }
+    .tool { padding: 9px 3px 6px; border-radius: 9px; }
+    .tool span { display: none; }
+    .steps .step-hint { display: none; }
+    .search-row { grid-template-columns: 1fr; }
+    .search-box kbd { display: none; }
+    .search-box input { padding-right: 14px; }
+    .flow { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .doors { grid-template-columns: 1fr; }
+    .ticket-foot .row, .drawer-foot .row { grid-template-columns: 1fr; }
+    .card { padding: 14px 12px 12px 20px; }
+    .card-actions .open { width: 100%; }
+    .card-actions .btn { flex: 1 1 auto; }
+    .hero-stats { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px 18px; }
+    .hero-stats .hstat:last-child { grid-column: 1 / -1; }
+    .strip .st-r { display: none; }
+  }
+  @media (max-width: 380px) {
+    .exp-opts { grid-template-columns: 1fr; }
+    .peg { box-shadow: 6px 6px 0 var(--yellow); }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; }
+    *, *::before, *::after { transition-duration: 0.001ms !important; animation-duration: 0.001ms !important; }
+  }
+</style>
+</head>
+<body>
+<a class="skip" href="#raf">Deney rafına atla</a>
+
+<div class="strip">
+  <div class="wrap">
+    <span><strong>ATÖLYE AÇIK</strong> · 9–12. sınıf TYMM fizik · 193 deney · 2B + 3B</span>
+    <span class="st-r">Çevrimdışı çalışır · Harici istek yok · Öğretmen ve öğrenci için</span>
+  </div>
+</div>
+
+<header class="top" id="top">
+  <div class="wrap topbar">
+    <a class="brand" href="#top" aria-label="Atölye Tezgâhı — sayfa başı">
+      <span class="brand-mark" aria-hidden="true">
+        <svg width="24" height="26" viewBox="0 0 24 26" fill="none"><path d="M13.5 1 3 15h7l-1 10L20 10h-7.5L13.5 1Z" fill="#13264A"/></svg>
+      </span>
+      <span>
+        <span class="brand-name">Fizik Stüdyo</span>
+        <span class="brand-sub">Atölye Tezgâhı</span>
+      </span>
+    </a>
+
+    <nav class="main" aria-label="Ana gezinme">
+      <a href="#duzenek">Düzeneğini seç</a>
+      <a href="#raf">Deney rafı</a>
+      <a href="#ogretmen">Öğretmen tezgâhı</a>
+      <a href="#kapilar">Keşif kapıları</a>
+    </nav>
+    <button type="button" class="menu-btn" id="menuBtn" aria-expanded="false" aria-controls="mobileMenu" aria-label="Menüyü aç">
+      <svg width="22" height="22" viewBox="0 0 22 22" fill="none" stroke="#13264A" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M3 6h16M3 11h16M3 16h16"/></svg>
+    </button>
+    <button type="button" class="cart-btn desktop" id="cartOpenTop" data-cart-open aria-label="Atölye sepetini aç">
+      <svg width="19" height="19" viewBox="0 0 22 22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 3h3l2.2 11.2a1.8 1.8 0 0 0 1.8 1.4h8.4a1.8 1.8 0 0 0 1.8-1.4L21 7H5.5"/><circle cx="9" cy="19.2" r="1.3" fill="currentColor"/><circle cx="17.5" cy="19.2" r="1.3" fill="currentColor"/></svg>
+      <span>Sepetim</span>
+      <span class="count" id="cartCount" aria-hidden="true">0</span>
+    </button>
+  </div>
+  <div class="mobile-menu" id="mobileMenu">
+    <div class="wrap">
+      <a href="#duzenek">Düzeneğini seç</a>
+      <a href="#raf">Deney rafı</a>
+      <a href="#ogretmen">Öğretmen tezgâhı</a>
+      <a href="#kapilar">Keşif kapıları</a>
+      <button type="button" data-cart-open>Sepetim (<span data-cart-count>0</span>)</button>
+    </div>
+  </div>
+</header>
+
+<main id="main">
+
+  <!-- HERO -->
+  <section class="hero" aria-labelledby="heroTitle">
+    <div class="wrap hero-grid">
+      <div>
+        <p class="eyebrow"><i aria-hidden="true"></i> TYMM 9–12 · Fizik atölyesi</p>
+        <h1 id="heroTitle">FİZİĞE<br><span class="paint">ELLEMEK</span><br>GEREK.</h1>
+        <p class="hero-lead">Formül ezberlemek yok. <strong>193 deneylik atölyede</strong> öğrenci düzeneği kurar, değiştirir, ölçer; öğretmen kazanımı ve ders akışını tek bakışta görür. Hepsi 2B ve 3B, sınıfta ya da çevrimdışı.</p>
+        <div class="hero-cta">
+          <a class="btn primary" href="#raf">
+            Tezgâha geç
+            <svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 2v14M3.5 10.5 9 16l5.5-5.5"/></svg>
+          </a>
+          <a class="btn" href="#duzenek">Düzeneğini seç</a>
+        </div>
+        <a class="daily" id="dailyLink" href="#raf">
+          <span class="daily-tag">Günün deneyi</span>
+          <span class="daily-title" id="dailyTitle">Yükleniyor…</span>
+          <span class="daily-arrow" aria-hidden="true">→</span>
+        </a>
+        <div class="hero-stats" aria-label="Atölye sayıları">
+          <div class="hstat"><b>193</b><span>etkileşimli deney</span></div>
+          <div class="hstat"><b>9</b><span>ünite</span></div>
+          <div class="hstat"><b>4</b><span>sınıf düzeyi</span></div>
+          <div class="hstat"><b>2B + 3B</b><span>her deneyde</span></div>
+        </div>
+      </div>
+
+      <div class="peg" role="img" aria-label="Atölye pegboard duvarı: boyayla yazılmış 193 sayısı ve asılı fizik araçları">
+        <div class="peg-inner" aria-hidden="true">
+          <p class="big193">193</p>
+          <p class="big193-label">deney rafı bekliyor</p>
+          <div class="tools">
+            <div class="tool">
+              <span style="display:none">Makara</span>
+              <svg viewBox="0 0 64 64" fill="none" stroke="#F5C518" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><circle cx="32" cy="14" r="8"/><path d="M14 14h10M40 14h10"/><path d="M32 22v10"/><circle cx="32" cy="46" r="10" stroke="#FFFEFA"/><path d="M22 46a10 10 0 0 0 20 0" stroke="#FFFEFA"/><path d="M8 56h48" stroke="#FFFEFA"/></svg>
+            </div>
+            <div class="tool">
+              <svg viewBox="0 0 64 64" fill="none" stroke="#FFFEFA" stroke-width="3" stroke-linejoin="round"><path d="M32 6 8 52h48L32 6Z"/><path d="M32 28v22" stroke="#E2482B" stroke-width="3.4"/><path d="M32 34l-11 10M32 38l10 8" stroke="#F5C518" stroke-width="2.4"/></svg>
+            </div>
+            <div class="tool">
+              <svg viewBox="0 0 64 64" fill="none" stroke="#FFFEFA" stroke-width="3" stroke-linejoin="round"><path d="M10 22v20h12V22H10ZM42 22v20h12V22H42Z" fill="#E2482B" stroke="#FFFEFA"/><path d="M22 26h20M22 38h20" stroke="#F5C518" stroke-width="5" stroke-linecap="round"/><path d="M10 26h-4M54 26h4" stroke="#FFFEFA" stroke-width="2"/></svg>
+            </div>
+            <div class="tool">
+              <svg viewBox="0 0 64 64" fill="none" stroke="#FFFEFA" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M8 14h48"/><path d="M32 14c0 4 8 6 8 12s-8 6-8 12 8 6 8 12"/><path d="M32 14c0 4-8 6-8 12s8 6 8 12-8 6-8 12" stroke="#F5C518"/><circle cx="32" cy="54" r="5" fill="#F5C518" stroke="#F5C518"/></svg>
+            </div>
+            <div class="tool">
+              <svg viewBox="0 0 64 64" fill="none" stroke="#FFFEFA" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><rect x="10" y="14" width="44" height="36" rx="5"/><path d="M18 42V30M27 42V22M36 42V34M45 42V26" stroke="#F5C518" stroke-width="4"/><path d="M10 50h44" /></svg>
+            </div>
+          </div>
+          <div class="peg-note">
+            <p>Her deney bir düzenek; her düzenek bir soru. Aleti seç, iş emrini al, tezgâha geç.</p>
+            <span class="tape">2B + 3B</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- İŞ EMRİ TEZGÂHI -->
+  <section class="bench sec" id="duzenek" aria-labelledby="benchTitle">
+    <div class="wrap">
+      <div class="sec-head">
+        <div>
+          <p class="sec-kicker"><b>01</b> Düzeneğini seç</p>
+          <h2 id="benchTitle">Üç adımda iş emrin hazır.</h2>
+        </div>
+        <p class="sec-desc">Önce sınıfı, sonra üniteyi seç; kalan deneyler aşağıda listelenir. Beğendiğini iş emrine al, sepete at ya da doğrudan tezgâha geç.</p>
+      </div>
+
+      <div class="bench-grid">
+        <div class="steps">
+          <div class="step">
+            <div class="step-head"><span class="step-no">1</span><span class="step-title">Sınıf</span><span class="step-hint">Hangi düzey?</span></div>
+            <div class="chips" id="stepGrade" role="group" aria-label="Sınıf seç"></div>
+          </div>
+          <div class="step">
+            <div class="step-head"><span class="step-no">2</span><span class="step-title">Ünite</span><span class="step-hint" id="stepThemeHint">Bu sınıfın üniteleri</span></div>
+            <div class="chips" id="stepTheme" role="group" aria-label="Ünite seç"></div>
+          </div>
+          <div class="step">
+            <div class="step-head"><span class="step-no">3</span><span class="step-title">Deney</span><span class="step-hint" id="stepExpHint">Birini seç</span></div>
+            <div class="exp-opts" id="stepExp" role="group" aria-label="Deney seç"></div>
+          </div>
+        </div>
+
+        <aside class="ticket" id="ticket" aria-live="polite" aria-atomic="true">
+          <div class="ticket-top">
+            <span class="mono">İş emri</span>
+            <span class="mono" id="ticketNo">—</span>
+          </div>
+          <span class="ticket-code" id="tTicketCode">—</span>
+          <h3 id="tTicketTitle" style="margin-top:10px">—</h3>
+          <div class="meta-row" id="tTicketMeta"></div>
+          <div class="ticket-outcome"><b>Kazanım</b><span id="tTicketOutcome">—</span></div>
+          <div class="ticket-foot">
+            <a class="btn red block" id="tTicketOpen" href="#">Tezgâha geç · Deneyi aç</a>
+            <div class="row">
+              <button type="button" class="btn small" id="tTicketAdd" aria-pressed="false">Sepete ekle</button>
+              <button type="button" class="btn small" id="tTicketRandom">Başka öner</button>
+            </div>
+          </div>
+          <div class="barcode" aria-hidden="true">
+            <i style="width:3px"></i><i style="width:7px"></i><i style="width:2px"></i><i style="width:5px"></i><i style="width:3px"></i><i style="width:8px"></i><i style="width:2px"></i><i style="width:4px"></i><i style="width:6px"></i><i style="width:2px"></i><i style="width:5px"></i><i style="width:3px"></i><i style="width:7px"></i><i style="width:2px"></i><i style="width:4px"></i>
+            <span id="ticketBar">FİZ · 000</span>
+          </div>
+        </aside>
+      </div>
+    </div>
+  </section>
+
+  <!-- RAF / KATALOG -->
+  <section class="sec" id="raf" aria-labelledby="rafTitle">
+    <div class="wrap">
+      <div class="sec-head">
+        <div>
+          <p class="sec-kicker"><b>02</b> Deney rafı</p>
+          <h2 id="rafTitle">Rafta 193 deney var.</h2>
+        </div>
+        <p class="sec-desc">Aramayla daralt, sınıf, ünite ve düzey etiketleriyle ele. Her kartta kazanımın özü, kod ve seviye yazar; “Deneyi aç” gerçek laboratuvara götürür.</p>
+      </div>
+
+      <div class="filters" role="search" aria-label="Deney ara ve filtrele">
+        <div class="search-row">
+          <div class="field">
+            <label for="q">Ne arıyorsun?</label>
+            <div class="search-box">
+              <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="9" cy="9" r="6"/><path d="m13.6 13.6 4 4"/></svg>
+              <input id="q" type="search" autocomplete="off" spellcheck="false" placeholder="Deney adı, kod ya da kavram… örn. mercek, FİZ.10.3.1" aria-describedby="qHint" />
+              <kbd aria-hidden="true">/ ile ara</kbd>
+            </div>
+            <span id="qHint" class="sr-only">Yazdıkça sonuçlar süzülür. Türkçe karakter yazmasanız da arama çalışır.</span>
+          </div>
+          <button type="button" class="clear-btn" id="clearTop" hidden>
+            <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M3 3l10 10M13 3 3 13"/></svg>
+            Filtreleri temizle
+          </button>
+        </div>
+
+        <div class="filter-rows">
+          <div class="frow">
+            <span class="flabel" id="lblGrade">Sınıf</span>
+            <div class="grade-tabs" id="fGrade" role="group" aria-labelledby="lblGrade"></div>
+          </div>
+          <div class="frow">
+            <span class="flabel" id="lblTheme">Ünite</span>
+            <div class="chips" id="fTheme" role="group" aria-labelledby="lblTheme" style="gap:6px"></div>
+          </div>
+          <div class="frow">
+            <span class="flabel" id="lblTier">Düzey</span>
+            <div class="chips" id="fTier" role="group" aria-labelledby="lblTier" style="gap:6px"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="toolbar">
+        <p class="result-line" id="resultLine" role="status" aria-live="polite"><strong id="resultCount">193</strong> <span id="resultWord">deney rafta</span></p>
+        <button type="button" class="clear-btn" id="clearBottom" hidden>Filtreleri temizle</button>
+      </div>
+
+      <div class="results" id="results"></div>
+
+      <div class="more-wrap" id="moreWrap">
+        <button type="button" class="btn primary" id="moreBtn">Daha fazla göster</button>
+        <p id="moreNote"></p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ÖĞRETMEN TEZGÂHI -->
+  <section class="teacher navy peg-bg sec" id="ogretmen" aria-labelledby="ogretmenTitle">
+    <div class="wrap">
+      <div class="sec-head">
+        <div>
+          <p class="sec-kicker"><b>03</b> Ustabaşı notu · Öğretmen tezgâhı</p>
+          <h2 id="ogretmenTitle">Ders 40 dakika.<br>Hazırlık iki dakika.</h2>
+        </div>
+        <p class="sec-desc">Kazanımı seç, akışı takip et, deneyleri sepete at. Sepet bağlantısıyla aynı listeyi akıllı tahtada ya da kendi bilgisayarında tek tıkla aç.</p>
+      </div>
+
+      <div class="teacher-grid">
+        <div>
+          <ol class="flow" aria-label="Önerilen 40 dakikalık ders akışı">
+            <li><b>01</b><strong>Tahmin et</strong><span>“Sence ne olur?” diye sor; öğrenci tahminini söylesin.</span></li>
+            <li><b>02</b><strong>Kur</strong><span>Düzeneği birlikte açın; değişkeni öğrenci seçsin.</span></li>
+            <li><b>03</b><strong>Ölç</strong><span>Deneyi başlat, ölçümü kaydet, grafiği birlikte okuyun.</span></li>
+            <li><b>04</b><strong>Tartış</strong><span>Kazanım cümlesine dönün: “Ne gördük, neden oldu?”</span></li>
+          </ol>
+          <p class="flow-note"><strong>Formülsüz keşif:</strong> Deneyler önce gözlem ve tahminle başlar; kavram, öğrencinin ölçtüğü veriden doğar. Her deneyin yönergesi, günlük yaşam bağlamı ve kazanımı uygulama içinde hazırdır.</p>
+        </div>
+
+        <div class="packs" id="packs" aria-label="Hazır ders sepetleri"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- KEŞİF KAPILARI -->
+  <section class="sec" id="kapilar" aria-labelledby="kapilarTitle">
+    <div class="wrap">
+      <div class="sec-head">
+        <div>
+          <p class="sec-kicker"><b>04</b> Atölyenin diğer kapıları</p>
+          <h2 id="kapilarTitle">Tezgâhın ötesi.</h2>
+        </div>
+        <p class="sec-desc">Deneyler bittiyse atölye bitmez: serbest kurulum, müzeler, kampüs ve uzay ajansı aynı çatı altında.</p>
+      </div>
+      <ul class="doors" id="doors"></ul>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <div class="foot-grid">
+      <div>
+        <span class="brand-name">Fizik Stüdyo · Atölye Tezgâhı</span>
+        <p>9–12. sınıf Türkiye Yüzyılı Maarif Modeli fizik kazanımlarıyla eşleşen 193 etkileşimli deney. Mevcut uygulamaya dokunulmadan hazırlanmış bir anasayfa alternatifidir; bu sayfada canlı deney çalışmaz, “Deneyi aç” gerçek laboratuvara gider.</p>
+      </div>
+      <div class="foot-links" aria-label="Bağlantılar">
+        <a href="../../index.html">Mevcut anasayfa</a>
+        <a href="../../index.html?gorunum=katalog">Deney kataloğu</a>
+        <a href="../index.html">Tasarım koridoru</a>
+        <a href="#top">Başa dön</a>
+      </div>
+    </div>
+    <div class="foot-bottom">
+      <span>ATÖLYE TEZGÂHI · KONSEPT 02 / 06</span>
+      <span>Tek dosya · Çevrimdışı · Sıfır harici istek</span>
+    </div>
+  </div>
+</footer>
+
+<!-- SEPET -->
+<div class="backdrop" id="backdrop" aria-hidden="true"></div>
+<aside class="drawer" id="cart" role="dialog" aria-modal="true" aria-labelledby="cartTitle" aria-hidden="true">
+  <div class="drawer-head">
+    <div>
+      <h2 id="cartTitle">Atölye Sepeti</h2>
+      <span class="mono" id="cartSub">0 deney · bu tarayıcıda saklanır</span>
+    </div>
+    <button type="button" class="icon-btn" id="cartClose" aria-label="Sepeti kapat">
+      <svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M3 3l12 12M15 3 3 15"/></svg>
+    </button>
+  </div>
+  <div class="drawer-body">
+    <p class="drawer-note">Sepet, ders planına dönüşür: seçtiğin deneyler sırayla listelenir ve paylaştığın bağlantıyla uygulamada içe aktarılır.</p>
+    <ul class="cart-list" id="cartList"></ul>
+    <div class="cart-empty" id="cartEmpty">
+      <strong>Sepet boş.</strong>
+      Raftan “Sepete ekle” ya da iş emrinden “Sepete ekle” ile başla.
+    </div>
+  </div>
+  <div class="drawer-foot">
+    <a class="btn primary block" id="cartShare" href="../../index.html?gorunum=katalog">Sepeti sınıfa götür · Ders planını aç</a>
+    <div class="row">
+      <button type="button" class="btn small" id="cartCopy">Bağlantıyı kopyala</button>
+      <button type="button" class="btn small" id="cartClear">Sepeti boşalt</button>
+    </div>
+    <p class="linkout" id="cartLinkOut" hidden></p>
+  </div>
+</aside>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script src="../_shared/catalog.js"></script>
+<script src="../_shared/engine.js"></script>
+<script>
+(function () {
+  'use strict';
+  var E = window.FizikEngine;
+  if (!E) return;
+  var esc = E.esc, fold = E.fold;
+  var $ = function (id) { return document.getElementById(id); };
+  var PAGE = 12;
+
+  var state = { grade: 'all', theme: 'all', tier: 'all', q: '', shown: PAGE };
+  var bench = { grade: 10, theme: '', code: '' };
+  var lastFocus = null;
+
+  /* ---------- Yardımcılar ---------- */
+  var toastTimer = null;
+  function toast(msg) {
+    var t = $('toast');
+    t.textContent = msg;
+    t.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { t.classList.remove('show'); }, 2600);
+  }
+
+  var GRADE_BG = { 9: '#0B8A7F', 10: '#C98A00', 11: '#E2482B', 12: '#5B43B8' };
+  function tierClass(tier) { return tier === 'zengin' ? 'tag g' : tier === 'destek' ? 'tag r' : 'tag y'; }
+
+  function countFor(grade, theme) {
+    return E.items.filter(function (x) { return String(x.grade) === String(grade) && x.theme === theme; }).length;
+  }
+  function themesForGrade(grade) {
+    return E.themes.filter(function (t) { return countFor(grade, t.name) > 0; })
+      .sort(function (a, b) { return countFor(grade, b.name) - countFor(grade, a.name); });
+  }
+
+  /* ---------- Günün deneyi ---------- */
+  var dailyItem = E.daily();
+  (function initDaily() {
+    $('dailyTitle').textContent = dailyItem.title + ' · ' + dailyItem.gradeLabel;
+    $('dailyLink').href = E.openUrl(dailyItem.code);
+  })();
+
+  /* ---------- Raf filtreleri ---------- */
+  function buildGradeTabs() {
+    var tabs = [{ key: 'all', label: 'Tümü', count: E.counts.total }].concat([9, 10, 11, 12].map(function (g) {
+      return { key: String(g), label: g + '. Sınıf', count: E.counts.grade[g] };
+    }));
+    $('fGrade').innerHTML = tabs.map(function (t) {
+      return '<button type="button" class="gtab' + (t.key !== 'all' ? ' t' + t.key : '') + '" data-grade="' + t.key + '" aria-pressed="' + (state.grade === t.key) + '">' + esc(t.label) + ' <small>' + t.count + '</small></button>';
+    }).join('');
+  }
+  function buildThemeChips() {
+    var chips = [{ name: 'all', short: 'Tüm üniteler', count: E.counts.total }].concat(E.themes.map(function (t) {
+      return { name: t.name, short: t.short, count: t.count };
+    }));
+    $('fTheme').innerHTML = chips.map(function (t) {
+      return '<button type="button" class="ctab" data-theme="' + esc(t.name) + '" aria-pressed="' + (state.theme === t.name) + '">' + esc(t.short) + '<small>' + t.count + '</small></button>';
+    }).join('');
+  }
+  function buildTierChips() {
+    var chips = [{ key: 'all', label: 'Tüm düzeyler', count: E.counts.total }].concat(['temel', 'zengin', 'destek'].map(function (k) {
+      return { key: k, label: E.tierLabel[k], count: E.counts.tier[k] };
+    }));
+    $('fTier').innerHTML = chips.map(function (t) {
+      return '<button type="button" class="ctab" data-tier="' + t.key + '" aria-pressed="' + (state.tier === t.key) + '">' + esc(t.label) + '<small>' + t.count + '</small></button>';
+    }).join('');
+  }
+
+  function cardHTML(item) {
+    var inPlan = E.plan.has(item.code);
+    return '<article class="card" data-grade="' + item.grade + '">' +
+      '<div class="card-top">' +
+        '<span class="card-code">' + esc(item.code) + '</span>' +
+        '<span class="tag n">' + item.grade + '. sınıf</span>' +
+        '<span class="' + tierClass(item.tier) + '">' + esc(item.tierLabel) + '</span>' +
+      '</div>' +
+      '<h3 class="card-title">' + E.highlight(item.title, state.q) + '</h3>' +
+      '<p class="card-outcome">' + E.highlight(item.outcome, state.q) + '</p>' +
+      '<div class="card-meta">' +
+        '<span class="tag o">' + esc(item.themeShort) + '</span>' +
+        '<span class="tag o">Beceri: ' + esc(item.skill || '—') + '</span>' +
+        '<span class="tag o">2B + 3B</span>' +
+      '</div>' +
+      '<div class="card-actions">' +
+        '<a class="btn red open" href="' + esc(E.openUrl(item.code)) + '" aria-label="' + esc(item.title) + ' deneyini gerçek uygulamada aç">Deneyi aç <span aria-hidden="true">↗</span></a>' +
+        '<button type="button" class="btn add-btn" data-add="' + esc(item.code) + '" aria-pressed="' + inPlan + '">' + (inPlan ? 'Sepette ✓' : '+ Sepete ekle') + '</button>' +
+      '</div>' +
+    '</article>';
+  }
+
+  function activeFilterCount() {
+    return (state.grade !== 'all' ? 1 : 0) + (state.theme !== 'all' ? 1 : 0) + (state.tier !== 'all' ? 1 : 0) + (state.q.trim() ? 1 : 0);
+  }
+
+  function renderResults() {
+    var opts = { grade: state.grade, theme: state.theme, tier: state.tier };
+    var all = E.search(state.q, opts);
+    var slice = all.slice(0, state.shown);
+    var box = $('results');
+    if (!all.length) {
+      box.innerHTML = '<div class="empty"><h3>Bu etiketlerle deney yok.</h3><p>Arama kelimesini kısaltmayı ya da bir filtreyi kaldırmayı dene. Örneğin yalnızca sınıfı seçip üniteyi “Tüm üniteler” yap.</p><button type="button" class="btn red" data-clear>Filtreleri temizle</button></div>';
+    } else {
+      box.innerHTML = slice.map(cardHTML).join('');
+    }
+    var filtered = activeFilterCount() > 0;
+    $('resultCount').textContent = all.length;
+    $('resultWord').textContent = all.length === 0 ? 'deney bulunamadı' : (filtered ? 'deney bulundu' : 'deney rafta');
+    var showClear = filtered;
+    $('clearTop').hidden = !showClear;
+    $('clearBottom').hidden = !showClear;
+    $('moreWrap').hidden = !(all.length > state.shown);
+    $('moreNote').textContent = 'Gösterilen: ' + slice.length + ' / ' + all.length + ' deney';
+  }
+
+  function renderFilterStates() {
+    document.querySelectorAll('#fGrade [data-grade]').forEach(function (b) { b.setAttribute('aria-pressed', String(b.dataset.grade === state.grade)); });
+    document.querySelectorAll('#fTheme [data-theme]').forEach(function (b) { b.setAttribute('aria-pressed', String(b.dataset.theme === state.theme)); });
+    document.querySelectorAll('#fTier [data-tier]').forEach(function (b) { b.setAttribute('aria-pressed', String(b.dataset.tier === state.tier)); });
+  }
+
+  function resetFilters() {
+    state.grade = 'all'; state.theme = 'all'; state.tier = 'all'; state.q = ''; state.shown = PAGE;
+    $('q').value = '';
+    renderFilterStates();
+    renderResults();
+    toast('Filtreler temizlendi. 193 deney yeniden rafta.');
+  }
+
+  $('fGrade').addEventListener('click', function (e) {
+    var b = e.target.closest('[data-grade]'); if (!b) return;
+    state.grade = b.dataset.grade;
+    // Seçili ünite yeni sınıfta yoksa sıfırla
+    if (state.theme !== 'all' && !E.items.some(function (x) { return String(x.grade) === state.grade && x.theme === state.theme; })) state.theme = 'all';
+    state.shown = PAGE; renderFilterStates(); renderResults();
+  });
+  $('fTheme').addEventListener('click', function (e) {
+    var b = e.target.closest('[data-theme]'); if (!b) return;
+    state.theme = b.dataset.theme; state.shown = PAGE; renderFilterStates(); renderResults();
+  });
+  $('fTier').addEventListener('click', function (e) {
+    var b = e.target.closest('[data-tier]'); if (!b) return;
+    state.tier = b.dataset.tier; state.shown = PAGE; renderFilterStates(); renderResults();
+  });
+  $('q').addEventListener('input', E.debounce(function () {
+    state.q = $('q').value; state.shown = PAGE; renderResults();
+  }, 90));
+  $('moreBtn').addEventListener('click', function () {
+    state.shown += PAGE; renderResults();
+    var cards = document.querySelectorAll('#results .card');
+    if (cards[state.shown - PAGE]) cards[state.shown - PAGE].querySelector('.card-title').setAttribute('tabindex', '-1');
+  });
+  $('clearTop').addEventListener('click', resetFilters);
+  $('clearBottom').addEventListener('click', resetFilters);
+  $('results').addEventListener('click', function (e) {
+    if (e.target.closest('[data-clear]')) { resetFilters(); return; }
+    var b = e.target.closest('[data-add]');
+    if (b) togglePlan(b.dataset.add, b);
+  });
+
+  document.addEventListener('keydown', function (e) {
+    var t = e.target || {};
+    var tag = (t.tagName || '').toLowerCase();
+    if (tag === 'input' || tag === 'textarea' || tag === 'select' || t.isContentEditable) return;
+    if (e.key === '/' && !e.metaKey && !e.ctrlKey && !e.altKey) {
+      e.preventDefault();
+      $('raf').scrollIntoView({ behavior: 'smooth', block: 'start' });
+      setTimeout(function () { $('q').focus({ preventScroll: true }); }, 250);
+    }
+  });
+
+  /* ---------- İş emri tezgâhı ---------- */
+  function benchList() {
+    return E.items.filter(function (x) { return x.grade === bench.grade && x.theme === bench.theme; });
+  }
+
+  function renderBench() {
+    $('stepGrade').innerHTML = [9, 10, 11, 12].map(function (g) {
+      return '<button type="button" class="chip" data-bg="' + g + '" aria-pressed="' + (bench.grade === g) + '">' + g + '. Sınıf <small>' + E.counts.grade[g] + '</small></button>';
+    }).join('');
+    var themes = themesForGrade(bench.grade);
+    if (!themes.some(function (t) { return t.name === bench.theme; })) bench.theme = themes[0] ? themes[0].name : '';
+    $('stepTheme').innerHTML = themes.map(function (t) {
+      return '<button type="button" class="chip" data-bt="' + esc(t.name) + '" aria-pressed="' + (bench.theme === t.name) + '">' + esc(t.short) + ' <small>' + countFor(bench.grade, t.name) + '</small></button>';
+    }).join('');
+    var list = benchList();
+    if (!list.some(function (x) { return x.code === bench.code; })) bench.code = list[0] ? list[0].code : '';
+    $('stepExpHint').textContent = bench.grade + '. sınıf · ' + list.length + ' deney';
+    var MAXOPT = 12;
+    $('stepExp').innerHTML = list.slice(0, MAXOPT).map(function (x) {
+      return '<button type="button" class="exp-opt" data-bc="' + esc(x.code) + '" aria-pressed="' + (bench.code === x.code) + '"><code>' + esc(x.code) + '</code><span>' + esc(x.title) + '</span></button>';
+    }).join('') + (list.length > MAXOPT ? '<p class="step-hint" style="grid-column:1/-1;text-align:left;margin:2px 0 0">+ ' + (list.length - MAXOPT) + ' deney daha var; hepsi rafta.</p>' : '');
+    renderTicket();
+  }
+
+  function renderTicket() {
+    var item = E.get(bench.code);
+    if (!item) return;
+    $('tTicketCode').textContent = item.code;
+    $('tTicketTitle').textContent = item.title;
+    $('tTicketOutcome').textContent = item.outcome;
+    $('tTicketMeta').innerHTML = '<span class="tag n">' + item.grade + '. sınıf</span><span class="tag o">' + esc(item.themeShort) + '</span><span class="' + tierClass(item.tier) + '">' + esc(item.tierLabel) + '</span><span class="tag o">Beceri ' + esc(item.skill || '—') + '</span><span class="tag o">2B + 3B</span>';
+    $('tTicketOpen').href = E.openUrl(item.code);
+    $('tTicketOpen').setAttribute('aria-label', item.title + ' deneyini gerçek uygulamada aç');
+    $('ticketBar').textContent = item.code.replace(/^FİZ\./, 'FİZ · ');
+    $('ticketNo').textContent = 'No. ' + String(E.items.indexOf(item) + 1).padStart(3, '0') + ' / ' + E.counts.total;
+    var inPlan = E.plan.has(item.code);
+    var add = $('tTicketAdd');
+    add.setAttribute('aria-pressed', String(inPlan));
+    add.textContent = inPlan ? 'Sepette ✓' : 'Sepete ekle';
+  }
+
+  $('stepGrade').addEventListener('click', function (e) {
+    var b = e.target.closest('[data-bg]'); if (!b) return;
+    bench.grade = Number(b.dataset.bg);
+    bench.code = '';
+    renderBench();
+  });
+  $('stepTheme').addEventListener('click', function (e) {
+    var b = e.target.closest('[data-bt]'); if (!b) return;
+    bench.theme = b.dataset.bt; bench.code = '';
+    renderBench();
+  });
+  $('stepExp').addEventListener('click', function (e) {
+    var b = e.target.closest('[data-bc]'); if (!b) return;
+    bench.code = b.dataset.bc;
+    $('stepExp').querySelectorAll('[data-bc]').forEach(function (x) { x.setAttribute('aria-pressed', String(x === b)); });
+    renderTicket();
+  });
+  $('tTicketAdd').addEventListener('click', function () { togglePlan(bench.code); });
+  $('tTicketRandom').addEventListener('click', function () {
+    var list = benchList().filter(function (x) { return x.code !== bench.code; });
+    if (!list.length) { toast('Bu ünitede başka deney yok.'); return; }
+    bench.code = list[Math.floor(Math.random() * list.length)].code;
+    $('stepExp').querySelectorAll('[data-bc]').forEach(function (x) { x.setAttribute('aria-pressed', String(x.dataset.bc === bench.code)); });
+    renderTicket();
+    toast('Yeni iş emri: ' + E.get(bench.code).title);
+  });
+
+  /* ---------- Hazır sepetler ---------- */
+  var PACKS = [
+    { title: 'Kuvvet ve Hareket · 9. Sınıf', note: 'Vektörden kaldırmaya: üç istasyonlu keşif.', codes: ['FİZ.9.2.4', 'FİZ.9.2.6', 'FİZ.9.3.5'] },
+    { title: 'Elektrik · 10. Sınıf', note: 'Devreyi kur, Ohm’u ölç, dirençleri karşılaştır.', codes: ['FİZ.10.3.1', 'FİZ.10.3.3', 'FİZ.10.3.4'] },
+    { title: 'Optik · 11. Sınıf', note: 'Aynadan merceğe: ışığın yolunu izle.', codes: ['FİZ.11.3.2', 'FİZ.11.3.5', 'FİZ.11.3.9'] }
+  ];
+  function renderPacks() {
+    $('packs').innerHTML = PACKS.map(function (p, i) {
+      var items = p.codes.map(E.get).filter(Boolean);
+      return '<article class="pack">' +
+        '<div class="pack-head"><h3>' + esc(p.title) + '</h3><span class="tag o">' + items.length + ' deney</span></div>' +
+        '<p style="font-size:14.5px;color:#33436A">' + esc(p.note) + '</p>' +
+        '<ul>' + items.map(function (x) { return '<li><code>' + esc(x.code) + '</code><span>' + esc(x.title) + '</span></li>'; }).join('') + '</ul>' +
+        '<div class="pack-actions">' +
+          '<button type="button" class="btn red small" data-pack="' + i + '">Sepete ekle (' + items.length + ')</button>' +
+          '<a class="btn small" href="' + esc(E.openUrl(items[0].code)) + '">İlkini aç ↗</a>' +
+        '</div>' +
+      '</article>';
+    }).join('');
+  }
+  $('packs').addEventListener('click', function (e) {
+    var b = e.target.closest('[data-pack]'); if (!b) return;
+    var p = PACKS[Number(b.dataset.pack)];
+    var added = 0;
+    p.codes.forEach(function (c) { if (!E.plan.has(c)) { E.plan.toggle(c); added++; } });
+    toast(added ? added + ' deney sepete eklendi: ' + p.title : 'Bu paket zaten sepetinde.');
+  });
+
+  /* ---------- Keşif kapıları ---------- */
+  function renderDoors() {
+    $('doors').innerHTML = E.spaces.map(function (s, i) {
+      return '<li><a class="door" href="' + esc(s.url) + '"><span class="door-sign" aria-hidden="true"></span>' +
+        '<span class="door-no">KAPI ' + String(i + 1).padStart(2, '0') + '</span>' +
+        '<h3>' + esc(s.name) + '</h3><p>' + esc(s.desc) + '</p>' +
+        '<span class="door-go">Aç <span aria-hidden="true">↗</span></span></a></li>';
+    }).join('');
+  }
+
+  /* ---------- Sepet ---------- */
+  function togglePlan(code, btn) {
+    var item = E.get(code); if (!item) return;
+    var added = E.plan.toggle(item.code);
+    toast(added ? 'Sepete eklendi: ' + item.title : 'Sepetten çıkarıldı: ' + item.title);
+    if (btn) { btn.setAttribute('aria-pressed', String(added)); btn.textContent = added ? 'Sepette ✓' : '+ Sepete ekle'; }
+    renderTicket();
+  }
+
+  function renderCart() {
+    var items = E.plan.items();
+    var n = items.length;
+    $('cartCount').textContent = n;
+    document.querySelectorAll('[data-cart-count]').forEach(function (el) { el.textContent = n; });
+    $('cartOpenTop').setAttribute('aria-label', 'Atölye sepetini aç, ' + n + ' deney');
+    $('cartSub').textContent = n + ' deney · bu tarayıcıda saklanır';
+    $('cartEmpty').hidden = n > 0;
+    $('cartList').innerHTML = items.map(function (x, i) {
+      return '<li class="cart-item">' +
+        '<span class="ci-no" aria-hidden="true">' + String(i + 1).padStart(2, '0') + '</span>' +
+        '<div><code>' + esc(x.code) + ' · ' + x.grade + '. sınıf</code><a class="ci-title" href="' + esc(E.openUrl(x.code)) + '">' + esc(x.title) + '</a>' +
+        '<span class="ci-meta"><span class="' + tierClass(x.tier) + '">' + esc(x.tierLabel) + '</span><span class="tag o">' + esc(x.themeShort) + '</span></span></div>' +
+        '<button type="button" class="ci-remove" data-remove="' + esc(x.code) + '" aria-label="' + esc(x.title) + ' deneyini sepetten çıkar">×</button>' +
+      '</li>';
+    }).join('');
+    var share = E.plan.shareUrl();
+    $('cartShare').href = share;
+    $('cartShare').setAttribute('aria-disabled', n === 0 ? 'true' : 'false');
+    $('cartShare').style.opacity = n === 0 ? '0.55' : '1';
+    $('cartCopy').disabled = n === 0;
+    $('cartClear').disabled = n === 0;
+    $('cartLinkOut').hidden = true;
+    // Raftaki ve iş emrindeki düğmeleri eşle
+    document.querySelectorAll('#results [data-add]').forEach(function (b) {
+      var on = E.plan.has(b.dataset.add);
+      b.setAttribute('aria-pressed', String(on));
+      b.textContent = on ? 'Sepette ✓' : '+ Sepete ekle';
+    });
+  }
+
+  $('cartList').addEventListener('click', function (e) {
+    var b = e.target.closest('[data-remove]'); if (!b) return;
+    var item = E.get(b.dataset.remove);
+    E.plan.remove(b.dataset.remove);
+    toast('Sepetten çıkarıldı: ' + (item ? item.title : b.dataset.remove));
+  });
+  $('cartShare').addEventListener('click', function (e) {
+    if (!E.plan.items().length) { e.preventDefault(); toast('Önce sepete en az bir deney ekle.'); }
+  });
+  $('cartClear').addEventListener('click', function () {
+    if (!E.plan.items().length) return;
+    E.plan.clear();
+    toast('Sepet boşaltıldı.');
+  });
+  $('cartCopy').addEventListener('click', function () {
+    var url = new URL(E.plan.shareUrl(), window.location.href).href;
+    var done = function () { toast('Bağlantı kopyalandı. Açan kişi planı uygulamada hazır bulur.'); $('cartLinkOut').hidden = true; };
+    var fail = function () {
+      var out = $('cartLinkOut');
+      out.hidden = false;
+      out.innerHTML = 'Bağlantıyı elle kopyalayın: <a href="' + esc(url) + '">' + esc(url) + '</a>';
+      toast('Panoya erişilemedi; bağlantı aşağıda.');
+    };
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(url).then(done, fail);
+    } else { fail(); }
+  });
+  window.addEventListener('fizik:plan', renderCart);
+
+  /* ---------- Çekmece aç/kapat ---------- */
+  var cart = $('cart'), backdrop = $('backdrop');
+  function focusables(root) {
+    return Array.prototype.filter.call(root.querySelectorAll('a[href], button:not([disabled]), input, [tabindex]:not([tabindex="-1"])'), function (el) {
+      return el.offsetParent !== null;
+    });
+  }
+  function openCart(trigger) {
+    lastFocus = trigger || document.activeElement;
+    cart.classList.add('open'); backdrop.classList.add('open');
+    cart.setAttribute('aria-hidden', 'false');
+    document.body.style.overflow = 'hidden';
+    $('cartClose').focus();
+    renderCart();
+  }
+  function closeCart() {
+    cart.classList.remove('open'); backdrop.classList.remove('open');
+    cart.setAttribute('aria-hidden', 'true');
+    document.body.style.overflow = '';
+    if (lastFocus && lastFocus.focus) lastFocus.focus();
+  }
+  document.addEventListener('click', function (e) {
+    var o = e.target.closest('[data-cart-open]');
+    if (o) { e.preventDefault(); $('mobileMenu').classList.remove('open'); $('menuBtn').setAttribute('aria-expanded', 'false'); openCart(o); return; }
+    if (e.target.closest('#cartClose')) { closeCart(); return; }
+    if (e.target === backdrop) closeCart();
+  });
+  document.addEventListener('keydown', function (e) {
+    if (!cart.classList.contains('open')) return;
+    if (e.key === 'Escape') { e.preventDefault(); closeCart(); return; }
+    if (e.key === 'Tab') {
+      var f = focusables(cart);
+      if (!f.length) return;
+      var first = f[0], last = f[f.length - 1];
+      if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+      else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+    }
+  });
+
+  /* ---------- Mobil menü ---------- */
+  $('menuBtn').addEventListener('click', function () {
+    var m = $('mobileMenu');
+    var open = m.classList.toggle('open');
+    $('menuBtn').setAttribute('aria-expanded', String(open));
+    $('menuBtn').setAttribute('aria-label', open ? 'Menüyü kapat' : 'Menüyü aç');
+  });
+  $('mobileMenu').addEventListener('click', function (e) {
+    if (e.target.closest('a')) { $('mobileMenu').classList.remove('open'); $('menuBtn').setAttribute('aria-expanded', 'false'); }
+  });
+
+  /* ---------- Başlat ---------- */
+  buildGradeTabs();
+  buildThemeChips();
+  buildTierChips();
+
+  // Varsayılan iş emri: günün deneyi
+  bench.grade = dailyItem.grade;
+  bench.theme = dailyItem.theme;
+  bench.code = dailyItem.code;
+
+  renderResults();
+  renderBench();
+  renderPacks();
+  renderDoors();
+  renderCart();
+})();
+</script>
+</body>
+</html>

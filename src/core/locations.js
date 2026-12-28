@@ -9,54 +9,54 @@ const historic='vintage_measuring_lab', pipes='industrial_pipe_and_valve_01';
 const oak='wood_table', alloy='metal_plate_02', graphite='rubber_tiles';
 const grass='grass_ground', paving='smooth_concrete_floor', asphalt='clean_asphalt';
 const locations={
-  '9.1.2':[lab,graphite,32,3],
-  '9.1.4':[hangar,paving,105,6],
-  '9.2.5':[optics,alloy,92,3],
+  '9.1.2':[null,null,0,1],
+  '9.1.4':[null,null,0,1],
+  '9.2.5':[null,null,0,1],
   '9.2.6':[road,grass,85,5],
-  '9.2.6-destek':[field,grass,130,4],
+  '9.2.6-destek':[null,null,0,1],
   '9.2.7':[alps,grass,175,5],
-  '9.3.5-zengin':[lab,paving,110,5],
-  '9.3.7-kanat':[alps,grass,270,3],
+  '9.3.5-zengin':[null,null,0,1],
+  '9.3.7-kanat':[null,null,0,1],
   '9.3.7-zengin':[alps,grass,37,6],
-  '9.4.1-genlesme':[historic,oak,75,4],
-  '9.4.6':[mill,alloy,130,3],
+  '9.4.1-genlesme':[null,null,0,1],
+  '9.4.6':[null,null,0,1],
   '10.1.1':[road,asphalt,10,4],
   '10.1.2':[road,asphalt,184,3],
   '10.1.3-fren':[dusk,asphalt,55,5],
-  '10.2.1-destek':[mill,oak,38,4],
+  '10.2.1-destek':[null,null,0,1],
   '10.2.5':[field,grass,15,4],
-  '10.2.5-zengin':[night,paving,211,4],
-  '10.3.4-zengin':[historic,oak,228,3],
-  '10.3.6':[garage,graphite,22,2],
-  '10.3.7':[lab,graphite,260,4],
-  '10.4.6':[city,paving,137,4],
-  '10.4.6-doppler':[dusk,asphalt,152,4],
-  '10.4.7':[mill,oak,170,5],
-  '11.1.2-zengin':[hangar,paving,231,5],
-  '11.1.2-destek':[lab,graphite,8,3],
+  '10.2.5-zengin':[null,null,0,1],
+  '10.3.4-zengin':[null,null,0,1],
+  '10.3.6':[null,null,0,1],
+  '10.3.7':[null,null,0,1],
+  '10.4.6':[null,null,0,1],
+  '10.4.6-doppler':[null,null,0,1],
+  '10.4.7':[null,null,0,1],
+  '11.1.2-zengin':[null,null,0,1],
+  '11.1.2-destek':[null,null,0,1],
   '11.1.3-zengin':[field,grass,90,6],
-  '11.1.4-destek':[mill,oak,19,3],
-  '11.1.5-asansor':[city,paving,243,5],
-  '11.1.10':[alps,grass,215,5],
+  '11.1.4-destek':[null,null,0,1],
+  '11.1.5-asansor':[null,null,0,1],
+  '11.1.10':[null,null,0,1],
   '11.1.10-yatay':[road,grass,114,4],
   '11.1.10-kepler':[null,null,0,1],
-  '11.2.2-zengin':[lab,graphite,59,2],
-  '11.2.3':[historic,oak,155,4],
+  '11.2.2-zengin':[null,null,0,1],
+  '11.2.3':[null,null,0,1],
   '11.2.11-zengin':[field,grass,227,3],
   '11.2.13-iletim':[alps,grass,315,4],
-  '11.3.7':[optics,alloy,20,3],
-  '11.3.10-goz':[hospital,paving,19,4],
-  '11.3.10-zengin':[optics,graphite,174,2],
+  '11.3.7':[null,null,0,1],
+  '11.3.10-goz':[null,null,0,1],
+  '11.3.10-zengin':[null,null,0,1],
   '12.1.4-zengin':[field,grass,295,6],
-  '12.2.6-zengin':[garage,paving,301,5],
-  '12.3.7':[hospital,paving,215,5],
-  '12.3.7-zengin':[hospital,paving,135,4],
-  '12.4.2-compton':[wind,alloy,272,4],
-  '12.4.2-destek':[historic,oak,300,3],
+  '12.2.6-zengin':[null,null,0,1],
+  '12.3.7':[null,null,0,1],
+  '12.3.7-zengin':[null,null,0,1],
+  '12.4.2-compton':[null,null,0,1],
+  '12.4.2-destek':[null,null,0,1],
   '12.4.3':[night,asphalt,80,5],
-  '12.4.4':[lab,graphite,333,3],
-  '12.4.6':[wind,alloy,100,3],
-  '12.4.8':[pipes,paving,46,5]
+  '12.4.4':[null,null,0,1],
+  '12.4.6':[null,null,0,1],
+  '12.4.8':[null,null,0,1]
 };
 const cache=new Map(),views=new WeakMap();
 function load(name){
@@ -91,15 +91,20 @@ export function drawLocation(ctx,x,y,w,h,alpha,sky=false){
   if(!view?.img.naturalWidth||!view.img.complete||w<=0||h<=0)return false;
   const {img,spec}=view;
   const W=img.naturalWidth,H=img.naturalHeight;
-  const sw=Math.min(W*.55,Math.max(W*.22,w/h*H*.24));
-  const sh=Math.min(H*.67,sw*h/w);
+  const aspect=w/h;
+  let sw=Math.min(W*.55,Math.max(W*.22,aspect*H*.24));
+  let sh=sw/aspect;
+  if(sh>H*.67){
+    sh=H*.67;
+    sw=Math.min(W*.85,sh*aspect);
+  }
   const sx=((spec[2]/360+.25)*W-sw/2+W)%W;
-  const sy=H*.5-sh*(sky?.72:.43);
+  const sy=Math.max(0,Math.min(H-sh,H*.5-sh*(sky?.72:.43)));
   const first=Math.min(sw,W-sx),split=first*w/sw;
   ctx.save();
   ctx.globalAlpha*=alpha;
-  ctx.drawImage(img,sx,Math.max(0,sy),first,sh,x,y,split,h);
-  if(first<sw)ctx.drawImage(img,0,Math.max(0,sy),sw-first,sh,x+split,y,w-split,h);
+  ctx.drawImage(img,sx,sy,first,sh,x,y,split,h);
+  if(first<sw)ctx.drawImage(img,0,sy,sw-first,sh,x+split,y,w-split,h);
   ctx.restore();
   return true;
 }

@@ -210,7 +210,7 @@ const ROLLING_BODIES = [
 const IMAGING_DEVICES = {
   xray: {
     name: 'Bilgisayarlı Tomografi (BT)',
-    waveType: 'Elektromanyetik (X Işını)',
+    waveType: 'EM Dalga (X Işını)',
     freqHz: 3e18,
     lambdaM: 1e-10,
     ionizing: 'Evet (İyonlaştırıcı)',
@@ -286,7 +286,7 @@ const IMAGING_DEVICES = {
   },
   securityXray: {
     name: 'Bagaj X Işını Tarayıcısı',
-    waveType: 'Elektromanyetik (X Işını)',
+    waveType: 'EM Dalga (X Işını)',
     freqHz: 1.2e19, lambdaM: CONST.c / 1.2e19, ionizing: 'Evet',
     use: 'Çantadan geçen X ışınlarının zayıflamasını ölçer.',
     color: PALETTE.violet, bandIdx: 5,
@@ -359,9 +359,9 @@ const DEVICE_KEYS = Object.keys(IMAGING_DEVICES)
   .sort((a, b) => IMAGING_DEVICES[a].freqHz - IMAGING_DEVICES[b].freqHz);
 
 const SUPERCONDUCTORS = {
-  ybco: { name: 'YBCO (Seramik)', Tc: 92, lower: 0.08, upper: 5, color: PALETTE.cyan },
-  mgb2: { name: 'MgB₂', Tc: 39, lower: 0.06, upper: 3, color: PALETTE.blue },
-  nbti: { name: 'NbTi (MR Bobini)', Tc: 9.8, lower: 0.055, upper: 4, color: PALETTE.indigo },
+  ybco: { name: 'YBCO (Seramik)', Tc: 92, lower: 0.025, upper: 100, color: PALETTE.cyan },
+  mgb2: { name: 'MgB₂', Tc: 39, lower: 0.03, upper: 16, color: PALETTE.blue },
+  nbti: { name: 'NbTi (MR Bobini)', Tc: 9.8, lower: 0.015, upper: 14.5, color: PALETTE.indigo },
   hg: { name: 'Cıva (Hg)', Tc: 4.2, lower: 0.041, upper: 0.041, color: PALETTE.violet }
 };
 
@@ -973,14 +973,17 @@ export const GRADE12_EXTRA_TYMM = [
       const h1 = 0.42 + state.m1 * 0.018;
       const h2 = 0.42 + state.m2 * 0.018;
       lab.drawBlock(state.x1, beamY + 0.14 + h1 / 2, 0.56, h1, { color: PALETTE.blue, label: `m_1` });
-      lab.drawBlock(state.x2, beamY + 0.14 + h2 / 2, 0.56, h2, { color: PALETTE.indigo, label: `m_2` });
+      // Keep the lever arms unchanged when the two loads share a support point.
+      const stacked = Math.abs(state.x2 - state.x1) < 0.56;
+      const y2 = beamY + 0.14 + h2 / 2 + (stacked ? h1 : 0);
+      lab.drawBlock(state.x2, y2, 0.56, h2, { color: PALETTE.indigo, label: `m_2` });
 
       // Draggable handles
       lab.registerHandle('m1_pos', state.x1, beamY + 0.14 + h1 / 2, (wx) => {
         state.x1 = Math.round(clamp(wx, 0.5, 5.5) * 10) / 10;
         if (state.syncUI) state.syncUI();
       }, { color: PALETTE.blue, radius: 14 });
-      lab.registerHandle('m2_pos', state.x2, beamY + 0.14 + h2 / 2, (wx) => {
+      lab.registerHandle('m2_pos', state.x2, y2, (wx) => {
         state.x2 = Math.round(clamp(wx, 0.5, 5.5) * 10) / 10;
         if (state.syncUI) state.syncUI();
       }, { color: PALETTE.indigo, radius: 14 });
@@ -989,9 +992,18 @@ export const GRADE12_EXTRA_TYMM = [
       const fScale = 0.0065;
       lab.drawVector(0, beamY - 0.12, 0, clamp(N1 * fScale, 0.35, 1.9), { color: PALETTE.emerald, label: 'N₁' });
       lab.drawVector(L, beamY - 0.12, 0, clamp(N2 * fScale, 0.35, 1.9), { color: PALETTE.emerald, label: 'N₂' });
-      lab.drawVector(state.x1, beamY + 0.12, 0, -clamp(state.m1 * CONST.g * fScale, 0.3, 1.5), { color: PALETTE.orange, label: 'G₁' });
-      lab.drawVector(state.x2, beamY + 0.12, 0, -clamp(state.m2 * CONST.g * fScale, 0.3, 1.5), { color: PALETTE.orange, label: 'G₂' });
-      lab.drawVector(L / 2, beamY - 0.12, 0, -clamp(state.mBeam * CONST.g * fScale, 0.25, 1.2), { color: PALETTE.amber, label: 'Gₖ' });
+      const weights = new Map();
+      for (const [x, mass, label] of [[state.x1, state.m1, 'G₁'], [state.x2, state.m2, 'G₂'], [L / 2, state.mBeam, 'Gₖ']]) {
+        const load = weights.get(x) || { mass: 0, labels: [] };
+        load.mass += mass;
+        load.labels.push(label);
+        weights.set(x, load);
+      }
+      for (const [x, load] of weights) {
+        lab.drawVector(x, beamY - 0.12, 0, -clamp(load.mass * CONST.g * fScale, 0.3, 1.5), {
+          color: load.labels[0] === 'Gₖ' ? PALETTE.amber : PALETTE.orange, label: load.labels.join(' + ')
+        });
+      }
 
       // Center of mass crosshair marker with glowing violet radial halo
       const cmPt = lab.toScreen(xCM, beamY);
@@ -1028,7 +1040,7 @@ export const GRADE12_EXTRA_TYMM = [
       ctx.fill();
       ctx.restore();
 
-      lab.queueLabel(`Kütle Merkezi (${fmt(xCM, 2)} m)`, xCM, 1.75, { color: PALETTE.violet });
+      lab.queueLabel(`Kütle Merkezi (${fmt(xCM, 2)} m)`, xCM, stacked ? 1.98 : 1.75, { color: PALETTE.violet });
       lab.queueLabel('Statik Denge', 3.0, 2.3, { color: PALETTE.emerald });
     },
     measure(state) {
@@ -1440,15 +1452,18 @@ export const GRADE12_EXTRA_TYMM = [
             : state.mode === 'inelastic'
               ? 'Merkezi Olmayan Esnek Olmayan'
               : 'Merkezi Olmayan Esnek';
+      const v1Mag = Math.hypot(state.p1.vx, state.p1.vy);
+      const v2Mag = Math.hypot(state.p2.vx, state.p2.vy);
       return {
         metrics: [
           { label: 'Toplam pₓ', value: fmt(px, 2), unit: 'kg·m/s' },
           { label: 'Toplam p_y', value: fmt(py, 2), unit: 'kg·m/s' },
+          { label: 'Cisim Hızları (v₁ / v₂)', value: `${fmt(v1Mag, 2)} / ${fmt(v2Mag, 2)}`, unit: 'm/s' },
           { label: 'İlk Momentum', value: fmt(pInit, 2), unit: 'kg·m/s' },
           { label: 'Kinetik Enerji', value: fmt(ek, 1), unit: 'J', energyKind: 'ek', joules: ek }
         ],
-        headers: ['Mod', 'pₓ (kg·m/s)', 'p_y (kg·m/s)', 'Eₖ (J)'],
-        row: [modeTr, fmt(px, 2), fmt(py, 2), fmt(ek, 1)],
+        headers: ['Mod', 'pₓ (kg·m/s)', 'p_y (kg·m/s)', 'v₁ (m/s)', 'v₂ (m/s)', 'Eₖ (J)'],
+        row: [modeTr, fmt(px, 2), fmt(py, 2), fmt(v1Mag, 2), fmt(v2Mag, 2), fmt(ek, 1)],
         plot: {
           title: 'Başlangıç Toplam Momentumu',
           xLabel: 'v₀ (m/s)',
@@ -1546,7 +1561,7 @@ export const GRADE12_EXTRA_TYMM = [
       const viewDy = state._dragDy ?? dy;
       const compact = lab.width < 580;
       lab.setView(compact ? -0.8 : 0, (viewDy + 0.65 - 2.7) / 2,
-        compact ? 8.9 : 11.4, '', Math.max(6.4, viewDy + 4.5));
+        compact ? 7.45 : 9.6, '', Math.max(6.4, viewDy + 4.5));
       lab.drawStudioBay({ mode: 'mechanics' });
       const xStart = -dx * 0.5 - 0.8;
       const yBase = -1.9;
@@ -2397,7 +2412,7 @@ export const GRADE12_EXTRA_TYMM = [
       state.finished = state.tLaunch >= tTotal;
     },
     render2D(lab, state) {
-      lab.setView(0.4, 0.4, 10.8);
+      lab.setView(0.4, 0.4, 10.8, '', 5.3);
       lab.drawStudioBay({ mode: 'mechanics' });
       const ctx = lab.ctx;
       const c = lab.colors;
@@ -2721,7 +2736,7 @@ export const GRADE12_EXTRA_TYMM = [
       question: 'Islak zemin ayarında 10 m/s ilk süratle kaymaya başlayan cisim yaklaşık kaç metre sonra durur?',
       options: ['10,0 m', '20,0 m', '25,0 m', '40,0 m'],
       correct: 1,
-      explanation: 'Islak zemin ayarını seç. Cisim durduğunda ölçtüğün mesafeyi tahmininle karşılaştır.'
+      explanation: 'Islak zeminde μ = 0,25 için sürtünme ivmesi a = μ·g = 2,5 m/s² olur. Durma mesafesi x = v₀² / (2a) = 100 / 5 = 20,0 m bulunur.'
     },
     init(state) {
       state.tSlide = 0;
@@ -3344,7 +3359,7 @@ export const GRADE12_EXTRA_TYMM = [
       { id: 'm', label: 'Yük Kütlesi', min: 2, max: 20, step: 1, default: 10, unit: 'kg' },
       { id: 'theta', label: 'Eğim Açısı', min: 15, max: 60, step: 1, default: 30, unit: '°', visibleWhen: (st) => st.system === 'incline' },
       { id: 'mu', label: 'Sürtünme', min: 0.0, max: 0.40, step: 0.01, default: 0.15, unit: '' },
-      { id: 'nRopes', label: 'İp Sayısı', min: 2, max: 6, step: 1, default: 4, unit: '', visibleWhen: (st) => st.system === 'pulley' }
+      { id: 'nRopes', integer: true, label: 'İp Sayısı', min: 2, max: 6, step: 1, default: 4, unit: '', visibleWhen: (st) => st.system === 'pulley' }
     ],
     presets: [
       { label: 'İdeal Eğik Düzlem', values: { system: 'incline', m: 10, theta: 30, mu: 0.0, nRopes: 4 } },
@@ -3662,7 +3677,7 @@ export const GRADE12_EXTRA_TYMM = [
         const bx = lerp(x0, x1, u) - Math.sin(rad) * (blkH * 0.5);
         const by = lerp(y0, y1, u) + Math.cos(rad) * (blkH * 0.5);
         lab.drawCord(bx, by, pulX, pulY, PALETTE.red);
-        lab.drawPulley(pulX, pulY, 0.26, -state.phase * 8);
+        lab.drawPulley(pulX, pulY, 0.26, state.phase * 8);
         const pBlk = lab.toScreen(bx, by);
         const crateDrawn = drawSimSprite(ctx, 'wooden_crate', pBlk.x, pBlk.y, blkW * lab.scale * 1.06, {
           maxH: blkH * lab.scale * 1.08,
@@ -3909,8 +3924,8 @@ export const GRADE12_EXTRA_TYMM = [
 
         // Fixed upper & movable lower pulley housings
         lab.drawCord(xPulley, 2.30, xPulley, topY, '#94a3b8');
-        lab.drawPulley(xPulley, topY, 0.42, -state.phase * 6);
-        lab.drawPulley(xPulley, botY, 0.42, state.phase * 6);
+        lab.drawPulley(xPulley, topY, 0.42, state.phase * 6);
+        lab.drawPulley(xPulley, botY, 0.42, -state.phase * 6);
 
         // Vertical steel pulley yoke straps + brass axle bosses
         ctx.save();
@@ -4577,23 +4592,7 @@ export const GRADE12_EXTRA_TYMM = [
       lab.drawLabBench(-2.85, -5.85, 5.95, { thickness: 0.36, ticks: true });
 
       const drawOpticalMount = (wx, topY) => {
-        const pT = lab.toScreen(wx, topY);
-        const pB = lab.toScreen(wx, -2.85);
-        ctx.save();
-        const postGrad = ctx.createLinearGradient(pT.x - 4, 0, pT.x + 4, 0);
-        postGrad.addColorStop(0, '#334155');
-        postGrad.addColorStop(0.45, '#e2e8f0');
-        postGrad.addColorStop(1, '#1e293b');
-        ctx.fillStyle = postGrad;
-        ctx.fillRect(pT.x - 3.5, pT.y, 7, pB.y - pT.y - 8);
-        ctx.fillStyle = '#1e293b';
-        ctx.strokeStyle = '#64748b';
-        ctx.lineWidth = 1.2;
-        ctx.beginPath();
-        ctx.roundRect(pB.x - 14, pB.y - 10, 28, 10, [3, 3, 0, 0]);
-        ctx.fill();
-        ctx.stroke();
-        ctx.restore();
+        lab.drawOpticalBenchMount(wx, topY, -2.85, { stemW: 7, riderW: 28 });
       };
       drawOpticalMount(-5.42, -0.15);
       drawOpticalMount(barrierX, -2.55);
@@ -5190,7 +5189,7 @@ export const GRADE12_EXTRA_TYMM = [
       const height = lab.height - lab.insets.top - lab.insets.bottom;
       const compact = width / Math.max(1, height) < 1.16;
       lab.setView(compact ? 0 : 0.25, compact ? -0.27 : 0.15,
-        compact ? 6.55 : 12.2, '', compact ? 9.8 : 7.0);
+        compact ? 6.3 : 12, '', compact ? 9.8 : 6.4);
       lab.drawStudioBay({ mode: 'modern' });
       const ctx = lab.ctx;
       const c = lab.colors;
@@ -6618,7 +6617,7 @@ export const GRADE12_EXTRA_TYMM = [
       const depHalf = 0.48 * depletionRatio;
 
       if (state.lesson !== 'junction') {
-        lab.setView(0, 0.25, 9.8, '', 6.5);
+        lab.setView(0, 0.25, 9.8, '', 5.35);
         const panel = [[-4.55, 1.98], [4.55, -1.88]];
         lab.drawCircuitPanel(...panel[0], ...panel[1]);
         const wire = [[-3.45, 0.65], [-0.65, 0.65], [0.70, 0.65], [3.45, 0.65], [3.45, -1.08], [-3.45, -1.08], [-3.45, 0.65]];
@@ -7075,7 +7074,7 @@ export const GRADE12_EXTRA_TYMM = [
       state.tBob += dt * 2.6;
     },
     render2D(lab, state) {
-      lab.setView(0.42, 0.25, lab.width < 650 ? 12.5 : 11.6, '', 6.45);
+      lab.setView(0.42, 0.25, 11.6, '', 6.45);
       lab.drawStudioBay({ mode: 'modern' });
       const ctx = lab.ctx;
       const c = lab.colors;
@@ -7494,18 +7493,18 @@ export const GRADE12_EXTRA_TYMM = [
     measure(state) {
       const mat = SUPERCONDUCTORS[state.material] || SUPERCONDUCTORS.ybco;
       const phase = magneticPhase(mat, state.tempK, state.fieldB);
-      const status = phase.superconducting ? (phase.mixed ? 'Karma hâl' : 'Meissner') : 'Normal';
+      const status = phase.superconducting ? 'Süper İletken (Meissner)' : 'Normal İletken';
       const resOhm = phase.resistance;
       return {
         metrics: [
           { label: 'Kritik Sıcaklık T_c', value: fmt(mat.Tc, 1), unit: 'K' },
-          { label: 'Elektrik Direnci R', value: fmt(resOhm, 3), unit: 'Ω' },
-          { label: 'Akı Giriş Sınırı', value: fmt(phase.lower, 3), unit: 'T' },
-          { label: 'Normal Hâl Sınırı', value: fmt(phase.upper, 3), unit: 'T' },
-          { label: 'Faz Durumu', value: status, unit: '' }
+          { label: 'Sıcaklık (T)', value: fmt(state.tempK, 0), unit: 'K' },
+          { label: 'Elektrik Direnci (R)', value: fmt(resOhm, 3), unit: 'Ω' },
+          { label: 'Manyetik Alan (B)', value: fmt(state.fieldB, 3), unit: 'T' },
+          { label: 'Durum', value: status, unit: '' }
         ],
-        headers: ['Malzeme', 'T (K)', 'T_c (K)', 'R (Ω)', 'Durum'],
-        row: [mat.name, fmt(state.tempK, 0), fmt(mat.Tc, 1), fmt(resOhm, 3), status],
+        headers: ['Malzeme', 'T (K)', 'T_c (K)', 'B (T)', 'R (Ω)', 'Durum'],
+        row: [mat.name, fmt(state.tempK, 0), fmt(mat.Tc, 1), fmt(state.fieldB, 3), fmt(resOhm, 3), status],
         plot: {
           title: 'Direnç – Sıcaklık Grafiği',
           xLabel: 'T (K)',
@@ -7810,12 +7809,12 @@ export const GRADE12_EXTRA_TYMM = [
       return {
         metrics: [
           { label: 'Kategori', value: p.category, unit: '' },
-          { label: 'Durgun Kütle', value: m === null ? '0–125 100' : fmt(m, 3), unit: 'MeV/c²' },
-          { label: 'Lorentz (γ)', value: gamma === null ? '—' : fmt(gamma, 2), unit: '' },
-          { label: 'Hız Oranı (v/c)', value: ratio, unit: '' }
+          { label: 'Elektrik Yükü', value: p.chargeStr, unit: '' },
+          { label: 'Etkileşim', value: p.force, unit: '' },
+          { label: 'Durgun Kütle', value: m === null ? '0–125 100' : fmt(m, 3), unit: 'MeV/c²' }
         ],
-        headers: ['Parçacık', 'Kategori', 'Yük', 'E (GeV)', 'γ', 'v/c'],
-        row: [p.name, p.category, p.chargeStr, m === null ? '—' : fmt(eGeV, 0), gamma === null ? '—' : fmt(gamma, 2), ratio],
+        headers: ['Parçacık', 'Kategori', 'Yük', 'Etkileşim', 'Kütle (MeV/c²)'],
+        row: [p.name, p.category, p.chargeStr, p.force, m === null ? '0–125 100' : fmt(m, 3)],
         plot: hasMass ? {
           title: `${p.name} — Rölativistik Hız – Enerji`,
           xLabel: 'Toplam Enerji E (GeV)',
@@ -7884,13 +7883,13 @@ export const GRADE12_EXTRA_TYMM = [
           { value: 'fusion', label: 'D-T Füzyon Tepkimesi' }
         ]
       },
-      { id: 'controlRod', label: 'Kontrol Çubuğu', min: 0, max: 100, step: 0.1, default: 69.4, unit: '%', visibleWhen: (st) => st.reaction === 'fission' },
-      { id: 'tempMK', label: 'Plazma Sıcaklığı', min: 20, max: 200, step: 5, default: 140, unit: 'MK', visibleWhen: (st) => st.reaction === 'fusion' }
+      { id: 'controlRod', label: 'Kontrol Çubuğu', min: 0, max: 100, step: 0.5, default: 62.5, unit: '%', visibleWhen: (st) => st.reaction === 'fission' },
+      { id: 'tempMK', label: 'Plazma Sıcaklığı', min: 20, max: 200, step: 5, default: 150, unit: 'MK', visibleWhen: (st) => st.reaction === 'fusion' }
     ],
     presets: [
-      { label: 'Kritik Reaktör', values: { reaction: 'fission', controlRod: 69.4, tempMK: 140 } },
-      { label: 'Süperkritik Rejim', values: { reaction: 'fission', controlRod: 25, tempMK: 140 } },
-      { label: 'D-T Füzyon', values: { reaction: 'fusion', controlRod: 68, tempMK: 150 } }
+      { label: 'Kritik Reaktör', values: { reaction: 'fission', controlRod: 62.5, tempMK: 150 } },
+      { label: 'Süperkritik Rejim', values: { reaction: 'fission', controlRod: 25, tempMK: 150 } },
+      { label: 'D-T Füzyon', values: { reaction: 'fusion', controlRod: 62.5, tempMK: 150 } }
     ],
     probe: {
       question: 'Bir nükleer reaktörde kontrol çubukları reaktör kalbine daha derin daldırıldığında nötron çoğalma faktörü k ve reaksiyon hızı nasıl değişir?',
@@ -7911,8 +7910,23 @@ export const GRADE12_EXTRA_TYMM = [
       if (id !== 'scrub') this.init(state);
     },
     update(state, dt) {
-      state.tNuc = Math.min(1, state.tNuc + dt * 0.9);
-      state.finished = state.tNuc >= 1;
+      if (state.reaction === 'fission') {
+        const kEff = 2.0 * (1 - 0.80 * (state.controlRod / 100));
+        if (kEff <= 0.98) {
+          state.tNuc = Math.min(1, state.tNuc + dt * 0.9);
+          state.finished = state.tNuc >= 1;
+        } else {
+          const rate = kEff >= 1.02 ? 1.25 : 0.85;
+          state.tNuc = (state.tNuc + dt * rate) % 1;
+          state.finished = false;
+        }
+      } else if (state.tempMK >= 100) {
+        state.tNuc = (state.tNuc + dt * (0.75 + 0.45 * (state.tempMK / 200))) % 1;
+        state.finished = false;
+      } else {
+        state.tNuc = Math.min(1, state.tNuc + dt * 0.9);
+        state.finished = state.tNuc >= 1;
+      }
     },
     render2D(lab, state) {
       lab.setView(0.45, 0.1, 12.2);
@@ -7965,7 +7979,7 @@ export const GRADE12_EXTRA_TYMM = [
       };
 
       if (state.reaction === 'fission') {
-        const kEff = 2.0 * (1 - 0.72 * (state.controlRod / 100));
+        const kEff = 2.0 * (1 - 0.80 * (state.controlRod / 100));
         // Heavy Steel Pressurized Water Reactor (PWR) Vessel on left-center
         const rxL = -4.8;
         const rxR = 2.2;
@@ -8062,46 +8076,124 @@ export const GRADE12_EXTRA_TYMM = [
         });
         ctx.restore();
 
-        // U-235 nuclei & animated fission splitting + neutron chains
+        // U-235 nuclei & physically coupled control-rod absorption + chain reaction
+        const critical = Math.abs(kEff - 1) < 0.02;
+        const subcritical = kEff <= 0.98;
+        const supercritical = kEff >= 1.02;
+        const rodBottomY = 2.25 - rodDepth;
         const uCoords = [[-3.65, 0.9], [-3.65, -0.9], [-1.3, 0.9], [-1.3, -0.9], [1.05, 0.9], [1.05, -0.9]];
-        uCoords.forEach(([ux, uy], i) => {
-          const split = i === 2 && state.tNuc >= 0.45;
-          if (split) {
-            const sep = 0.56 + (state.tNuc - 0.45) * 1.4;
-            drawNucleusCluster(ux - sep, uy + sep * 0.35, 14, 5, 6, PALETTE.cyan, 'Ba-141');
-            drawNucleusCluster(ux + sep, uy - sep * 0.35, 12, 4, 5, PALETTE.violet, 'Kr-92');
-          } else {
-            drawNucleusCluster(ux, uy, 19, 6, 7, PALETTE.emerald, 'U-235');
-          }
+        const drawNeutron = (nx, ny, dirX, dirY) => {
+          if (nx < rxL + 0.2 || nx > rxR - 0.2 || ny > 2.1 || ny < -2.0) return;
+          const mag = Math.hypot(dirX, dirY) || 1;
+          const nsp = lab.toScreen(nx, ny);
+          const tail = lab.toScreen(nx - (dirX / mag) * 0.26, ny - (dirY / mag) * 0.26);
+          ctx.save();
+          ctx.strokeStyle = 'rgba(251, 191, 36, 0.6)';
+          ctx.lineWidth = 2.2;
+          ctx.beginPath();
+          ctx.moveTo(tail.x, tail.y); ctx.lineTo(nsp.x, nsp.y);
+          ctx.stroke();
+          ctx.fillStyle = PALETTE.amber;
+          ctx.beginPath(); ctx.arc(nsp.x, nsp.y, 4.2, 0, Math.PI * 2); ctx.fill();
+          ctx.restore();
+        };
+        const drawAbsorbPulse = (ax, ay, p) => {
+          if (p <= 0 || p > 1) return;
+          const sp = lab.toScreen(ax, ay);
+          ctx.save();
+          ctx.strokeStyle = `rgba(248, 113, 113, ${1 - p})`;
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.arc(sp.x, sp.y, 5 + p * 12, 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.restore();
+        };
 
-          // One incident neutron and three products for the Ba-141 / Kr-92 channel.
-          if (i !== 2) return;
-          for (let j = 0; j < (split ? 3 : 1); j++) {
-            const ang = split ? (j * 2.05 - 0.7) : 0;
-            const dist = split ? (state.tNuc - 0.45) * 3.4 : (state.tNuc - 0.45) * 4;
-            const nx = ux + Math.cos(ang) * dist;
-            const ny = uy + Math.sin(ang) * dist;
-            if (nx < rxL + 0.2 || nx > rxR - 0.2 || ny > 2.1 || ny < -2.0) continue;
-            const nsp = lab.toScreen(nx, ny);
-            const tail = lab.toScreen(nx - Math.cos(ang) * 0.26, ny - Math.sin(ang) * 0.26);
-            ctx.save();
-            ctx.strokeStyle = 'rgba(251, 191, 36, 0.55)';
-            ctx.lineWidth = 2.2;
-            ctx.beginPath();
-            ctx.moveTo(tail.x, tail.y); ctx.lineTo(nsp.x, nsp.y);
-            ctx.stroke();
-            ctx.fillStyle = PALETTE.amber;
-            ctx.beginPath(); ctx.arc(nsp.x, nsp.y, 4.2, 0, Math.PI * 2); ctx.fill();
-            ctx.restore();
+        const splitPrimary = state.tNuc >= 0.35;
+        const splitSecDown = !subcritical && state.tNuc >= 0.72;
+        const splitSecRight = supercritical && state.tNuc >= 0.76;
+
+        uCoords.forEach(([ux, uy], i) => {
+          const isSplit = (i === 2 && splitPrimary) || (i === 3 && splitSecDown) || (i === 4 && splitSecRight);
+          const tSplit = i === 2 ? 0.35 : (i === 3 ? 0.72 : 0.76);
+          if (isSplit) {
+            const sep = Math.min(0.82, 0.34 + (state.tNuc - tSplit) * 1.15);
+            drawNucleusCluster(ux - sep * 0.85, uy + sep * 0.35, 13, 5, 6, PALETTE.cyan, 'Ba-141');
+            drawNucleusCluster(ux + sep * 0.85, uy - sep * 0.35, 11, 4, 5, PALETTE.violet, 'Kr-92');
+          } else {
+            drawNucleusCluster(ux, uy, 18, 6, 7, PALETTE.emerald, 'U-235');
           }
         });
 
+        // Incident thermal neutron arriving inside center fuel channel to U-235 at (-1.3, 0.9)
+        const [u2x, u2y] = uCoords[2];
+        if (!splitPrimary) {
+          const p = state.tNuc / 0.35;
+          const nx = u2x;
+          const ny = 1.95 - p * (1.95 - u2y);
+          drawNeutron(nx, ny, 0, -1);
+        } else {
+          // 3 prompt neutrons from Ba-141 + Kr-92 + 3n channel
+          const dt1 = state.tNuc - 0.35;
+          // Neutron 1: heads left toward left control rod (-2.48, 0.9)
+          const tRodL = Math.min(1, dt1 / 0.28);
+          const n1x = u2x + (-2.48 - u2x) * tRodL;
+          const n1y = u2y;
+          const rodLBlocks = rodBottomY <= n1y + 0.15;
+          if (rodLBlocks && dt1 >= 0.28) {
+            drawAbsorbPulse(-2.48, n1y, (dt1 - 0.28) / 0.25);
+          } else if (!rodLBlocks) {
+            const freeX = u2x - dt1 * 4.2;
+            drawNeutron(freeX, n1y, -1, 0);
+          } else {
+            drawNeutron(n1x, n1y, -1, 0);
+          }
+
+          // Neutron 2: heads right toward right control rod (-0.12, 0.9) and neighbor U-235 (1.05, 0.9)
+          const rodRBlocks = rodBottomY <= u2y + 0.15;
+          if (rodRBlocks && !supercritical) {
+            const tRodR = Math.min(1, dt1 / 0.28);
+            if (dt1 < 0.28) drawNeutron(u2x + (-0.12 - u2x) * tRodR, u2y, 1, 0);
+            else drawAbsorbPulse(-0.12, u2y, (dt1 - 0.28) / 0.25);
+          } else if (state.tNuc < 0.76) {
+            const pR = clamp(dt1 / (0.76 - 0.35), 0, 1);
+            drawNeutron(u2x + (1.05 - u2x) * pR, u2y, 1, 0);
+          } else {
+            // Secondary fission at (1.05, 0.9) emits 3 new neutrons in supercritical mode
+            const dtR = state.tNuc - 0.76;
+            for (let j = 0; j < 3; j++) {
+              const a = -0.9 + j * 0.95;
+              drawNeutron(1.05 + Math.cos(a) * dtR * 3.6, 0.9 + Math.sin(a) * dtR * 3.6, Math.cos(a), Math.sin(a));
+            }
+          }
+
+          // Neutron 3: heads downward toward (-1.3, -0.9); absorbed in subcritical mode
+          if (subcritical) {
+            const tAbs = Math.min(1, dt1 / 0.30);
+            const n3x = u2x + (-0.12 - u2x) * tAbs * 0.95;
+            const n3y = u2y - tAbs * 0.9;
+            if (dt1 < 0.30) drawNeutron(n3x, n3y, 1.1, -0.9);
+            else drawAbsorbPulse(-0.12, u2y - 0.9, (dt1 - 0.30) / 0.25);
+          } else if (state.tNuc < 0.72) {
+            const pD = clamp(dt1 / (0.72 - 0.35), 0, 1);
+            drawNeutron(u2x, u2y + (-0.9 - u2y) * pD, 0, -1);
+          } else {
+            // Secondary fission at (-1.3, -0.9) emits neutrons (1 continues in critical, 3 in supercritical)
+            const dtD = state.tNuc - 0.72;
+            const count = supercritical ? 3 : 1;
+            for (let j = 0; j < count; j++) {
+              const a = supercritical ? (-0.7 + j * 1.1) : -0.35;
+              drawNeutron(-1.3 + Math.cos(a) * dtD * 3.4, -0.9 + Math.sin(a) * dtD * 3.4, Math.cos(a), Math.sin(a));
+            }
+          }
+        }
+
         // The multiplication factor describes generation-to-generation change.
-        const critical = Math.abs(kEff - 1) < 0.001;
         const regCol = critical ? PALETTE.emerald : (kEff > 1 ? PALETTE.red : PALETTE.cyan);
         lab.drawAnalogGauge(4.60, 1.55, 0.76, kEff, 2, lab.width < 520 ? 'Çoğalma' : 'Nötron çoğalması', '', regCol);
-        const regime = critical ? 'Kritik · Nötron sayısı yaklaşık sabit'
-          : kEff > 1 ? 'Süperkritik · Nötron sayısı artar' : 'Alt kritik · Nötron sayısı azalır';
+        const regime = critical ? 'Kritik (k ≈ 1) · Nötron sayısı sabit'
+          : kEff > 1 ? 'Süperkritik (k > 1) · Zincirleme çoğalma'
+            : 'Alt kritik (k < 1) · Çubuklar nötronları soğurur';
         lab.queueLabel(regime, -1.2, 2.75, { color: regCol });
       } else {
         // Tokamak Magnetic Confinement D-T Fusion Chamber
@@ -8149,15 +8241,26 @@ export const GRADE12_EXTRA_TYMM = [
         ctx.setLineDash([]);
         ctx.restore();
 
+        const fusionOccurs = state.tempMK >= 100;
         if (t < 0.5) {
           // Deuterium (1p+1n) and Tritium (1p+2n) accelerating toward plasma core
-          const sep = (0.5 - t) * 3.6;
+          const minSep = fusionOccurs ? 0 : 0.42;
+          const sep = minSep + (0.5 - t) * (3.6 - minSep * 2);
           drawNucleusCluster(fx - sep, fy, 20, 1, 1, PALETTE.blue, '^2H (D)');
           drawNucleusCluster(fx + sep, fy, 22, 1, 2, PALETTE.emerald, '^3H (T)');
-          if (sep > 0.45) {
+          if (sep > 0.55) {
             lab.drawVector(fx - sep + 0.4, fy, 0.65, 0, { color: PALETTE.blue });
             lab.drawVector(fx + sep - 0.4, fy, -0.65, 0, { color: PALETTE.emerald });
           }
+        } else if (!fusionOccurs) {
+          // Below ~100 MK: electrostatic Coulomb repulsion prevents D-T fusion
+          const dt2 = t - 0.5;
+          const sep = 0.42 + dt2 * 2.5;
+          drawNucleusCluster(fx - sep, fy, 20, 1, 1, PALETTE.blue, '^2H (D)');
+          drawNucleusCluster(fx + sep, fy, 22, 1, 2, PALETTE.emerald, '^3H (T)');
+          lab.drawVector(fx - sep - 0.25, fy, -0.55, 0, { color: PALETTE.red });
+          lab.drawVector(fx + sep + 0.25, fy, 0.55, 0, { color: PALETTE.red });
+          lab.queueLabel('Coulomb itmesi aşılamadı (T < 100 MK)', fx, -1.65, { color: PALETTE.red });
         } else {
           // Blinding fusion shockwave flash + He-4 (2p+2n) + fast 14.1 MeV neutron recoiling
           const dt2 = t - 0.5;
@@ -8185,7 +8288,7 @@ export const GRADE12_EXTRA_TYMM = [
 
         // Right-side Tokamak Plasma Temperature Gauge
         lab.drawAnalogGauge(4.60, 1.35, 0.74, state.tempMK, 200, 'Plazma', 'MK', PALETTE.orange, false);
-        lab.queueLabel('^2H + ^3H → ^4He (3,5 MeV) + n (14,1 MeV)', -1.25, 2.75, { color: PALETTE.cyan });
+        lab.queueLabel(fusionOccurs ? '^2H + ^3H → ^4He (3,5 MeV) + n (14,1 MeV)' : '^2H + ^3H · Ateşleme için T ≥ 100 MK gerekir', -1.25, 2.75, { color: fusionOccurs ? PALETTE.cyan : PALETTE.red });
       }
 
       // Compact Binding Energy per Nucleon (B/A vs A) inset diagram highlighting Fe-56 peak
@@ -8246,7 +8349,8 @@ export const GRADE12_EXTRA_TYMM = [
         dot(56, 8.79, PALETTE.amber, 'Fe-56', -6, inkDark ? '#fcd34d' : '#92400e');
         if (state.reaction === 'fission') {
           dot(235, 7.59, PALETTE.emerald, 'U-235', 10, inkDark ? '#6ee7b7' : '#065f46');
-          dot(116, 8.50, PALETTE.violet, 'Ba/Kr', 10, inkDark ? '#c4b5fd' : '#5b21b6');
+          dot(92, 8.51, PALETTE.violet, 'Kr-92', 11, inkDark ? '#c4b5fd' : '#5b21b6');
+          dot(141, 8.33, PALETTE.cyan, 'Ba-141', -6, inkDark ? '#67e8f9' : '#0e7490');
         } else {
           dot(2, 1.11, PALETTE.blue, 'D', 9, inkDark ? '#93c5fd' : '#1e40af');
           dot(3, 2.83, PALETTE.emerald, 'T', 2, inkDark ? '#6ee7b7' : '#065f46');
@@ -8288,7 +8392,7 @@ export const GRADE12_EXTRA_TYMM = [
     },
     measure(state) {
       if (state.reaction === 'fission') {
-        const kEff = 2.0 * (1 - 0.72 * (state.controlRod / 100));
+        const kEff = 2.0 * (1 - 0.80 * (state.controlRod / 100));
         return {
           metrics: [
             { label: 'Çoğalma Faktörü k', value: fmt(kEff, 3), unit: '' },
@@ -8297,17 +8401,17 @@ export const GRADE12_EXTRA_TYMM = [
             { label: 'Kontrol Çubuğu', value: fmt(state.controlRod, 1), unit: '%' }
           ],
           headers: ['Tepkime', 'Çubuk (%)', 'k_eff', 'Δm (u)', 'E (MeV)'],
-          row: ['U-235 Fisyon', fmt(state.controlRod, 1), fmt(kEff, 3), '≈0.215', '≈200'],
+          row: ['U-235 + n Fisyon', fmt(state.controlRod, 1), fmt(kEff, 3), '≈0.215', '≈200'],
           plot: {
             title: 'Nötron Çoğalma Faktörü',
             xLabel: 'Kontrol Çubuğu (%)',
             yLabel: 'Çoğalma faktörü',
             xMin: 0,
             xMax: 100,
-            yMin: 0.4,
+            yMin: 0.3,
             yMax: 2.1,
             color: PALETTE.emerald,
-            curveFn: (r) => 2.0 * (1 - 0.72 * (r / 100)),
+            curveFn: (r) => 2.0 * (1 - 0.80 * (r / 100)),
             point: { x: state.controlRod, y: kEff }
           }
         };

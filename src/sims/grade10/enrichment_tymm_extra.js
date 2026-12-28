@@ -516,7 +516,7 @@ export const GRADE10_ENRICHMENT_EXTRA_SIMS = [
       'Gün ışığı ve hareket sensörleri gereksiz açık kalma süresini azaltarak toplam tasarrufu daha da büyütür.'
     ],
     steps: [
-      'Tahmin Et: Işık etkinliğini 12 lm/W (akkor) düzeyinden 96 lm/W (LED) düzeyine çıkarın ve atık ısı dalgaları ile güç tüketiminin nasıl düştüğünü izleyin.',
+      'Tahmin Et: Aynı parlaklığı (lümen) veren akkor ampul ile LED lamba elektrik enerjisini ışık ve ısıya aynı oranda mı dönüştürür? Yıllık tüketim ne kadar fark eder?',
       'Gözle: Gün ışığı/hareket sensörünü %0’dan %30’a çıkararak pencereden giren gün ışığı desteğini ve yıllık kWh / CO₂ kazancını okuyun.',
       'Açıkla: Işık akısını 1200 lm yapıp okul sınıfı (16 armatür) için yıllık tüketim eğrisini karşılaştırın.'
     ],
@@ -530,7 +530,7 @@ export const GRADE10_ENRICHMENT_EXTRA_SIMS = [
     controls: [
       { id: 'efficacy', label: 'Işık etkinliği', min: 12, max: 120, step: 4, default: 96, unit: 'lm/W' },
       { id: 'lumens', label: 'Lamba ışık akısı', min: 400, max: 1600, step: 100, default: 800, unit: 'lm' },
-      { id: 'lampCount', label: 'Armatür sayısı', min: 2, max: 20, step: 1, default: 10, unit: 'adet' },
+      { id: 'lampCount', integer: true, label: 'Armatür sayısı', min: 2, max: 20, step: 1, default: 10, unit: 'adet' },
       { id: 'hoursDay', label: 'Günlük kullanım', min: 1, max: 14, step: 0.5, default: 6, unit: 'saat' },
       { id: 'sensorPct', label: 'Sensör tasarrufu', min: 0, max: 50, step: 5, default: 25, unit: '%' }
     ],

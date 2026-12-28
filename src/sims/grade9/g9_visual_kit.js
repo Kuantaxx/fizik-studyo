@@ -558,15 +558,10 @@ export function drawInstrumentPill(ctx, x, y, label, value, opts = {}) {
   ctx.lineTo(rx + w - 8, ry + 0.9);
   ctx.stroke();
 
-  ctx.fillStyle = accent;
-  ctx.beginPath();
-  ctx.roundRect(rx + 2, ry + 5, 3, h - 10, 2);
-  ctx.fill();
-
   ctx.fillStyle = dark ? '#f8fafc' : '#0f172a';
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
-  drawRichCtxText(ctx, text, rx + w * 0.5 + 2, y + 0.5, Math.max(24, w - 12));
+  drawRichCtxText(ctx, text, rx + w * 0.5, y + 0.5, Math.max(24, w - 12));
   ctx.restore();
 }
 

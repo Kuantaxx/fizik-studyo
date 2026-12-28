@@ -1,52 +1,27 @@
 import {bindLocation,drawLocation,starField} from './locations.js';
 // Shared art direction. Back plates never participate in picking or physics.
 const sets = {
-  '9.1.2': ['garage', '#347d94', '#eaaa55'],
+  // Keep 2D back plates strictly for genuine outdoor, sky, marine, track, or space scenes.
+  // Indoor lab, circuit, optics, and diagram sims use the clean studio canvas without photo clutter.
   '9.1.4': ['beam', '#675998', '#53c2df'],
   '9.2.5': ['beam', '#285372', '#e7954a'],
   '9.2.6': ['circuit', '#347e85', '#e58445'],
-  '9.2.6-destek': ['park', '#618878', '#d6c881'],
   '9.2.7': ['alpine', '#507f94', '#f2b95d'],
   '9.3.5-zengin': ['marine', '#135d76', '#99e6dd'],
-  '9.3.7-kanat': ['alpine', '#6894a9', '#f1ca94'],
   '9.3.7-zengin': ['alpine', '#3982a0', '#fce09a'],
-  '9.4.1-genlesme': ['marine', '#276699', '#bce6f4'],
-  '9.4.6': ['workshop', '#755040', '#e7985e'],
   '10.1.1': ['circuit', '#538592', '#d5c6a3'],
   '10.1.2': ['circuit', '#577581', '#f3ae7a'],
   '10.1.3-fren': ['circuit', '#43566c', '#e7aa68'],
-  '10.2.1-destek': ['workshop', '#456774', '#81dcde'],
   '10.2.5': ['park', '#548280', '#f0d19c'],
-  '10.2.5-zengin': ['city', '#494866', '#ffbd6a'],
-  '10.3.4-zengin': ['workshop', '#376d68', '#d2a061'],
-  '10.3.6': ['garage', '#715447', '#d6915e'],
-  '10.3.7': ['garage', '#345770', '#6dcab7'],
-  '10.4.6': ['city', '#50758d', '#f2ca88'],
-  '10.4.6-doppler': ['city', '#3a506b', '#ed8768'],
-  '10.4.7': ['alpine', '#7b847d', '#e3b87e'],
   '11.1.2-zengin': ['orbit', '#1d355b', '#e6bf9c'],
-  '11.1.2-destek': ['workshop', '#385f82', '#e7b251'],
   '11.1.3-zengin': ['park', '#577988', '#e3c481'],
-  '11.1.4-destek': ['workshop', '#786854', '#f4c888'],
-  '11.1.5-asansor': ['city', '#33596f', '#79bfd0'],
-  '11.1.10': ['circuit', '#374e64', '#eba158'],
   '11.1.10-yatay': ['circuit', '#49645c', '#e7d68b'],
   '11.1.10-kepler': ['orbit', '#252d55', '#d2b2f6'],
-  '11.2.2-zengin': ['beam', '#395e8c', '#c28860'],
-  '11.2.3': ['beam', '#444b72', '#53c6f5'],
   '11.2.11-zengin': ['park', '#747f52', '#f5c476'],
   '11.2.13-iletim': ['alpine', '#516e89', '#f5b886'],
-  '11.3.7': ['optics', '#284e64', '#4ed7e9'],
-  '11.3.10-goz': ['optics', '#435880', '#a2e2df'],
-  '11.3.10-zengin': ['optics', '#313958', '#f4bd79'],
   '12.1.4-zengin': ['park', '#357796', '#f3be76'],
-  '12.2.6-zengin': ['garage', '#3c5268', '#d36b54'],
-  '12.3.7': ['marine', '#194865', '#68ccb6'],
-  '12.3.7-zengin': ['optics', '#346271', '#a5e7e9'],
   '12.4.2-compton': ['beam', '#234171', '#89dec1'],
-  '12.4.2-destek': ['optics', '#62437e', '#f6ac60'],
   '12.4.3': ['city', '#363453', '#fdac64'],
-  '12.4.4': ['beam', '#493668', '#dc7890'],
   '12.4.6': ['beam', '#512b6a', '#7fd1e1'],
   '12.4.8': ['beam', '#633b48', '#e58361'],
 };
@@ -191,6 +166,7 @@ export function studioSet(code,light){
 export function drawStudioSet(lab,code){
   if(lab?.ctx)bindLocation(lab.ctx,null);
   if(!lab?.ctx||!sets[code]||typeof document==='undefined'||document.documentElement.dataset.a11yContrast==='more')return;
+  lab._afterBackdrop=()=>drawStudioSet(lab,code);
   const art=studioSet(code,!lab.isDark);
   if(!art)return;
   const {ctx,width:w,height:h}=lab;

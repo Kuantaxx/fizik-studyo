@@ -1,0 +1,354 @@
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>TYMM Fizik Laboratuvarı — Konsept 3: Bölünmüş Karargâh v2</title>
+  <link rel="stylesheet" href="../alternatif-anasayfa/_shared/fonts.css">
+  <style>
+    :root {
+      --bg: #F9FAFB;
+      --paper: #FFFFFF;
+      --ink: #0F172A;
+      --muted: #64748B;
+      --line: rgba(15, 23, 42, 0.1);
+      --blue: #1D4ED8;
+      --blue-tint: #EFF6FF;
+      --blue-line: rgba(29, 78, 216, 0.2);
+      --terra: #C2410C;
+      --terra-tint: #FFF7ED;
+      --terra-line: rgba(194, 65, 12, 0.22);
+    }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; background: var(--bg); color: var(--ink); font-family: 'Plus Jakarta Sans', 'Inter', system-ui, sans-serif; }
+    a { color: inherit; text-decoration: none; }
+    button, select { font: inherit; cursor: pointer; }
+
+    .topbar { background: var(--paper); border-bottom: 1px solid var(--line); position: sticky; top: 0; z-index: 40; }
+    .topbar-inner { max-width: 1220px; margin: 0 auto; padding: 12px 24px; display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }
+    .brand { display: flex; align-items: center; gap: 9px; font-weight: 800; font-size: 15px; }
+    .brand-badge { padding: 3px 8px; border-radius: 999px; background: var(--blue-tint); color: var(--blue); font-size: 11px; font-weight: 700; }
+
+    .search-box { flex: 1 1 280px; max-width: 460px; position: relative; margin: 0 auto; }
+    .search-box input { width: 100%; padding: 9px 36px 9px 14px; border-radius: 10px; border: 1px solid rgba(15,23,42,0.16); background: var(--bg); color: var(--ink); font-size: 13.5px; outline: none; }
+    .search-box input:focus { border-color: var(--blue); background: var(--paper); box-shadow: 0 0 0 3px rgba(29,78,216,0.12); }
+    .search-drop { position: absolute; left: 0; right: 0; top: calc(100% + 6px); background: var(--paper); border: 1px solid rgba(15,23,42,0.16); border-radius: 12px; box-shadow: 0 18px 40px rgba(15,23,42,0.14); max-height: 360px; overflow-y: auto; display: none; z-index: 60; }
+    .search-drop.open { display: block; }
+    .srow { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 14px; border-bottom: 1px solid var(--line); font-size: 13px; }
+    .srow:last-child { border-bottom: 0; }
+    .srow:hover { background: var(--bg); }
+    .srow-code { font-family: ui-monospace, monospace; font-size: 11px; font-weight: 700; color: var(--blue); }
+
+    .nav-links { display: flex; align-items: center; gap: 10px; font-size: 13px; font-weight: 700; color: var(--muted); }
+    .nav-links a:hover { color: var(--ink); }
+    .nav-cta { padding: 7px 13px; border-radius: 8px; border: 1px solid rgba(15,23,42,0.18); color: var(--ink); background: var(--paper); }
+
+    .wrap { max-width: 1220px; margin: 0 auto; padding: 34px 24px 56px; }
+    .center-head { text-align: center; max-width: 680px; margin: 0 auto 30px; }
+    .center-kicker { font-size: 11px; font-weight: 800; letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted); margin-bottom: 8px; }
+    .center-head h1 { margin: 0 0 8px; font-size: clamp(28px, 3.6vw, 40px); font-weight: 800; letter-spacing: -0.03em; }
+    .center-head p { margin: 0; font-size: 15px; color: var(--muted); }
+
+    /* İki Ferah Ana Kart */
+    .split { display: grid; grid-template-columns: 1fr 1fr; gap: 22px; margin-bottom: 30px; }
+    .panel { border-radius: 18px; padding: 26px; display: flex; flex-direction: column; gap: 16px; box-shadow: 0 10px 30px rgba(15,23,42,0.04); }
+    .panel.student { background: linear-gradient(180deg, #F0F6FF 0%, #F8FBFF 100%); border: 1px solid var(--blue-line); }
+    .panel.teacher { background: linear-gradient(180deg, #FFF7ED 0%, #FFFBF5 100%); border: 1px solid var(--terra-line); }
+
+    .panel-tag { font-size: 11px; font-weight: 800; letter-spacing: 0.1em; text-transform: uppercase; }
+    .student .panel-tag { color: var(--blue); }
+    .teacher .panel-tag { color: var(--terra); }
+    .panel h2 { margin: 2px 0 4px; font-size: 22px; font-weight: 800; letter-spacing: -0.02em; }
+    .panel-sub { margin: 0; font-size: 13.5px; color: var(--muted); }
+
+    /* Öğrenci Merak Soruları */
+    .qlist { display: flex; flex-direction: column; gap: 10px; }
+    .qitem { background: var(--paper); border: 1px solid rgba(29,78,216,0.14); border-radius: 12px; padding: 13px 15px; display: flex; align-items: center; justify-content: space-between; gap: 12px; transition: border-color .15s, transform .15s; }
+    .qitem:hover { border-color: var(--blue); transform: translateX(2px); }
+    .qitem strong { display: block; font-size: 14px; font-weight: 700; margin-bottom: 2px; }
+    .qitem span { font-size: 12px; color: var(--muted); }
+
+    .grade-strip { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-top: auto; }
+    .grade-strip label { font-size: 12.5px; font-weight: 700; color: var(--muted); }
+    .gpill { border: 1px solid rgba(29,78,216,0.25); background: var(--paper); color: var(--ink); font-size: 12.5px; font-weight: 700; padding: 6px 12px; border-radius: 999px; }
+    .gpill.active { background: var(--blue); color: #fff; border-color: var(--blue); }
+
+    .primary-btn { width: 100%; padding: 13px 16px; border-radius: 11px; border: 0; font-size: 14px; font-weight: 800; text-align: center; display: block; }
+    .student .primary-btn { background: var(--blue); color: #fff; }
+    .teacher .primary-btn { background: var(--terra); color: #fff; }
+
+    /* Öğretmen Müfredat Seçici */
+    .tselect-row { display: grid; grid-template-columns: 120px 1fr; gap: 10px; }
+    .tselect { padding: 10px 12px; border-radius: 10px; border: 1px solid rgba(194,65,12,0.28); background: var(--paper); color: var(--ink); font-size: 13px; font-weight: 600; }
+    .mini-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; flex: 1; }
+    .mcard { background: var(--paper); border: 1px solid rgba(194,65,12,0.16); border-radius: 12px; padding: 12px; display: flex; flex-direction: column; gap: 6px; transition: border-color .15s; }
+    .mcard:hover { border-color: var(--terra); }
+    .mcode { font-size: 10.5px; font-family: ui-monospace, monospace; font-weight: 800; color: var(--terra); background: #FFEDD5; padding: 2px 6px; border-radius: 5px; align-self: flex-start; }
+    .mtitle { font-size: 13px; font-weight: 700; line-height: 1.3; flex: 1; }
+    .mmeta { font-size: 11px; color: var(--muted); }
+
+    /* Alt 9 Tema Şeridi */
+    .themes-head { display: flex; align-items: baseline; justify-content: space-between; margin-bottom: 12px; gap: 12px; flex-wrap: wrap; }
+    .themes-head h3 { margin: 0; font-size: 12px; font-weight: 800; letter-spacing: 0.09em; text-transform: uppercase; color: var(--muted); }
+    .theme-strip { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
+    .tchip { background: var(--paper); border: 1px solid var(--line); border-radius: 11px; padding: 11px 12px; text-align: left; display: flex; flex-direction: column; gap: 3px; transition: border-color .15s; }
+    .tchip:hover, .tchip.active { border-color: var(--blue); background: var(--blue-tint); }
+    .tchip strong { font-size: 13px; font-weight: 700; }
+    .tchip span { font-size: 11.5px; color: var(--muted); }
+
+    /* Tema Seçilince Açılan Alt Liste */
+    .drawer { margin-top: 22px; background: var(--paper); border: 1px solid var(--line); border-radius: 16px; padding: 18px 20px; display: none; }
+    .drawer.open { display: block; }
+    .drawer-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px; }
+    .drawer-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+    .ditem { border: 1px solid var(--line); border-radius: 10px; padding: 11px 13px; display: flex; flex-direction: column; gap: 4px; }
+    .ditem:hover { border-color: var(--blue); }
+
+    mark { background: #FEF08A; color: inherit; padding: 0 2px; border-radius: 2px; }
+
+    @media (max-width: 980px) { .split { grid-template-columns: 1fr; } .drawer-grid { grid-template-columns: repeat(2, 1fr); } }
+    @media (max-width: 620px) { .mini-grid, .drawer-grid { grid-template-columns: 1fr; } .tselect-row { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a class="brand" href="#ust">
+        <span>TYMM Fizik Laboratuvarı</span>
+        <span class="brand-badge">193 Deney</span>
+      </a>
+      <div class="search-box">
+        <input id="q" type="search" placeholder="Konu, formül veya FİZ kodu ara... (/)">
+        <div class="search-drop" id="drop"></div>
+      </div>
+      <nav class="nav-links">
+        <a href="../../index.html?gorunum=kampus">3B Kampüs</a>
+        <a class="nav-cta" href="../../index.html?gorunum=katalog">Tüm Katalog ↗</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="wrap" id="ust">
+    <div class="center-head">
+      <div class="center-kicker">Türkiye Yüzyılı Maarif Modeli · Fizik Öğrenme ve Deney Platformu</div>
+      <h1>TYMM Fizik Laboratuvarı</h1>
+      <p>Teoriden deneye, meraktan keşfe · Öğrenci ve öğretmen için iki net giriş yolu</p>
+    </div>
+
+    <section class="split">
+      <!-- SOL: ÖĞRENCİ -->
+      <article class="panel student">
+        <div>
+          <div class="panel-tag">Öğrenci</div>
+          <h2>Öğrenciyim — Merakla Keşfet</h2>
+          <p class="panel-sub">Merak ettiğin fizik sorularını, gerçek dünya olgularını ve simülasyonları doğrudan aç.</p>
+        </div>
+
+        <div class="qlist" id="curiosityList"></div>
+
+        <div class="grade-strip">
+          <label>Sınıf Seviyesi:</label>
+          <button class="gpill active" data-sg="9" type="button">9. Sınıf</button>
+          <button class="gpill" data-sg="10" type="button">10. Sınıf</button>
+          <button class="gpill" data-sg="11" type="button">11. Sınıf</button>
+          <button class="gpill" data-sg="12" type="button">12. Sınıf</button>
+        </div>
+
+        <a class="primary-btn" id="studentStartBtn" href="../../index.html?gorunum=katalog&sinif=9">9. Sınıf Deneylerini Keşfet →</a>
+      </article>
+
+      <!-- SAĞ: ÖĞRETMEN -->
+      <article class="panel teacher">
+        <div>
+          <div class="panel-tag">Öğretmen</div>
+          <h2>Öğretmenim — Derse Hazırlan</h2>
+          <p class="panel-sub">MEB TYMM kazanım koduna göre saniyeler içinde sınıf ve temaya in, akıllı tahtada başlat.</p>
+        </div>
+
+        <div class="tselect-row">
+          <select class="tselect" id="tGrade" aria-label="Sınıf seç">
+            <option value="9">9. Sınıf</option>
+            <option value="10">10. Sınıf</option>
+            <option value="11" selected>11. Sınıf</option>
+            <option value="12">12. Sınıf</option>
+          </select>
+          <select class="tselect" id="tTheme" aria-label="Tema seç"></select>
+        </div>
+
+        <div class="mini-grid" id="teacherCards"></div>
+
+        <a class="primary-btn" id="teacherLaunchBtn" href="../../index.html?gorunum=katalog&sinif=11">Seçili Temayı Akıllı Tahtada Aç →</a>
+      </article>
+    </section>
+
+    <section>
+      <div class="themes-head">
+        <h3>Fizik Konu Alanları ve Deney Kütüphanesi (9 Tema)</h3>
+        <span style="font-size:12px;color:var(--muted)">Bir temaya tıklayarak o alandaki deneyleri aşağıda açabilirsin</span>
+      </div>
+      <div class="theme-strip" id="themeStrip"></div>
+
+      <div class="drawer" id="drawer">
+        <div class="drawer-head">
+          <strong id="drawerTitle">Tema Deneyleri</strong>
+          <button type="button" id="drawerClose" style="border:1px solid var(--line);background:var(--bg);padding:5px 10px;border-radius:7px;font-size:12px;font-weight:700">Kapat ✕</button>
+        </div>
+        <div class="drawer-grid" id="drawerGrid"></div>
+      </div>
+    </section>
+  </main>
+
+  <script>window.FIZIK_APP_BASE = '../../index.html';</script>
+  <script src="../alternatif-anasayfa/_shared/catalog.js"></script>
+  <script src="../alternatif-anasayfa/_shared/engine.js"></script>
+  <script>
+    (function () {
+      var E = window.FizikEngine;
+      var studentGrade = '9';
+      var activeTheme = '';
+
+      var CURIOSITY = {
+        '9': [
+          { q: 'Açık hava basıncı cıvayı neden tam 76 cm yükseltir?', code: 'FİZ.9.3.4' },
+          { q: 'Bir cisim sıvıda neden yüzer ya da batar?', code: 'FİZ.9.3.5' },
+          { q: 'Isı ve sıcaklık arasındaki fark deneyde nasıl görülür?', code: 'FİZ.9.4.1' }
+        ],
+        '10': [
+          { q: 'Seri ve paralel bağlı lambaların parlaklığı neden değişir?', code: 'FİZ.10.2.1' },
+          { q: 'Ambulans yaklaşırken sirenin sesi neden incelir?', code: 'FİZ.10.4.6-doppler' },
+          { q: 'Enerji korunurken sürtünme hareketi nasıl değiştirir?', code: 'FİZ.10.3.1' }
+        ],
+        '11': [
+          { q: 'Eğik atışta en uzun menzil neden 45 derecede oluşur?', code: 'FİZ.11.1.4' },
+          { q: 'Işık ince kenarlı mercekte nasıl odaklanır?', code: 'FİZ.11.3.7' },
+          { q: 'Çift yarıkta girişim saçakları neden oluşur?', code: 'FİZ.11.3.8' }
+        ],
+        '12': [
+          { q: 'Fotoelektrik olayda elektron kopması neden frekansa bağlıdır?', code: 'FİZ.12.4.2' },
+          { q: 'Fisyon ve füzyon tepkimelerinde enerji nasıl açığa çıkar?', code: 'FİZ.12.4.8' },
+          { q: 'Basit sarkaçta periyot kütleye neden bağlı değildir?', code: 'FİZ.12.1.4' }
+        ]
+      };
+
+      function renderStudent() {
+        var list = (CURIOSITY[studentGrade] || CURIOSITY['9']).map(function (c) {
+          var item = E.get(c.code) || E.search('', { grade: studentGrade })[0];
+          return { q: c.q, item: item };
+        }).filter(function (x) { return !!x.item; });
+
+        document.getElementById('curiosityList').innerHTML = list.map(function (x) {
+          return '<a class="qitem" href="' + E.openUrl(x.item.code) + '">' +
+            '<div><strong>' + E.esc(x.q) + '</strong><span>' + x.item.grade + '. Sınıf · ' + E.esc(x.item.themeShort) + ' · ' + E.esc(x.item.code) + '</span></div>' +
+            '<span style="font-weight:800;color:var(--blue)">→</span>' +
+          '</a>';
+        }).join('');
+        var btn = document.getElementById('studentStartBtn');
+        btn.href = E.catalogUrl(studentGrade);
+        btn.textContent = studentGrade + '. Sınıf Deneylerini Keşfet (' + (E.counts.grade[studentGrade] || 0) + ' deney) →';
+      }
+
+      var tGrade = document.getElementById('tGrade');
+      var tTheme = document.getElementById('tTheme');
+
+      function populateTeacherThemes() {
+        var items = E.search('', { grade: tGrade.value });
+        var map = {};
+        items.forEach(function (it) { map[it.theme] = (map[it.theme] || 0) + 1; });
+        var names = Object.keys(map);
+        tTheme.innerHTML = names.map(function (n) {
+          return '<option value="' + E.esc(n) + '">' + E.esc(n) + ' (' + map[n] + ')</option>';
+        }).join('');
+        renderTeacherCards();
+      }
+
+      function renderTeacherCards() {
+        var list = E.search('', { grade: tGrade.value, theme: tTheme.value });
+        var top3 = list.slice(0, 3);
+        document.getElementById('teacherCards').innerHTML = top3.map(function (it) {
+          return '<a class="mcard" href="' + E.openUrl(it.code) + '">' +
+            '<span class="mcode">' + E.esc(it.code) + '</span>' +
+            '<div class="mtitle">' + E.esc(it.title) + '</div>' +
+            '<div class="mmeta">' + E.esc(it.tierLabel) + ' · Aç →</div>' +
+          '</a>';
+        }).join('');
+        var planCodes = top3.map(function (x) { return encodeURIComponent(x.code); }).join(',');
+        document.getElementById('teacherLaunchBtn').href = '../../index.html?plan=' + planCodes;
+      }
+
+      function renderThemeStrip() {
+        document.getElementById('themeStrip').innerHTML = E.themes.map(function (t) {
+          return '<button class="tchip' + (activeTheme === t.name ? ' active' : '') + '" data-th="' + E.esc(t.name) + '" type="button">' +
+            '<strong>' + E.esc(t.short) + '</strong><span>' + t.count + ' Deney</span>' +
+          '</button>';
+        }).join('');
+      }
+
+      function openDrawer(themeName) {
+        activeTheme = themeName;
+        renderThemeStrip();
+        var list = E.search('', { theme: themeName });
+        document.getElementById('drawerTitle').textContent = themeName + ' (' + list.length + ' deney)';
+        document.getElementById('drawerGrid').innerHTML = list.slice(0, 12).map(function (it) {
+          return '<a class="ditem" href="' + E.openUrl(it.code) + '">' +
+            '<span style="font-size:11px;font-family:ui-monospace,monospace;font-weight:700;color:var(--blue)">' + E.esc(it.code) + ' · ' + it.grade + '. Sınıf</span>' +
+            '<strong style="font-size:13.5px">' + E.esc(it.title) + '</strong>' +
+          '</a>';
+        }).join('');
+        var dr = document.getElementById('drawer');
+        dr.classList.add('open');
+        dr.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      }
+
+      document.querySelectorAll('[data-sg]').forEach(function (b) {
+        b.addEventListener('click', function () {
+          studentGrade = b.getAttribute('data-sg');
+          document.querySelectorAll('[data-sg]').forEach(function (x) { x.classList.toggle('active', x === b); });
+          renderStudent();
+        });
+      });
+
+      tGrade.addEventListener('change', populateTeacherThemes);
+      tTheme.addEventListener('change', renderTeacherCards);
+
+      document.getElementById('themeStrip').addEventListener('click', function (e) {
+        var b = e.target.closest('[data-th]');
+        if (!b) return;
+        openDrawer(b.getAttribute('data-th'));
+      });
+      document.getElementById('drawerClose').addEventListener('click', function () {
+        activeTheme = '';
+        renderThemeStrip();
+        document.getElementById('drawer').classList.remove('open');
+      });
+
+      // Anlık arama açılır kutusu
+      var qInput = document.getElementById('q');
+      var drop = document.getElementById('drop');
+      qInput.addEventListener('input', E.debounce(function () {
+        var val = qInput.value.trim();
+        if (!val) { drop.classList.remove('open'); return; }
+        var hits = E.search(val).slice(0, 8);
+        drop.innerHTML = hits.length ? hits.map(function (it) {
+          return '<a class="srow" href="' + E.openUrl(it.code) + '">' +
+            '<div><div style="font-weight:700">' + E.highlight(it.title, val) + '</div><div style="font-size:11.5px;color:var(--muted)">' + it.grade + '. Sınıf · ' + E.esc(it.themeShort) + '</div></div>' +
+            '<span class="srow-code">' + E.highlight(it.code, val) + '</span>' +
+          '</a>';
+        }).join('') : '<div class="srow" style="color:var(--muted)">Sonuç bulunamadı.</div>';
+        drop.classList.add('open');
+      }, 80));
+
+      document.addEventListener('click', function (e) {
+        if (!e.target.closest('.search-box')) drop.classList.remove('open');
+      });
+      window.addEventListener('keydown', function (e) {
+        if (e.key === '/' && document.activeElement !== qInput) { e.preventDefault(); qInput.focus(); }
+        if (e.key === 'Escape') drop.classList.remove('open');
+      });
+
+      renderStudent();
+      populateTeacherThemes();
+      renderThemeStrip();
+    })();
+  </script>
+</body>
+</html>

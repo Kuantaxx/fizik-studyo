@@ -6,7 +6,7 @@ const EXPO_HALL_IDS = new Set([
 
 // The campus owns a WebGL context only while its dialog is open. Keep the
 // catalogue and application navigation in the host, outside the 3D renderer.
-export function openSchoolCampus({ sims, onSelect, onLeave, destinations }) {
+export function openSchoolCampus({ sims, onSelect, onLeave, destinations, destination = 'kampus' }) {
   if (document.getElementById('schoolCampus')) return;
   const dialog = document.createElement('dialog');
   dialog.id = 'schoolCampus';
@@ -98,10 +98,10 @@ export function openSchoolCampus({ sims, onSelect, onLeave, destinations }) {
               ? () => { switchingHall = true; queueMicrotask(() => handleExpoVisit('hydro')); }
               : null,
         relatedHallLabel: detail === 'hydro'
-          ? '🔊 Akustik ve Ses Fiziği →'
+          ? 'Akustik ve Ses Fiziği →'
           : detail === 'acoustics'
-            ? '🌊 Dalga Havuzu →'
-            : '👤 Bilim İnsanları Müzesi →',
+            ? 'Dalga Havuzu →'
+            : 'Bilim İnsanları Müzesi →',
         onOpenScientist: Object.hasOwn(destinations, 'scientist')
           ? (scientistId) => { switchingHall = true; leave(() => destinations.scientist(scientistId)); }
           : null
@@ -131,8 +131,11 @@ export function openSchoolCampus({ sims, onSelect, onLeave, destinations }) {
     const hide = Boolean(detail);
     dialog.querySelector('.school-home').hidden = hide;
   });
-  frame.src = 'assets/campus/index.html';
+  const area = ['park', 'vadi'].includes(destination) ? '#' + destination : '';
+  frame.src = 'assets/campus/index.html' + area;
   document.body.append(dialog);
   dialog.showModal();
   frame.focus();
+  if (EXPO_HALL_IDS.has(destination)) handleExpoVisit(destination);
+  else if (Object.hasOwn(destinations, destination)) leave(destinations[destination]);
 }

@@ -1098,7 +1098,7 @@ export function createGrade9Rig3D(sim) {
           const mScale = 0.72 + clamp(mVal / 20, 0.05, 1) * 0.62;
           ctx.cartMass.scale.setScalar(mScale);
           const span = 0.7 + clamp(lVal / 10, 0.1, 1) * 1.75;
-          const u = t > 0 ? ((t * clamp(1.2 / tVal, 0.4, 2.6)) % 1) : clamp(0.25 + (2.5 - tVal * 0.4) * 0.18, 0.15, 0.85);
+          const u = clamp(t / tVal, 0, 1);
           const prog = dIdx === 0 ? u * u : u;
           const cx = -1.25 + prog * span;
           ctx.cartObj.group.position.set(cx, 0.08, 0);
@@ -1117,7 +1117,7 @@ export function createGrade9Rig3D(sim) {
           const mScale = 0.72 + clamp(mVal / 20, 0.05, 1) * 0.55;
           ctx.liftBlock.scale.setScalar(mScale);
           const liftSpan = 0.45 + clamp(lVal / 10, 0.1, 1) * 1.1;
-          const liftU = t > 0 ? (0.5 - 0.5 * Math.cos(t * clamp(3.0 / tVal, 0.8, 4.0))) : clamp(0.2 + (lVal / 10) * 0.55 + (1 / tVal) * 0.12, 0.18, 0.92);
+          const liftU = clamp(t / tVal, 0, 1);
           const blockY = 0.15 + liftU * liftSpan;
           ctx.liftBlock.position.set(0.15, blockY, 0);
           ctx.winchPulley.rotation.z = -liftU * Math.PI * 2;
@@ -1312,12 +1312,13 @@ export function createGrade9Rig3D(sim) {
         const kf1 = Number(st.k ?? 1.5) * f1;
         const f2 = Number(st.F2 ?? -4);
         const R = kf1 + f2;
-        const sc = 0.085;
+        const maxF = Math.max(15, Math.abs(f1), Math.abs(kf1), Math.abs(f2), Math.abs(R));
+        const sc = Math.min(0.095, 2.3 / maxF);
         ctx.arrRef.set([-2.8, 1.35, -0.55], [f1 * sc, 0, 0]);
-        ctx.arrKF1.set([x3, 0.86, 0.18], Math.abs(kf1) > 0.05 ? [clamp(kf1 * sc, -2.3, 2.3), 0, 0] : [0, 0, 0]);
-        ctx.arrF2.set([x3, 0.86, -0.18], Math.abs(f2) > 0.05 ? [clamp(f2 * sc, -2.3, 2.3), 0, 0] : [0, 0, 0]);
-        ctx.arrR.set([x3, 1.20, 0], Math.abs(R) > 0.05 ? [clamp(R * sc, -2.3, 2.3), 0, 0] : [0, 0, 0]);
-        ctx.arrEq.set([x3, 1.20, 0], (st.equilibrant === 'on' && Math.abs(R) > 0.05) ? [clamp(-R * sc, -2.3, 2.3), 0, 0] : [0, 0, 0]);
+        ctx.arrKF1.set([x3, 0.86, 0.18], Math.abs(kf1) > 0.05 ? [kf1 * sc, 0, 0] : [0, 0, 0]);
+        ctx.arrF2.set([x3, 0.86, -0.18], Math.abs(f2) > 0.05 ? [f2 * sc, 0, 0] : [0, 0, 0]);
+        ctx.arrR.set([x3, 1.20, 0], Math.abs(R) > 0.05 ? [R * sc, 0, 0] : [0, 0, 0]);
+        ctx.arrEq.set([x3, 1.20, 0], (st.equilibrant === 'on' && Math.abs(R) > 0.05) ? [-R * sc, 0, 0] : [0, 0, 0]);
       },
       render3D(vp, ctx, st) { return this.update3D(vp, ctx, st); }
     };

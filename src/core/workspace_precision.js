@@ -267,7 +267,7 @@
 
       const countEl = btn.querySelector('#precisionSahneCount');
       const syncCount = () => {
-        const active = rail.querySelectorAll('.rail-btn.active:not([hidden]), .rail-btn[aria-pressed="true"]:not([hidden])').length;
+        const active = rail.querySelectorAll('.rail-btn.active:not([hidden]):not(:disabled):not(#btnToggleSlowMo):not(#btnRailPinNote), .rail-btn[aria-pressed="true"]:not([hidden]):not(:disabled):not(#btnToggleSlowMo):not(#btnRailPinNote)').length;
         if (countEl) countEl.textContent = String(active);
       };
       const setOpen = (open, restoreFocus) => {
@@ -359,7 +359,7 @@
         }
       };
 
-      applyGraphCollapsed(true, false);
+      applyGraphCollapsed(window.innerWidth < 1280, false);
 
       window.addEventListener('tymm:graph-collapse', (e) => {
         const nextCollapsed = e?.detail && typeof e.detail.collapsed === 'boolean' ? e.detail.collapsed : true;
@@ -395,8 +395,54 @@
       }
     }
 
-    document.querySelectorAll('.sim-code, #topbarSimCode, #telemetryHud .metric-val').forEach((el) => {
+    document.querySelectorAll('.sim-code, #activeCodePill, #topbarSimCode, #telemetryHud .metric-val').forEach((el) => {
       el.setAttribute('translate', 'no');
+    });
+
+    // Platform-aware shortcut badge (⌘K on macOS/iOS, Ctrl+K on Windows/Linux/Pardus)
+    const isApple = /Mac|iPhone|iPad|iPod/i.test(navigator.platform || navigator.userAgent || '');
+    document.querySelectorAll('.topbar-cmd-kbd').forEach((kbd) => {
+      kbd.textContent = isApple ? '⌘K' : 'Ctrl+K';
+      kbd.setAttribute('translate', 'no');
+    });
+
+    // Sync aria-keyshortcuts from [Key] title hints for screen readers
+    const KEY_MAP = { 'Boşluk': 'Space', Esc: 'Escape', '←': 'ArrowLeft', '→': 'ArrowRight' };
+    document.querySelectorAll('button[title]').forEach((btn) => {
+      if (btn.hasAttribute('aria-keyshortcuts')) return;
+      const m = (btn.getAttribute('title') || '').match(/\[([^\]]+)\]/);
+      if (!m) return;
+      const raw = m[1].trim();
+      btn.setAttribute('aria-keyshortcuts', KEY_MAP[raw] || raw);
+    });
+
+    // Keep browser theme-color synced with active classroom theme & contrast mode
+    const syncThemeColor = () => {
+      const meta = document.querySelector('meta[name="theme-color"]');
+      if (!meta) return;
+      const bg =
+        getComputedStyle(document.body).getPropertyValue('--tf7-panel').trim() ||
+        getComputedStyle(document.documentElement).getPropertyValue('--tf7-panel').trim();
+      if (bg) meta.setAttribute('content', bg);
+    };
+    syncThemeColor();
+    if (typeof MutationObserver !== 'undefined') {
+      new MutationObserver(syncThemeColor).observe(document.documentElement, {
+        attributes: true,
+        attributeFilter: ['data-theme', 'data-a11y-contrast']
+      });
+    }
+
+    // Escape closes any open topbar/footer <details class="sim-menu"> when no modal is open
+    document.addEventListener('keydown', (e) => {
+      if (e.key !== 'Escape') return;
+      if (document.querySelector('.modal-overlay:not(.hidden), #catalogDrawer:not(.hidden), #presentationQuizOverlay:not(.hidden)')) {
+        return;
+      }
+      const openMenu = document.querySelector('details.sim-menu[open]');
+      if (!openMenu) return;
+      openMenu.removeAttribute('open');
+      openMenu.querySelector('summary')?.focus();
     });
 
     setupInspectorResizer(controlCard);

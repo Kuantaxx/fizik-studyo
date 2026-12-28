@@ -1,0 +1,421 @@
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>TYMM Fizik — Gözlemevi</title>
+  <link rel="stylesheet" href="../alternatif-anasayfa/_shared/fonts.css">
+  <style>
+    :root {
+      --bg: #08142B;
+      --bg-2: #0D1E3D;
+      --ink: #F8FAFC;
+      --ink-2: #9EB3D1;
+      --line: rgba(147, 197, 253, 0.16);
+      --line-hi: rgba(147, 197, 253, 0.38);
+      --gold: #FBBF24;
+      --ice: #7DD3FC;
+    }
+    body.board { font-size: 114%; }
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      background: radial-gradient(circle at 80% 12%, #132B57 0%, #08142B 58%);
+      color: var(--ink);
+      font-family: 'Outfit', system-ui, sans-serif;
+      min-height: 100vh;
+    }
+    a { color: inherit; text-decoration: none; }
+    button { font: inherit; cursor: pointer; background: none; border: 0; color: inherit; }
+
+    .nav {
+      max-width: 1320px;
+      margin: 0 auto;
+      padding: 22px 32px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 20px;
+      border-bottom: 1px solid var(--line);
+    }
+    .brand {
+      font-family: 'Fraunces', Georgia, serif;
+      font-size: 20px;
+      font-weight: 600;
+      letter-spacing: -0.02em;
+    }
+    .nav-r { display: flex; align-items: center; gap: 20px; font-size: 14px; }
+    .nav-r a, .nav-r button { color: var(--ink-2); }
+    .nav-r a:hover, .nav-r button:hover { color: var(--ink); }
+    .nav-r .gold-pill {
+      padding: 8px 16px;
+      border-radius: 999px;
+      background: var(--gold);
+      color: #08142B;
+      font-weight: 700;
+    }
+
+    .wrap { max-width: 1320px; margin: 0 auto; padding: 0 32px 84px; }
+
+    /* Asimetrik Gözlemevi Sahnesi */
+    .stage {
+      padding: 46px 0 44px;
+      display: grid;
+      grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr);
+      gap: 48px;
+      align-items: center;
+      border-bottom: 1px solid var(--line);
+    }
+    .stage h1 {
+      font-family: 'Fraunces', Georgia, serif;
+      font-size: clamp(38px, 4.8vw, 66px);
+      font-weight: 500;
+      line-height: 1.04;
+      letter-spacing: -0.03em;
+      margin: 0 0 18px;
+    }
+    .stage-lead {
+      margin: 0 0 28px;
+      font-size: 17px;
+      line-height: 1.6;
+      color: var(--ink-2);
+      max-width: 48ch;
+    }
+    .console-search {
+      display: flex;
+      align-items: center;
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid var(--line-hi);
+      border-radius: 14px;
+      padding: 13px 18px;
+      gap: 12px;
+      max-width: 540px;
+    }
+    .console-search input {
+      flex: 1;
+      border: 0;
+      outline: 0;
+      background: transparent;
+      color: var(--ink);
+      font: 500 16px/1.3 'Outfit', sans-serif;
+    }
+    .console-search input::placeholder { color: #7C95B8; }
+    .console-search span {
+      font-size: 12px;
+      color: var(--ice);
+      border: 1px solid var(--line-hi);
+      padding: 2px 8px;
+      border-radius: 6px;
+    }
+
+    /* Sağ Tek Anıtsal Odak: Bugünün Olgusu */
+    .focal {
+      background: linear-gradient(160deg, rgba(255,255,255,0.06) 0%, rgba(13,30,61,0.55) 100%);
+      border: 1px solid var(--line-hi);
+      border-radius: 24px;
+      padding: 28px;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+    .orbital-art {
+      width: 100%;
+      height: 180px;
+      display: block;
+    }
+    .focal-title {
+      font-family: 'Fraunces', Georgia, serif;
+      font-size: 26px;
+      font-weight: 500;
+      line-height: 1.18;
+      margin: 0;
+    }
+    .focal-desc {
+      margin: 0;
+      font-size: 14.5px;
+      line-height: 1.55;
+      color: var(--ink-2);
+    }
+    .focal-actions {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding-top: 4px;
+    }
+    .btn-ice {
+      padding: 10px 20px;
+      border-radius: 999px;
+      background: var(--ice);
+      color: #08142B;
+      font-weight: 700;
+      font-size: 14px;
+    }
+    .btn-ghost {
+      padding: 10px 16px;
+      border-radius: 999px;
+      border: 1px solid var(--line-hi);
+      color: var(--ink);
+      font-size: 13.5px;
+      font-weight: 500;
+    }
+
+    /* Sınıf & Tema Kontrol Şeridi */
+    .controls {
+      padding: 26px 0 22px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      border-bottom: 1px solid var(--line);
+    }
+    .ctrl-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+    .grade-bar { display: flex; gap: 8px; flex-wrap: wrap; }
+    .gbtn {
+      padding: 9px 18px;
+      border-radius: 999px;
+      border: 1px solid var(--line);
+      color: var(--ink-2);
+      font-size: 14px;
+      font-weight: 600;
+    }
+    .gbtn.active { background: var(--ink); color: #08142B; border-color: var(--ink); }
+
+    .theme-bar { display: flex; gap: 18px; flex-wrap: wrap; }
+    .tlink {
+      font-size: 14px;
+      color: var(--ink-2);
+      padding-bottom: 4px;
+      border-bottom: 2px solid transparent;
+    }
+    .tlink.active { color: var(--gold); border-bottom-color: var(--gold); font-weight: 600; }
+
+    /* İki Sütunlu Geniş Gözlemevi Defteri (Kart Kutusuz) */
+    .ledger {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      column-gap: 44px;
+    }
+    .entry {
+      padding: 20px 0;
+      border-bottom: 1px solid var(--line);
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .entry-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      font-size: 12.5px;
+      color: var(--ice);
+      font-weight: 600;
+    }
+    .entry-title {
+      font-family: 'Fraunces', Georgia, serif;
+      font-size: 20px;
+      font-weight: 500;
+      line-height: 1.25;
+      color: var(--ink);
+    }
+    .entry-title:hover { color: var(--gold); }
+    .entry-outcome {
+      font-size: 13.5px;
+      line-height: 1.5;
+      color: var(--ink-2);
+    }
+    .entry-foot {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      margin-top: 4px;
+      font-size: 13px;
+    }
+    .e-open { color: var(--gold); font-weight: 600; }
+    .e-plan { color: var(--ink-2); }
+    .e-plan.in { color: var(--ice); font-weight: 600; }
+
+    .more-wrap { text-align: center; padding-top: 32px; }
+    .more-btn {
+      padding: 11px 26px;
+      border-radius: 999px;
+      border: 1px solid var(--line-hi);
+      color: var(--ink);
+      font-weight: 600;
+    }
+    .more-btn:hover { background: var(--ink); color: #08142B; }
+
+    mark { background: rgba(251, 191, 36, 0.3); color: #fff; padding: 0 2px; border-radius: 2px; }
+
+    @media (max-width: 980px) {
+      .stage { grid-template-columns: 1fr; }
+      .ledger { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 600px) {
+      .nav, .wrap { padding-left: 18px; padding-right: 18px; }
+    }
+  </style>
+</head>
+<body>
+  <header class="nav">
+    <a class="brand" href="#ust">TYMM Fizik Gözlemevi</a>
+    <div class="nav-r">
+      <button id="boardBtn" type="button">Akıllı tahta boyutu</button>
+      <a href="../../index.html?gorunum=kampus">3B Kampüs</a>
+      <a class="gold-pill" id="planLink" href="../../index.html">Ders planı (0)</a>
+    </div>
+  </header>
+
+  <main class="wrap" id="ust">
+    <section class="stage">
+      <div>
+        <h1>Doğanın yasalarını<br>dokunarak gör.</h1>
+        <p class="stage-lead">9'dan 12'ye 193 etkileşimli fizik deneyi. Karmaşık menüler olmadan ara, seç ve saniyeler içinde akıllı tahtada ya da kendi ekranında başlat.</p>
+        <div class="console-search">
+          <input id="q" type="search" placeholder="Deney adı, kavram veya FİZ kodu yaz...">
+          <span>/</span>
+        </div>
+      </div>
+
+      <article class="focal">
+        <svg class="orbital-art" viewBox="0 0 360 180" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+          <ellipse cx="180" cy="90" rx="146" ry="52" stroke="rgba(125,211,252,0.28)" stroke-width="1.2"/>
+          <ellipse cx="180" cy="90" rx="146" ry="52" transform="rotate(-24 180 90)" stroke="rgba(251,191,36,0.34)" stroke-width="1.2"/>
+          <ellipse cx="180" cy="90" rx="96" ry="34" transform="rotate(18 180 90)" stroke="rgba(125,211,252,0.48)" stroke-width="1.2" stroke-dasharray="4 5"/>
+          <circle cx="180" cy="90" r="18" fill="url(#sunGrad)"/>
+          <circle cx="294" cy="64" r="7" fill="#7DD3FC"/>
+          <circle cx="84" cy="116" r="5.5" fill="#FBBF24"/>
+          <line x1="180" y1="90" x2="294" y2="64" stroke="rgba(125,211,252,0.55)" stroke-width="1.2"/>
+          <defs>
+            <radialGradient id="sunGrad" cx="0" cy="0" r="1" gradientUnits="userSpaceOnUse" gradientTransform="translate(174 84) rotate(45) scale(24)">
+              <stop stop-color="#FEF08A"/>
+              <stop offset="1" stop-color="#F59E0B"/>
+            </radialGradient>
+          </defs>
+        </svg>
+        <div style="font-size:12.5px;color:var(--gold);font-weight:600" id="focalCode">Bugünün olgusu</div>
+        <h2 class="focal-title" id="focalTitle">Yükleniyor...</h2>
+        <p class="focal-desc" id="focalDesc"></p>
+        <div class="focal-actions">
+          <a class="btn-ice" id="focalOpen" href="#">Deneyi başlat</a>
+          <button class="btn-ghost" id="focalNext" type="button">Başka olgu göster</button>
+        </div>
+      </article>
+    </section>
+
+    <section class="controls" aria-label="Sınıf ve tema seçimi">
+      <div class="ctrl-row">
+        <div class="grade-bar" id="gradeBar"></div>
+        <span style="font-size:14px;color:var(--ink-2)" id="countText">193 deney</span>
+      </div>
+      <div class="theme-bar" id="themeBar"></div>
+    </section>
+
+    <section aria-label="Deney listesi">
+      <div class="ledger" id="ledger"></div>
+      <div class="more-wrap"><button class="more-btn" id="moreBtn" type="button" hidden>Daha fazla göster</button></div>
+    </section>
+  </main>
+
+  <script>window.FIZIK_APP_BASE = '../../index.html';</script>
+  <script src="../alternatif-anasayfa/_shared/catalog.js"></script>
+  <script src="../alternatif-anasayfa/_shared/engine.js"></script>
+  <script>
+    (function () {
+      var E = window.FizikEngine;
+      var state = { grade: 'all', theme: 'all', q: '', limit: 20, seed: 0 };
+
+      function renderFocal() {
+        var it = state.seed === 0 ? E.daily() : E.pickCount(E.items, 1, 31 + state.seed * 23)[0];
+        document.getElementById('focalCode').textContent = 'Bugünün olgusu, ' + it.code;
+        document.getElementById('focalTitle').textContent = it.title;
+        document.getElementById('focalDesc').textContent = it.outcome;
+        document.getElementById('focalOpen').href = E.openUrl(it.code);
+      }
+
+      function renderControls() {
+        var gHtml = '<button class="gbtn' + (state.grade === 'all' ? ' active' : '') + '" data-g="all" type="button">Tüm sınıflar</button>';
+        [9, 10, 11, 12].forEach(function (g) {
+          gHtml += '<button class="gbtn' + (String(state.grade) === String(g) ? ' active' : '') + '" data-g="' + g + '" type="button">' + g + '. Sınıf</button>';
+        });
+        document.getElementById('gradeBar').innerHTML = gHtml;
+
+        var tHtml = '<button class="tlink' + (state.theme === 'all' ? ' active' : '') + '" data-t="all" type="button">Tümü</button>';
+        E.themes.forEach(function (t) {
+          tHtml += '<button class="tlink' + (state.theme === t.name ? ' active' : '') + '" data-t="' + E.esc(t.name) + '" type="button">' + E.esc(t.short) + '</button>';
+        });
+        document.getElementById('themeBar').innerHTML = tHtml;
+      }
+
+      function renderPlan() {
+        var c = E.plan.codes();
+        var pl = document.getElementById('planLink');
+        pl.textContent = 'Ders planı (' + c.length + ')';
+        pl.href = E.plan.shareUrl();
+      }
+
+      function renderLedger() {
+        var list = E.search(state.q, { grade: state.grade, theme: state.theme });
+        document.getElementById('countText').textContent = list.length + ' deney listeleniyor';
+        var slice = list.slice(0, state.limit);
+        var el = document.getElementById('ledger');
+        if (!slice.length) {
+          el.innerHTML = '<div style="grid-column:1/-1;padding:36px 0;color:var(--ink-2)">Aramana uyan deney yok. Filtreleri sıfırlamayı dene.</div>';
+          document.getElementById('moreBtn').hidden = true;
+          return;
+        }
+        el.innerHTML = slice.map(function (it) {
+          var inP = E.plan.has(it.code);
+          return '<article class="entry">' +
+            '<div class="entry-top"><span>' + E.highlight(it.code, state.q) + '</span><span>' + it.grade + '. Sınıf, ' + E.esc(it.themeShort) + '</span></div>' +
+            '<a class="entry-title" href="' + E.openUrl(it.code) + '">' + E.highlight(it.title, state.q) + '</a>' +
+            '<div class="entry-outcome">' + E.highlight(it.outcome, state.q) + '</div>' +
+            '<div class="entry-foot">' +
+              '<a class="e-open" href="' + E.openUrl(it.code) + '">Simülasyonu aç</a>' +
+              '<button class="e-plan' + (inP ? ' in' : '') + '" data-plan="' + E.esc(it.code) + '" type="button">' + (inP ? 'Ders planında' : 'Ders planına ekle') + '</button>' +
+            '</div>' +
+          '</article>';
+        }).join('');
+        var mb = document.getElementById('moreBtn');
+        mb.hidden = list.length <= state.limit;
+        mb.textContent = (list.length - state.limit) + ' deney daha';
+      }
+
+      document.getElementById('gradeBar').addEventListener('click', function (e) {
+        var b = e.target.closest('[data-g]');
+        if (!b) return;
+        state.grade = b.getAttribute('data-g'); state.limit = 20;
+        renderControls(); renderLedger();
+      });
+      document.getElementById('themeBar').addEventListener('click', function (e) {
+        var b = e.target.closest('[data-t]');
+        if (!b) return;
+        state.theme = b.getAttribute('data-t'); state.limit = 20;
+        renderControls(); renderLedger();
+      });
+      document.getElementById('ledger').addEventListener('click', function (e) {
+        var b = e.target.closest('[data-plan]');
+        if (!b) return;
+        E.plan.toggle(b.getAttribute('data-plan'));
+        renderLedger(); renderPlan();
+      });
+      document.getElementById('focalNext').addEventListener('click', function () { state.seed += 1; renderFocal(); });
+      document.getElementById('boardBtn').addEventListener('click', function () { document.body.classList.toggle('board'); });
+      document.getElementById('moreBtn').addEventListener('click', function () { state.limit += 24; renderLedger(); });
+
+      var qInput = document.getElementById('q');
+      qInput.addEventListener('input', E.debounce(function () { state.q = qInput.value; state.limit = 20; renderLedger(); }, 80));
+      window.addEventListener('keydown', function (e) {
+        if (e.key === '/' && document.activeElement !== qInput) { e.preventDefault(); qInput.focus(); }
+      });
+
+      renderFocal(); renderControls(); renderLedger(); renderPlan();
+    })();
+  </script>
+</body>
+</html>

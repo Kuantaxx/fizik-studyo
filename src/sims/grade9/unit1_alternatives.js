@@ -470,9 +470,9 @@ export const GRADE9_UNIT1_ALTERNATIVES = [
       { id: 'classify', label: '2. 8 Alt Dal Eşleştir' }
     ],
     steps: [
-      'Cihaz Seçimi menüsünden 7 teknolojik kesitten birini (akıllı telefon, MR, uzay aracı, çarpıştırıcı, EV, fiber optik veya tokamak) aç; cihaz üzerindeki parlak düğmelere tıklayarak bileşenleri incele.',
-      'Çalışma Gücü sürgüsünü değiştirip canlı performans grafiğindeki tepkiyi ve 8 alt dal kapsamını gözlemle.',
-      '"2. 8 Alt Dal Eşleştir" sekmesine geçip günlük ve teknolojik olayları doğru fizik alt dallarıyla eşleştir.'
+      'Tahmin Et: Akıllı telefon veya MR gibi tek bir teknolojik aygıt yalnızca tek bir fizik alt dalına mı dayanır, yoksa birden çok alt dal birlikte mi çalışır?',
+      'Gözle: Cihaz Seçimi menüsünden farklı teknolojik kesitleri açıp bileşen düğmelerine tıkla; Çalışma Gücü sürgüsünü değiştirerek canlı grafiği ve etkin alt dalları incele.',
+      'Açıkla: "2. 8 Alt Dal Eşleştir" sekmesine geçip olayları doğru alt dallarla eşleştirerek MR (elektromanyetizma) ile PET (nükleer fizik) ayrımını açıkla.'
     ],
     misconception: 'Her teknolojik cihazın yalnızca tek bir fizik alt dalına ait olduğu ve MR cihazının nükleer fizikle çalıştığı sanılır; oysa tek bir cihazda birden çok alt dal birlikte çalışır ve MR elektromanyetizma, PET ise nükleer fizik alanıdır.',
     boundary: '8 resmî MEB TYMM alt dalı (Mekanik, Termodinamik, Elektromanyetizma, Optik, Katı Hâl, Atom, Nükleer, Yüksek Enerji ve Plazma Fiziği) teknolojik kesitlerle nitel ve temsili ölçüm eğrileriyle incelenir.',
@@ -2143,9 +2143,9 @@ export const GRADE9_UNIT1_ALTERNATIVES = [
       { id: 'compare', label: '2. Yöntem & Katkı Karşılaştır' }
     ],
     steps: [
-      'Bilim İnsanı menüsünden İbnülheysem, Hâzinî, El-Cezerî, Galileo, Newton veya Einstein’ı seç.',
-      'Tuvaldeki tutamacı sürükleyerek veya sürgüyü oynatarak tarihî düzeneği çalıştır ve canlı grafikteki değişimi gözlemle.',
-      '"2. Yöntem & Katkı Karşılaştır" sekmesinde bilim insanlarının yöntemlerini ve bugünkü teknolojiye etkilerini karşılaştır.'
+      'Tahmin Et: Farklı yüzyıllardaki bilim insanları aynı doğa olaylarını incelerken hangi bilimsel yöntemleri (gözlem, ölçüm, kontrollü deney, düşünce deneyi) kullanmış olabilir?',
+      'Gözle: Bilim İnsanı menüsünden İbnülheysem, Hâzinî, El-Cezerî, Galileo, Newton ve Einstein’ı sırayla seçip düzeneği çalıştır; canlı grafikteki tepkiyi kaydet.',
+      'Açıkla: "2. Yöntem & Katkı Karşılaştır" sekmesinde bu yöntemlerin günümüz teknolojisine (kamera, hassas terazi, güneş paneli vb.) katkısını açıkla.'
     ],
     misconception: 'Bilimsel keşiflerin tek bir dönemde ve tek bir yöntemle yapıldığı sanılır; oysa farklı yüzyıl ve kültürlerden bilim insanları gözlem, hassas ölçüm, mekanik tasarım, kontrollü deney ve düşünce deneyiyle bilimi ortaklaşa büyütmüştür.',
     boundary: 'Tarihî düzenekler 9. sınıf öğretim modelleridir: Karanlık oda geometrik benzerlik, Hikmet Terazisi altın–gümüş karışımı, Galileo eğik düzlemi kaymadan yuvarlanma, Newton prizması flint cam ve Einstein fototüpü sodyum katot (2.30 eV) temel alınır.',
@@ -3709,9 +3709,9 @@ export const GRADE9_UNIT1_ALTERNATIVES = [
       { id: 'career', label: '2. Kariyer & Kaynak Doğrulama' }
     ],
     steps: [
-      'Görev İstasyonu menüsünden ASELSAN, TÜBİTAK, TENMAK, TUA, NASA, ESA veya CERN merkezini ayrı ayrı seç.',
-      'Sağ paneldeki görev parametresini değiştirerek her merkeze özgü canlı telemetri grafiğini ve fizik alt dallarını incele.',
-      '"2. Kariyer & Kaynak Doğrulama" sekmesine geçerek 7 kurumun her biri için meslek ve birincil kaynak kartlarını çöz.'
+      'Tahmin Et: ASELSAN, TÜBİTAK, TENMAK, TUA, NASA, ESA ve CERN gibi araştırma merkezlerinde fiziğin hangi alt dalları ve meslek grupları öne çıkar?',
+      'Gözle: Görev İstasyonu menüsünden her merkezi ayrı ayrı seçip görev parametresini değiştirerek canlı telemetri grafiğini ve ilgili fizik alt dallarını incele.',
+      'Açıkla: "2. Kariyer & Kaynak Doğrulama" sekmesindeki meslek ve birincil kaynak kartlarını çözerek güvenilir bilimsel kaynak ölçütlerini açıkla.'
     ],
     misconception: 'Fizik araştırmalarının yalnızca akademik sınıflarda yapıldığı sanılır; oysa ASELSAN, TÜBİTAK, TENMAK, TUA, NASA, ESA ve CERN’de doğrudan uygulamalı fizik ve mühendislik ekipleri görev yapar.',
     boundary: 'Kapsam MEB TYMM’deki 7 güncel araştırma merkezidir (ASELSAN, TÜBİTAK, TENMAK, TUA, NASA, ESA, CERN). Radar yankısı, atom saati kararlılığı, radyasyon zırhlama, uydu yörüngesi, ışık gecikmesi ve çarpıştırıcı izleri 9. sınıf temsili telemetri modelidir.',
@@ -3887,7 +3887,7 @@ export const GRADE9_UNIT1_ALTERNATIVES = [
             { label: 'Kurum', value: 'ASELSAN', unit: '' },
             { label: 'Radar Menzili', value: fmt(rKm, 0), unit: 'km' },
             { label: 'Yankı Süresi', value: fmt(echoMs, 2), unit: 'ms' },
-            { label: 'Görev Alanı', value: 'AESA Radar & Elektro-Optik', unit: '' }
+            { label: 'Görev Alanı', value: 'Radar ve Elektro-Optik', unit: '' }
           ],
           headers: ['İstasyon', 'Menzil (km)', 'Yankı (ms)'],
           row: ['ASELSAN', fmt(rKm, 0), fmt(echoMs, 2)],

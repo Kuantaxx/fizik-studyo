@@ -64,7 +64,23 @@ function drawSafeCircuitBoard(lab, x, y, w, h, dark) {
   ctx.restore();
 }
 
-function drawBicycle(ctx, cx, groundY, scale, wheelAngle, dark) {
+function solveBikeKnee(hipX, hipY, footX, footY, thighLen, shinLen) {
+  const dx = footX - hipX;
+  const dy = footY - hipY;
+  const d = clamp(Math.hypot(dx, dy), Math.abs(thighLen - shinLen) + 0.2, thighLen + shinLen - 0.2);
+  const a = (thighLen * thighLen - shinLen * shinLen + d * d) / (2 * d);
+  const h = Math.sqrt(Math.max(0, thighLen * thighLen - a * a));
+  const mx = hipX + (a * dx) / d;
+  const my = hipY + (a * dy) / d;
+  // Choose forward-pointing knee (+x in screen coordinates)
+  const k1x = mx + (h * dy) / d;
+  const k1y = my - (h * dx) / d;
+  const k2x = mx - (h * dy) / d;
+  const k2y = my + (h * dx) / d;
+  return k1x >= k2x ? { x: k1x, y: k1y } : { x: k2x, y: k2y };
+}
+
+function drawBicycle(ctx, cx, groundY, scale, wheelAngle, dark, pedalAngle = wheelAngle * 1.35) {
   ctx.save();
   ctx.translate(cx, groundY);
   ctx.scale(scale, scale);
@@ -73,14 +89,24 @@ function drawBicycle(ctx, cx, groundY, scale, wheelAngle, dark) {
   const rearX = -12.5;
   const frontX = 12.5;
   const wy = -wr;
+  const bbX = -2.0;
+  const bbY = -8.5;
+  const seatX = -6.2;
+  const seatY = -19.5;
+  const headX = 7.4;
+  const headY = -19.8;
+  const hipX = seatX + 0.4;
+  const hipY = seatY - 2.6;
+  const crankR = 3.8;
 
-  // Ground contact shadow
-  ctx.fillStyle = 'rgba(2, 6, 23, 0.28)';
-  ctx.beginPath();
-  ctx.ellipse(0, 0.8, 22, 2.8, 0, 0, Math.PI * 2);
-  ctx.fill();
+  const nearFootX = bbX + Math.cos(pedalAngle) * crankR;
+  const nearFootY = bbY + Math.sin(pedalAngle) * crankR;
+  const farFootX = bbX + Math.cos(pedalAngle + Math.PI) * crankR;
+  const farFootY = bbY + Math.sin(pedalAngle + Math.PI) * crankR;
+  const farKnee = solveBikeKnee(hipX, hipY, farFootX, farFootY, 9.2, 8.8);
+  const nearKnee = solveBikeKnee(hipX, hipY, nearFootX, nearFootY, 9.2, 8.8);
 
-  // Spoked wheels
+  // Spoked wheels with visible rotation marker
   for (const wx of [rearX, frontX]) {
     ctx.strokeStyle = dark ? '#0f172a' : '#1e293b';
     ctx.lineWidth = 2.8;
@@ -92,32 +118,52 @@ function drawBicycle(ctx, cx, groundY, scale, wheelAngle, dark) {
     ctx.beginPath();
     ctx.arc(wx, wy, wr - 1.5, 0, Math.PI * 2);
     ctx.stroke();
-    ctx.strokeStyle = dark ? 'rgba(203,213,225,0.68)' : 'rgba(71,85,105,0.65)';
-    ctx.lineWidth = 0.75;
-    for (let s = 0; s < 6; s++) {
-      const a = wheelAngle + (s * Math.PI) / 3;
+    ctx.strokeStyle = dark ? 'rgba(203,213,225,0.72)' : 'rgba(71,85,105,0.68)';
+    ctx.lineWidth = 0.72;
+    for (let s = 0; s < 8; s++) {
+      const a = wheelAngle + (s * Math.PI) / 4;
       ctx.beginPath();
       ctx.moveTo(wx, wy);
       ctx.lineTo(wx + Math.cos(a) * (wr - 1.7), wy + Math.sin(a) * (wr - 1.7));
       ctx.stroke();
     }
+    // Rim reflector dot so wheel spin reads immediately
+    ctx.fillStyle = '#38bdf8';
+    ctx.beginPath();
+    ctx.arc(wx + Math.cos(wheelAngle) * (wr - 2.3), wy + Math.sin(wheelAngle) * (wr - 2.3), 1.15, 0, Math.PI * 2);
+    ctx.fill();
     ctx.fillStyle = '#f59e0b';
     ctx.beginPath();
     ctx.arc(wx, wy, 2.0, 0, Math.PI * 2);
     ctx.fill();
   }
 
-  // Diamond bicycle frame
-  const bbX = -2;
-  const bbY = -8.5;
-  const seatX = -6.2;
-  const seatY = -19.5;
-  const headX = 7.4;
-  const headY = -19.8;
-  ctx.strokeStyle = '#0ea5e9';
-  ctx.lineWidth = 2.3;
+  // Far-side crank, pedal & leg (behind frame)
   ctx.lineCap = 'round';
   ctx.lineJoin = 'round';
+  ctx.strokeStyle = dark ? '#475569' : '#64748b';
+  ctx.lineWidth = 1.3;
+  ctx.beginPath();
+  ctx.moveTo(bbX, bbY);
+  ctx.lineTo(farFootX, farFootY);
+  ctx.stroke();
+  ctx.strokeStyle = dark ? '#0369a1' : '#075985';
+  ctx.lineWidth = 2.4;
+  ctx.beginPath();
+  ctx.moveTo(hipX, hipY);
+  ctx.lineTo(farKnee.x, farKnee.y);
+  ctx.lineTo(farFootX, farFootY);
+  ctx.stroke();
+  ctx.strokeStyle = '#0f172a';
+  ctx.lineWidth = 1.8;
+  ctx.beginPath();
+  ctx.moveTo(farFootX - 1.9, farFootY);
+  ctx.lineTo(farFootX + 2.3, farFootY);
+  ctx.stroke();
+
+  // Diamond bicycle frame
+  ctx.strokeStyle = '#0ea5e9';
+  ctx.lineWidth = 2.3;
   ctx.beginPath();
   ctx.moveTo(rearX, wy);
   ctx.lineTo(seatX, seatY);
@@ -128,6 +174,15 @@ function drawBicycle(ctx, cx, groundY, scale, wheelAngle, dark) {
   ctx.lineTo(bbX, bbY);
   ctx.moveTo(headX, headY);
   ctx.lineTo(frontX, wy);
+  ctx.stroke();
+
+  // Chainring
+  ctx.fillStyle = dark ? '#334155' : '#475569';
+  ctx.strokeStyle = '#cbd5e1';
+  ctx.lineWidth = 0.9;
+  ctx.beginPath();
+  ctx.arc(bbX, bbY, 2.5, 0, Math.PI * 2);
+  ctx.fill();
   ctx.stroke();
 
   // Saddle & handlebar
@@ -141,21 +196,13 @@ function drawBicycle(ctx, cx, groundY, scale, wheelAngle, dark) {
   ctx.lineTo(headX + 5.6, headY - 2.9);
   ctx.stroke();
 
-  // Cyclist silhouette (legs, torso, arms, head & amber helmet)
-  ctx.strokeStyle = dark ? '#38bdf8' : '#0369a1';
-  ctx.lineWidth = 2.6;
-  ctx.beginPath();
-  ctx.moveTo(seatX, seatY - 2.5);
-  ctx.lineTo(bbX + Math.cos(wheelAngle) * 3.4 + 2.4, bbY - 5.2);
-  ctx.lineTo(bbX + Math.cos(wheelAngle) * 3.2, bbY + Math.sin(wheelAngle) * 3.2);
-  ctx.stroke();
-
+  // Torso, arm, head & helmet
   const shX = 3.2;
   const shY = -30.5;
   ctx.strokeStyle = '#f97316';
   ctx.lineWidth = 4.2;
   ctx.beginPath();
-  ctx.moveTo(seatX + 0.5, seatY - 3.2);
+  ctx.moveTo(hipX, hipY - 0.5);
   ctx.lineTo(shX, shY);
   ctx.stroke();
 
@@ -166,7 +213,6 @@ function drawBicycle(ctx, cx, groundY, scale, wheelAngle, dark) {
   ctx.lineTo(headX + 4.4, headY - 2.9);
   ctx.stroke();
 
-  // Head + aerodynamic helmet
   const hx = shX + 3.8;
   const hy = shY - 5.2;
   ctx.fillStyle = '#fde68a';
@@ -179,6 +225,112 @@ function drawBicycle(ctx, cx, groundY, scale, wheelAngle, dark) {
   ctx.lineTo(hx + 5.6, hy - 1.2);
   ctx.closePath();
   ctx.fill();
+
+  // Near-side crank, leg & pedal (in front of frame)
+  ctx.strokeStyle = dark ? '#e2e8f0' : '#334155';
+  ctx.lineWidth = 1.4;
+  ctx.beginPath();
+  ctx.moveTo(bbX, bbY);
+  ctx.lineTo(nearFootX, nearFootY);
+  ctx.stroke();
+  ctx.strokeStyle = dark ? '#38bdf8' : '#0284c7';
+  ctx.lineWidth = 2.7;
+  ctx.beginPath();
+  ctx.moveTo(hipX, hipY);
+  ctx.lineTo(nearKnee.x, nearKnee.y);
+  ctx.lineTo(nearFootX, nearFootY);
+  ctx.stroke();
+  ctx.strokeStyle = '#f59e0b';
+  ctx.lineWidth = 2.0;
+  ctx.beginPath();
+  ctx.moveTo(nearFootX - 2.0, nearFootY);
+  ctx.lineTo(nearFootX + 2.4, nearFootY);
+  ctx.stroke();
+
+  ctx.restore();
+}
+
+function drawRunnerWalker(ctx, cx, groundY, scale, phase, isRunner, dark) {
+  ctx.save();
+  const bounce = Math.abs(Math.sin(phase)) * (isRunner ? 2.4 : 1.0);
+  ctx.translate(cx, groundY - bounce * scale);
+  ctx.scale(scale, scale);
+  ctx.lineCap = 'round';
+  ctx.lineJoin = 'round';
+
+  const lean = isRunner ? 0.24 : 0.06;
+  const stride = isRunner ? 0.85 : 0.52;
+  const hipX = 0;
+  const hipY = -17.5;
+  const shX = hipX + Math.sin(lean) * 12.5;
+  const shY = hipY - Math.cos(lean) * 12.5;
+
+  const drawLimb = (a, isLeg, color, width) => {
+    const s = Math.sin(a) * stride;
+    if (isLeg) {
+      const kneeBend = Math.max(0, -Math.cos(a)) * (isRunner ? 0.95 : 0.45) + (isRunner ? 0.22 : 0.08);
+      const kX = hipX + Math.sin(s) * 9.0;
+      const kY = hipY + Math.cos(s) * 9.0;
+      const fX = kX + Math.sin(s - kneeBend) * 8.5;
+      const fY = Math.min(0, kY + Math.cos(s - kneeBend) * 8.5);
+      ctx.strokeStyle = color;
+      ctx.lineWidth = width;
+      ctx.beginPath();
+      ctx.moveTo(hipX, hipY);
+      ctx.lineTo(kX, kY);
+      ctx.lineTo(fX, fY);
+      ctx.stroke();
+      ctx.strokeStyle = isRunner ? '#ef4444' : '#0f172a';
+      ctx.lineWidth = 2.0;
+      ctx.beginPath();
+      ctx.moveTo(fX - 1.2, fY);
+      ctx.lineTo(fX + 2.6, fY);
+      ctx.stroke();
+    } else {
+      const eX = shX + Math.sin(s) * 6.5;
+      const eY = shY + Math.cos(s) * 6.5;
+      const hBend = isRunner ? 1.15 : 0.35;
+      const hX = eX + Math.sin(s + hBend) * 5.8;
+      const hY = eY + Math.cos(s + hBend) * 5.8;
+      ctx.strokeStyle = color;
+      ctx.lineWidth = width;
+      ctx.beginPath();
+      ctx.moveTo(shX, shY);
+      ctx.lineTo(eX, eY);
+      ctx.lineTo(hX, hY);
+      ctx.stroke();
+    }
+  };
+
+  // Far leg & arm
+  drawLimb(phase + Math.PI, true, dark ? '#1e3a5f' : '#334155', 2.7);
+  drawLimb(phase, false, isRunner ? '#c2410c' : '#0369a1', 2.1);
+
+  // Torso
+  ctx.strokeStyle = isRunner ? '#f97316' : '#0ea5e9';
+  ctx.lineWidth = 4.6;
+  ctx.beginPath();
+  ctx.moveTo(hipX, hipY);
+  ctx.lineTo(shX, shY);
+  ctx.stroke();
+
+  // Head & hair/cap
+  const hx = shX + 1.4;
+  const hy = shY - 5.2;
+  ctx.fillStyle = '#fde68a';
+  ctx.beginPath();
+  ctx.arc(hx, hy, 3.8, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = isRunner ? '#dc2626' : '#1e293b';
+  ctx.beginPath();
+  ctx.arc(hx, hy - 0.6, 3.9, Math.PI * 1.05, Math.PI * 1.98);
+  if (isRunner) ctx.lineTo(hx + 5.2, hy - 1.0);
+  ctx.closePath();
+  ctx.fill();
+
+  // Near leg & arm
+  drawLimb(phase, true, dark ? '#38bdf8' : '#0f172a', 2.9);
+  drawLimb(phase + Math.PI, false, isRunner ? '#fb923c' : '#38bdf8', 2.3);
 
   ctx.restore();
 }
@@ -567,24 +719,31 @@ export const GRADE10_SUPPORT_SIMS = [
       ctx.fill();
       richText(ctx, `x₀=${x0}`, x0Px + 15, ry - flagH + 6, `800 7.0px ${FONT_MONO}`, '#0f172a');
 
-      const bikeScale = compact ? 0.76 : 0.96;
       const moverX = clamp(xCurPx, rx + 18, rx + rw - 18);
       const availH = Math.max(28, ry - stripY - 12);
       const targetH = clamp(availH * 0.92, compact ? 30 : 38, compact ? 48 : 66);
       const bob = isPlaying ? Math.abs(Math.sin(xCur * (moverKey === 'runner' ? 0.9 : moverKey === 'walker' ? 0.75 : 0.35))) * (moverKey === 'runner' ? 2.4 : moverKey === 'walker' ? 1.5 : 0.7) : 0;
       drawContactShadow(ctx, moverX, ry + 2, targetH * 0.44, 3.2, dark ? 0.36 : 0.24);
-      const moverDrawn = drawSimSprite(ctx, moverKey, moverX, ry + 2 - bob, 0, {
-        targetH,
-        anchorY: 'bottom',
-        shadow: true,
-        shadowBlur: 7,
-        shadowOffsetY: 2
-      });
-      if (!moverDrawn) {
-        drawBicycle(ctx, moverX, ry + 1, bikeScale, xCur * 0.48, dark);
+      let moverDrawn = null;
+      if (moverKey === 'cyclist') {
+        drawBicycle(ctx, moverX, ry + 1, targetH / 42, xCur * 0.55, dark, xCur * 0.75);
+      } else if (moverKey === 'walker' || moverKey === 'runner') {
+        const isRunner = moverKey === 'runner';
+        drawRunnerWalker(ctx, moverX, ry + 1, targetH / 38, xCur * (isRunner ? 1.15 : 0.95), isRunner, dark);
+      } else {
+        moverDrawn = drawSimSprite(ctx, moverKey, moverX, ry + 2 - bob, 0, {
+          targetH,
+          anchorY: 'bottom',
+          shadow: true,
+          shadowBlur: 7,
+          shadowOffsetY: 2
+        });
+        if (!moverDrawn) {
+          drawBicycle(ctx, moverX, ry + 1, targetH / 42, xCur * 0.55, dark, xCur * 0.75);
+        }
       }
 
-      const pillH = moverDrawn ? moverDrawn.h : 41 * bikeScale;
+      const pillH = moverDrawn ? moverDrawn.h : targetH;
       drawPill(
         ctx,
         clamp(xCurPx, rx + 46, rx + rw - 46),
@@ -845,7 +1004,7 @@ export const GRADE10_SUPPORT_SIMS = [
           { value: 'parallel', label: 'Sade Paralel (İki kol)' }
         ]
       },
-      { id: 'cells', label: 'Düz seri pil', min: 1, max: 4, step: 1, default: 2, unit: 'adet' },
+      { id: 'cells', integer: true, label: 'Düz seri pil', min: 1, max: 4, step: 1, default: 2, unit: 'adet' },
       { id: 'r1', label: '1. Direnç', min: 2, max: 12, step: 1, default: 4, unit: 'Ω' },
       { id: 'r2', label: '2. Direnç', min: 2, max: 12, step: 1, default: 6, unit: 'Ω' }
     ],
@@ -1009,8 +1168,8 @@ export const GRADE10_SUPPORT_SIMS = [
         const [w1R] = toW(r1R, yBot);
         const [w2L] = toW(r2L, yBot);
         const [w2R] = toW(r2R, yBot);
-        drawResistorSymbol(lab, w1L, wyB, w1R, wyB, '', { color: '#f59e0b', peaks: 5, ampPx: compact ? 6.5 : 8.5 });
-        drawResistorSymbol(lab, w2L, wyB, w2R, wyB, '', { color: '#0ea5e9', peaks: 5, ampPx: compact ? 6.5 : 8.5 });
+        drawResistorSymbol(lab, w1L, wyB, w1R, wyB, '', { color: '#f59e0b', ohmVal: r1, peaks: 5, ampPx: compact ? 6.5 : 8.5 });
+        drawResistorSymbol(lab, w2L, wyB, w2R, wyB, '', { color: '#0ea5e9', ohmVal: r2, peaks: 5, ampPx: compact ? 6.5 : 8.5 });
 
         drawPill(ctx, r1Cx, yBot - (compact ? 19 : 23), `R₁ = ${fmt(r1, 0)} Ω`, '#f59e0b', dark, { fontSize: compact ? 7.8 : 9.0, height: 17, padX: 6, mono: true });
         drawPill(ctx, r2Cx, yBot - (compact ? 19 : 23), `R₂ = ${fmt(r2, 0)} Ω`, '#0ea5e9', dark, { fontSize: compact ? 7.8 : 9.0, height: 17, padX: 6, mono: true });
@@ -1053,8 +1212,8 @@ export const GRADE10_SUPPORT_SIMS = [
         const [wrL, wy1] = toW(rL, y1);
         const [wrR] = toW(rR, y1);
         const [, wy2] = toW(rL, y2);
-        drawResistorSymbol(lab, wrL, wy1, wrR, wy1, '', { color: '#f59e0b', peaks: 5, ampPx: compact ? 6.0 : 8.0 });
-        drawResistorSymbol(lab, wrL, wy2, wrR, wy2, '', { color: '#0ea5e9', peaks: 5, ampPx: compact ? 6.0 : 8.0 });
+        drawResistorSymbol(lab, wrL, wy1, wrR, wy1, '', { color: '#f59e0b', ohmVal: r1, peaks: 5, ampPx: compact ? 6.0 : 8.0 });
+        drawResistorSymbol(lab, wrL, wy2, wrR, wy2, '', { color: '#0ea5e9', ohmVal: r2, peaks: 5, ampPx: compact ? 6.0 : 8.0 });
 
         drawPill(ctx, midX, y1 - (compact ? 15 : 19), `R₁ = ${fmt(r1, 0)} Ω · I₁ = ${fmt(r.i1, 2)} A`, '#f59e0b', dark, { fontSize: compact ? 7.4 : 8.5, height: 16, padX: 6, mono: true });
         drawPill(ctx, midX, y2 - (compact ? 15 : 19), `R₂ = ${fmt(r2, 0)} Ω · I₂ = ${fmt(r.i2, 2)} A`, '#0ea5e9', dark, { fontSize: compact ? 7.4 : 8.5, height: 16, padX: 6, mono: true });
@@ -1494,9 +1653,9 @@ export const GRADE10_SUPPORT_SIMS = [
       explanation: 'Net kuvvetin yaptığı iş W = F·Δx = 20 × 5 = 100 J olup doğrudan kinetik enerjiye dönüşür.'
     },
     steps: [
-      'Kuvveti sabit tutup bloğu sağa sürükleyerek yer değiştirme arttıkça yapılan işin (W) doğrusal arttığını görün.',
-      'Kütleyi iki katına çıkarın; aynı işte kinetik enerjinin değişmediğini ama son hızın azaldığını karşılaştırın.',
-      'Yer değiştirmeyi 0 m yapın; kuvvet sıfır olmasa da yapılan işin 0 J olduğunu doğrulayın.'
+      'Tahmin Et: Aynı kuvvetle aynı mesafe boyunca itilen daha ağır bir blokta yapılan iş (W) ve son kinetik enerji nasıl değişir?',
+      'Gözle: Kuvveti sabit tutup yer değiştirmeyi artır; ardından kütleyi iki katına çıkararak yapılan iş, kinetik enerji ve son hız değerlerini kaydet. Yer değiştirmeyi 0 m yapıp işi incele.',
+      'Açıkla: Yapılan işin yalnızca kuvvet ve yer değiştirmeye bağlı olduğunu, aynı kinetik enerjide kütle arttıkça son hızın neden azaldığını açıkla.'
     ],
     legend: [
       { color: '#ef4444', label: 'Uygulanan Kuvvet (F⃗)' },
@@ -1721,9 +1880,9 @@ export const GRADE10_SUPPORT_SIMS = [
       explanation: 'Ohm yasasına göre I = V/R olduğundan V sabitken R iki katına çıktığında akım 2 A’dan 1 A’ya iner.'
     },
     steps: [
-      'Direnci 6 Ω sabit tutup gerilimi 6 V’tan 12 V’a çıkarın; akımın iki katına çıktığını gözlemleyin.',
-      'Gerilimi 12 V sabit tutup direnci 4 Ω’dan 12 Ω’a çıkarın; akımın üçte birine düştüğünü doğrulayın.',
-      'Ampul parlaklığının akım şiddeti ve elektriksel güçle birlikte değişimini izleyin.'
+      'Tahmin Et: Basit bir devrede pil gerilimi iki katına çıkarılırsa veya direnç üç katına çıkarılırsa devre akımı ve ampul parlaklığı nasıl değişir?',
+      'Gözle: Direnci 6 Ω sabit tutup gerilimi 6 V’tan 12 V’a çıkar; ardından gerilimi 12 V sabit tutup direnci 4 Ω’dan 12 Ω’a getirerek akım ve parlaklık değişimini kaydet.',
+      'Açıkla: Ohm yasasına göre akımın gerilimle doğru, dirençle ters orantılı değiştiğini ve elektriksel gücün ampul parlaklığını nasıl belirlediğini açıkla.'
     ],
     legend: [
       { color: '#f59e0b', label: 'Pil Gerilimi (V)' },
@@ -1793,13 +1952,15 @@ export const GRADE10_SUPPORT_SIMS = [
       const midX = (xL + xR) * 0.5;
       const midY = (yT + yB) * 0.5;
 
-      // Hot (+) wire path (power supply top → resistor → lamp top) and return (−) wire path
+      // Unified studio components: left battery, top resistor, right analog ammeter, bottom E27 bulb
+      const rBulb = 0.44;
+      const sockTerm = rBulb * 0.82;
       const wireHot = '#ef4444';
       const wireRet = dark ? '#38bdf8' : '#0284c7';
-      drawWirePath(lab, [[xL, 0.72], [xL, yT], [midX - 1.15, yT]], wireHot, 3.4);
-      drawWirePath(lab, [[midX + 1.15, yT], [xR, yT], [xR, 0.68]], wireHot, 3.4);
-      drawWirePath(lab, [[xR, -0.68], [xR, yB], [midX + 0.75, yB]], wireRet, 3.4);
-      drawWirePath(lab, [[midX - 0.75, yB], [xL, yB], [xL, -0.72]], wireRet, 3.4);
+      drawWirePath(lab, [[xL, midY + 0.72], [xL, yT], [midX - 1.15, yT]], wireHot, 3.4);
+      drawWirePath(lab, [[midX + 1.15, yT], [xR, yT], [xR, midY + 0.68]], wireHot, 3.4);
+      drawWirePath(lab, [[xR, midY - 0.68], [xR, yB], [midX + sockTerm, yB]], wireRet, 3.4);
+      drawWirePath(lab, [[midX - sockTerm, yB], [xL, yB], [xL, midY - 0.72]], wireRet, 3.4);
 
       // Corner brass binding pins
       drawBrassPin(ctx, pLT.x, pLT.y, 4.2, 'red');
@@ -1809,125 +1970,27 @@ export const GRADE10_SUPPORT_SIMS = [
 
       // Directional current chevrons
       const chevSpd = clamp(0.4 + I * 0.32, 0.4, 2.8);
-      lab.drawCurrentChevrons([[xL, 0.85], [xL, yT], [midX - 1.25, yT]], chevSpd, '#22c55e', t);
-      lab.drawCurrentChevrons([[midX + 1.25, yT], [xR, yT], [xR, 0.75]], chevSpd, '#22c55e', t);
-      lab.drawCurrentChevrons([[xR, -0.75], [xR, yB], [midX + 0.85, yB]], chevSpd, '#22c55e', t);
-      lab.drawCurrentChevrons([[midX - 0.85, yB], [xL, yB], [xL, -0.85]], chevSpd, '#22c55e', t);
+      lab.drawCurrentChevrons([[xL, midY + 0.85], [xL, yT], [midX - 1.25, yT]], chevSpd, '#22c55e', t);
+      lab.drawCurrentChevrons([[midX + 1.25, yT], [xR, yT], [xR, midY + 0.75]], chevSpd, '#22c55e', t);
+      lab.drawCurrentChevrons([[xR, midY - 0.75], [xR, yB], [midX + sockTerm + 0.18, yB]], chevSpd, '#22c55e', t);
+      lab.drawCurrentChevrons([[midX - sockTerm - 0.18, yB], [xL, yB], [xL, midY - 0.85]], chevSpd, '#22c55e', t);
 
-      // Machined DC Power Supply on left edge
-      const pBat = lab.toScreen(xL, midY);
-      const psuW = 68, psuH = 88;
-      drawContactShadow(ctx, pBat.x, pBat.y + psuH * 0.5 + 4, psuW * 0.54, 6, dark ? 0.45 : 0.22);
-      drawMetalRect(ctx, pBat.x - psuW * 0.5, pBat.y - psuH * 0.5, psuW, psuH, {
-        tone: 'anodized', radius: 8, rivets: true, rivetInset: 5, shadow: 4
-      });
-      // Recessed mini LED readout inside DC supply
-      ctx.save();
-      ctx.fillStyle = '#071120';
-      ctx.strokeStyle = rgbaFromHex('#f59e0b', 0.55);
-      ctx.lineWidth = 1.2;
-      rrect(ctx, pBat.x - psuW * 0.4, pBat.y - 16, psuW * 0.8, 26, 4);
-      ctx.fill();
-      ctx.stroke();
-      ctx.restore();
-      richText(ctx, `${V} V`, pBat.x, pBat.y - 3, `800 12.5px ${FONT_MONO}`, '#fbbf24');
-      richText(ctx, 'DC KAYNAK', pBat.x, pBat.y + 24, `700 8px ${FONT_UI}`, '#94a3b8');
-      drawStatusLED(ctx, pBat.x + psuW * 0.34, pBat.y - psuH * 0.34, 3.6, '#22c55e', true, dark);
-      // (+) and (−) terminal posts
-      drawBrassPin(ctx, pBat.x, pBat.y - psuH * 0.5, 4.4, 'red');
-      drawBrassPin(ctx, pBat.x, pBat.y + psuH * 0.5, 4.4, 'steel');
-      richText(ctx, '+', pBat.x - 14, pBat.y - psuH * 0.5 - 4, `800 11px ${FONT_MONO}`, dark ? '#f87171' : '#b91c1c');
-      richText(ctx, '−', pBat.x - 14, pBat.y + psuH * 0.5 + 4, `800 11px ${FONT_MONO}`, dark ? '#38bdf8' : '#0c4a6e');
+      // Unified studio battery on left edge
+      lab.drawBattery(xL, midY, { voltage: V, label: `${V} V`, halfH: 0.72 });
 
-      // Precision zigzag Resistor on top edge
+      // Unified 4-band IEC axial ceramic resistor on top edge
       drawResistorSymbol(lab, midX - 1.15, yT, midX + 1.15, yT, '', {
-        color: '#a855f7', peaks: 6, ampPx: 9.5
+        color: '#a855f7', ohmVal: R, peaks: 6, ampPx: 9.5
       });
       const pRes = lab.toScreen(midX, yT);
       drawPill(ctx, pRes.x, pRes.y - 24, `Direnç: ${R} Ω`, '#a855f7', dark, { fontSize: 9.8, height: 19, padX: 8, mono: true });
 
-      // Incandescent glass bulb with coiled tungsten filament & radiant halo on right edge
-      const pLamp = lab.toScreen(xR, midY);
+      // Unified studio analog ammeter on right edge
+      lab.drawAnalogGauge(xR, midY, 0.68, I, 12, 'Ampermetre', 'A', '#22c55e', false);
+
+      // Unified E27 incandescent lamp wired strictly to its left & right brass socket posts on bottom wire
       const glowFrac = clamp(I / 6, 0.08, 1.0);
-      ctx.save();
-      const haloR = 26 + glowFrac * 42;
-      const lg = ctx.createRadialGradient(pLamp.x, pLamp.y - 4, 4, pLamp.x, pLamp.y - 4, haloR);
-      lg.addColorStop(0, rgbaFromHex('#fef08a', 0.25 + glowFrac * 0.65));
-      lg.addColorStop(0.45, rgbaFromHex('#facc15', 0.12 + glowFrac * 0.36));
-      lg.addColorStop(1, 'rgba(250, 204, 21, 0)');
-      ctx.fillStyle = lg;
-      ctx.beginPath();
-      ctx.arc(pLamp.x, pLamp.y - 4, haloR, 0, Math.PI * 2);
-      ctx.fill();
-
-      // Borosilicate glass globe
-      const bulbR = 22;
-      const gGlobe = ctx.createRadialGradient(pLamp.x - 6, pLamp.y - 12, 3, pLamp.x, pLamp.y - 4, bulbR);
-      gGlobe.addColorStop(0, dark ? 'rgba(255, 255, 255, 0.36)' : 'rgba(255, 255, 255, 0.88)');
-      gGlobe.addColorStop(0.55, rgbaFromHex('#fef08a', 0.14 + glowFrac * 0.34));
-      gGlobe.addColorStop(1, dark ? 'rgba(148, 163, 184, 0.22)' : 'rgba(100, 116, 139, 0.26)');
-      ctx.fillStyle = gGlobe;
-      ctx.strokeStyle = dark ? '#cbd5e1' : '#475569';
-      ctx.lineWidth = 1.6;
-      ctx.beginPath();
-      ctx.arc(pLamp.x, pLamp.y - 4, bulbR, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.stroke();
-
-      // Coiled glowing tungsten filament
-      ctx.strokeStyle = glowFrac > 0.45 ? '#fef9c3' : '#f59e0b';
-      ctx.lineWidth = 1.8 + glowFrac * 1.4;
-      ctx.beginPath();
-      ctx.moveTo(pLamp.x - 8, pLamp.y + 12);
-      ctx.lineTo(pLamp.x - 8, pLamp.y - 4);
-      for (let k = 0; k <= 6; k++) {
-        const fx = pLamp.x - 8 + (16 * k) / 6;
-        const fy = pLamp.y - 4 + (k % 2 === 0 ? -5 : 3);
-        ctx.lineTo(fx, fy);
-      }
-      ctx.lineTo(pLamp.x + 8, pLamp.y + 12);
-      ctx.stroke();
-      ctx.restore();
-
-      // Brass Edison screw socket base
-      drawMetalRect(ctx, pLamp.x - 11, pLamp.y + 15, 22, 14, { tone: 'brass', radius: 3 });
-      drawBrassPin(ctx, pLamp.x, pLamp.y - 26, 3.2, 'red');
-      drawBrassPin(ctx, pLamp.x, pLamp.y + 29, 3.2, 'cyan');
-      richText(ctx, `${fmt(P, 1)} W`, pLamp.x + 34, pLamp.y - 4, `700 9.5px ${FONT_MONO}`, toneColor('#f59e0b', dark), 'left');
-
-      // Inline circular analog Ammeter on bottom wire
-      const pAmp = lab.toScreen(midX, yB);
-      const amR = 26;
-      ctx.save();
-      ctx.fillStyle = dark ? '#0b1526' : '#ffffff';
-      ctx.strokeStyle = '#22c55e';
-      ctx.lineWidth = 2.4;
-      ctx.beginPath();
-      ctx.arc(pAmp.x, pAmp.y, amR, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.stroke();
-      // Dial graduation ticks
-      for (let k = 0; k <= 6; k++) {
-        const ang = Math.PI * 1.15 + (k / 6) * (Math.PI * 0.7);
-        ctx.strokeStyle = dark ? 'rgba(203, 213, 225, 0.55)' : 'rgba(51, 65, 85, 0.55)';
-        ctx.lineWidth = k % 2 === 0 ? 1.4 : 0.9;
-        ctx.beginPath();
-        ctx.moveTo(pAmp.x + Math.cos(ang) * (amR - 7), pAmp.y + Math.sin(ang) * (amR - 7));
-        ctx.lineTo(pAmp.x + Math.cos(ang) * (amR - 3), pAmp.y + Math.sin(ang) * (amR - 3));
-        ctx.stroke();
-      }
-      // Sweeping needle proportional to I (0–12 A full scale)
-      const needleAng = Math.PI * 1.15 + clamp(I / 12, 0, 1) * (Math.PI * 0.7);
-      ctx.strokeStyle = '#ef4444';
-      ctx.lineWidth = 2.0;
-      ctx.beginPath();
-      ctx.moveTo(pAmp.x, pAmp.y + 4);
-      ctx.lineTo(pAmp.x + Math.cos(needleAng) * (amR - 6), pAmp.y + Math.sin(needleAng) * (amR - 6));
-      ctx.stroke();
-      ctx.restore();
-      drawBrassPin(ctx, pAmp.x, pAmp.y + 4, 2.8, 'brass');
-      richText(ctx, 'A', pAmp.x, pAmp.y + 15, `800 9.5px ${FONT_UI}`, toneColor('#22c55e', dark));
-      drawPill(ctx, pAmp.x, pAmp.y + 39, `${fmt(I, 2)} A`, '#22c55e', dark, { fontSize: 9.2, height: 17, padX: 7, mono: true });
+      lab.drawIncandescentBulb(midX, yB + rBulb * 1.42, rBulb, glowFrac, { label: `Lamba · ${fmt(P, 1)} W` });
 
       // Animated luminous charge-carrier spheres orbiting the circuit
       const loopPts = [pLT, pRT, pRB, pLB];

@@ -1116,10 +1116,10 @@ export const GRADE10_ENRICHMENT_SIMS = [
 
       // DC Battery + 4 shaded ceramic axial resistors
       lab.drawBattery(batX, 0.15, { voltage: st.V, label: `${fmt(st.V, 0)} V`, halfH: 0.72 });
-      drawResistorSymbol(lab, nTop[0], nTop[1], nA[0], nA[1], `R₁ = ${fmt(st.r1, 0)} Ω`, { color: PALETTE.cyan, labelSide: -1 });
-      drawResistorSymbol(lab, nTop[0], nTop[1], nB[0], nB[1], `R₂ = ${fmt(st.r2, 0)} Ω`, { color: PALETTE.violet, labelSide: 1 });
-      drawResistorSymbol(lab, nA[0], nA[1], nBot[0], nBot[1], `R₃ = ${fmt(st.r3, 0)} Ω`, { color: PALETTE.amber, labelSide: 1 });
-      drawResistorSymbol(lab, nB[0], nB[1], nBot[0], nBot[1], `Rₓ = ${fmt(st.rx, 0)} Ω`, { color: PALETTE.emerald, labelSide: -1 });
+      drawResistorSymbol(lab, nTop[0], nTop[1], nA[0], nA[1], `R₁ = ${fmt(st.r1, 0)} Ω`, { color: PALETTE.cyan, labelSide: -1, ohmVal: st.r1 });
+      drawResistorSymbol(lab, nTop[0], nTop[1], nB[0], nB[1], `R₂ = ${fmt(st.r2, 0)} Ω`, { color: PALETTE.violet, labelSide: 1, ohmVal: st.r2 });
+      drawResistorSymbol(lab, nA[0], nA[1], nBot[0], nBot[1], `R₃ = ${fmt(st.r3, 0)} Ω`, { color: PALETTE.amber, labelSide: 1, ohmVal: st.r3 });
+      drawResistorSymbol(lab, nB[0], nB[1], nBot[0], nBot[1], `Rₓ = ${fmt(st.rx, 0)} Ω`, { color: PALETTE.emerald, labelSide: -1, ohmVal: st.rx });
       for(const [a,b,v] of [[nTop,nA,st.r1],[nTop,nB,st.r2],[nA,nBot,st.r3],[nB,nBot,st.rx]]){
         studioArt.bridge(ctx,lab.toScreen(...a),lab.toScreen(...b),v);
       }
@@ -1340,18 +1340,23 @@ export const GRADE10_ENRICHMENT_SIMS = [
       const rLoadBulb = 0.44;
       const loadBulbX = 0.85;
       const loadBulbY = -1.65 + rLoadBulb * 1.42;
-      const loadSockL = loadBulbX - rLoadBulb * 0.80;
-      const loadSockR = loadBulbX + rLoadBulb * 0.80;
+      const loadSockL = loadBulbX - rLoadBulb * 0.82;
+      const loadSockR = loadBulbX + rLoadBulb * 0.82;
       drawWirePath(lab, [[-1.65, 1.46], [2.05, 1.46], [2.05, -1.65]], PALETTE.red, 3.0);
       drawWirePath(lab, [[2.05, -1.65], [loadSockR, -1.65]], PALETTE.red, 3.0);
       drawWirePath(lab, [[loadSockL, -1.65], [-0.45, -1.65]], PALETTE.red, 3.0);
       drawWirePath(lab, [[-2.55, -1.65], [-5.85, -1.65], [-5.85, 1.46]], PALETTE.cyan, 3.0);
 
+      // Parallel voltmeter probe leads connected directly across battery terminals (− and +)
+      drawWirePath(lab, [[-5.85, 1.46], [-5.85, -0.25], [-4.13, -0.25]], PALETTE.emerald, 1.9);
+      drawWirePath(lab, [[-1.05, 1.46], [-1.05, -0.25], [-2.77, -0.25]], PALETTE.emerald, 1.9);
+
       // Live current flow chevrons scaled by loop current I
       const spd = clamp(s.i * 0.85, 0.25, 3.4);
       const ph = phase * 0.035;
       lab.drawCurrentChevrons([[-1.1, 1.46], [2.05, 1.46], [2.05, -1.5]], spd, PALETTE.red, ph);
-      lab.drawCurrentChevrons([[1.9, -1.65], [-0.45, -1.65]], spd, PALETTE.red, ph);
+      lab.drawCurrentChevrons([[1.95, -1.65], [loadSockR + 0.04, -1.65]], spd, PALETTE.red, ph);
+      lab.drawCurrentChevrons([[loadSockL - 0.04, -1.65], [-0.45, -1.65]], spd, PALETTE.red, ph);
       lab.drawCurrentChevrons([[-2.65, -1.65], [-5.85, -1.65], [-5.85, 1.35]], spd, PALETTE.cyan, ph);
 
       // Ideal EMF source cell (photorealistic cylindrical D-cell with fallback) + internal resistor r
@@ -1377,36 +1382,12 @@ export const GRADE10_ENRICHMENT_SIMS = [
       ctx.textAlign = 'center';
       ctx.fillText(`ε = ${fmt(st.emf, 1)} V`, cX - 2, cY + 34);
 
-      drawResistorSymbol(lab, -3.45, 1.46, -1.65, 1.46, `r = ${fmt(st.rInt, 1)} Ω`, { color: PALETTE.orange, labelSide: 1, tempFrac: heatFrac });
+      drawResistorSymbol(lab, -3.45, 1.46, -1.65, 1.46, `r = ${fmt(st.rInt, 1)} Ω`, { color: PALETTE.orange, labelSide: 1, tempFrac: heatFrac, ohmVal: st.rInt });
 
-      // External load resistor R + glowing incandescent brightness indicator lamp tapped on load side
+      // External load resistor R (variable rheostat) + incandescent lamp properly mounted on E27 brass-terminal socket
       const loadGlow = clamp(s.pLoad / Math.max(1, s.pMax), 0, 1);
-      drawResistorSymbol(lab, -2.55, -1.65, -0.45, -1.65, `R_yük = ${fmt(st.rLoad, 1)} Ω`, { color: PALETTE.emerald, labelSide: 1 });
-      const pBulbBase = lab.toScreen(loadBulbX, -1.65);
-      const bulbH = clamp(rLoadBulb * 2.8 * lab.scale, 38, 62);
-      if (loadGlow > 0.04) {
-        const bGlowR = bulbH * (0.65 + loadGlow * 0.75);
-        const bGlow = ctx.createRadialGradient(pBulbBase.x, pBulbBase.y - bulbH * 0.55, 2, pBulbBase.x, pBulbBase.y - bulbH * 0.55, bGlowR);
-        bGlow.addColorStop(0, `rgba(254, 240, 138, ${0.72 * loadGlow})`);
-        bGlow.addColorStop(0.5, `rgba(251, 191, 36, ${0.34 * loadGlow})`);
-        bGlow.addColorStop(1, 'rgba(251, 191, 36, 0)');
-        ctx.save();
-        ctx.fillStyle = bGlow;
-        ctx.beginPath();
-        ctx.arc(pBulbBase.x, pBulbBase.y - bulbH * 0.55, bGlowR, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.restore();
-      }
-      const bulbDrawn = drawSimSprite(ctx, 'edison_bulb', pBulbBase.x, pBulbBase.y + 4, 0, {
-        targetH: bulbH,
-        anchorY: 'bottom',
-        shadow: true,
-        shadowBlur: 6,
-        shadowOffsetY: 3
-      });
-      if (!bulbDrawn) {
-        lab.drawIncandescentBulb(loadBulbX, loadBulbY, rLoadBulb, loadGlow, { label: '' });
-      }
+      drawResistorSymbol(lab, -2.55, -1.65, -0.45, -1.65, `R_yük = ${fmt(st.rLoad, 1)} Ω`, { color: PALETTE.emerald, labelSide: 1, ohmVal: st.rLoad, variable: true });
+      lab.drawIncandescentBulb(loadBulbX, loadBulbY, rLoadBulb, loadGlow, { label: '' });
 
       // Brass terminal binding posts + Voltmeter tap across battery terminals
       const tMinus = lab.toScreen(-5.85, 1.46);
@@ -1715,7 +1696,7 @@ export const GRADE10_ENRICHMENT_SIMS = [
       const strY = lab.toScreen(0, strYW).y;
       const nutXW = -4.95;
       const maxSpanW = 7.4;
-      const bridgeXW = nutXW + clamp((st.length - 0.25) / 0.95, 0.14, 1) * maxSpanW;
+      const bridgeXW = nutXW + st.length * maxSpanW;
       const nutPx = lab.toScreen(nutXW, strYW);
       const brPx = lab.toScreen(bridgeXW, strYW);
       const pegPx = lab.toScreen(-5.58, 0.34);
@@ -1924,11 +1905,11 @@ export const GRADE10_ENRICHMENT_SIMS = [
       const hIdx = Math.max(0, hList.indexOf(String(st.harmonic)));
       lab.registerScrubHandle(
         'str_len',
-        1.8,
-        0.5,
+        bridgeXW,
+        strYW,
         (dxPx, _dyPx, startVal) => {
           const base = Number.isFinite(startVal) ? startVal : st.length;
-          st.length = clamp(Number((Math.round((base + dxPx / 200) * 20) / 20).toFixed(2)), 0.25, 1.0);
+          st.length = clamp(Number((Math.round((base + dxPx / (lab.scale * maxSpanW)) * 20) / 20).toFixed(2)), 0.25, 1.0);
           this?.onControlChange?.(st);
           st.syncUI?.();
         },

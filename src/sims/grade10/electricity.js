@@ -4,39 +4,11 @@
  */
 import { clamp, fmt } from '../../core/math.js';
 import { PALETTE, drawRichText } from '../../core/canvas2d.js';
+import { drawWirePath } from '../enrichment_helpers.js';
 
-/** Helper: draw crisp studio insulated circuit wire polyline with soft shadow & top glint */
+/** Helper: draw crisp studio insulated circuit wire polyline via shared drawWirePath */
 function drawWire(lab, pts, color = null, width = 3) {
-  const ctx = lab.ctx;
-  const strokeCol = color || lab.colors.metal;
-  const trace = (oy = 0) => {
-    ctx.beginPath();
-    pts.forEach(([wx, wy], i) => {
-      const p = lab.toScreen(wx, wy);
-      if (i === 0) ctx.moveTo(p.x, p.y + oy);
-      else ctx.lineTo(p.x, p.y + oy);
-    });
-  };
-  ctx.save();
-  ctx.lineJoin = 'round';
-  ctx.lineCap = 'round';
-  if (width >= 4.5) {
-    ctx.strokeStyle = lab.isDark ? 'rgba(0, 0, 0, 0.36)' : 'rgba(15, 23, 42, 0.14)';
-    ctx.lineWidth = width + 1.5;
-    trace(2.2);
-    ctx.stroke();
-  }
-  ctx.strokeStyle = strokeCol;
-  ctx.lineWidth = width;
-  trace(0);
-  ctx.stroke();
-  if (width >= 3.2 && strokeCol !== lab.colors.metal) {
-    ctx.strokeStyle = 'rgba(255, 255, 255, 0.24)';
-    ctx.lineWidth = Math.max(0.8, width * 0.26);
-    trace(-width * 0.18);
-    ctx.stroke();
-  }
-  ctx.restore();
+  drawWirePath(lab, pts, color, width);
 }
 
 function drawConstrictedPipe(lab, left, right, top, bottom, resistance, phase, flowing, color) {
@@ -167,98 +139,14 @@ function drawCurrentDots(lab, pts, phase, spacingWorld = 0.85, color = PALETTE.a
   ctx.restore();
 }
 
-/** Helper: realistic 3D cylindrical DC battery pack centered at (wx, wy) with red + cap on top, dark − cap on bottom */
+/** Helper: delegate to unified studio cylindrical DC battery pack */
 function drawBatteryV(lab, wx, wy, voltageLabel, voltageVal = null, reversed = false) {
-  const ctx = lab.ctx;
-  const pTop = lab.toScreen(wx, wy + 0.72);
-  const pBot = lab.toScreen(wx, wy - 0.72);
-  const h = Math.max(46, pBot.y - pTop.y);
-  const w = Math.max(28, h * 0.50);
-  const cx = pTop.x;
-  const topY = (pTop.y + pBot.y) * 0.5 - h * 0.5;
-  const botY = topY + h;
-
-  ctx.save();
-  if (reversed) {
-    ctx.translate(0, topY + botY);
-    ctx.scale(1, -1);
-  }
-  // Soft drop shadow behind battery body
-  ctx.shadowColor = 'rgba(0, 0, 0, 0.30)';
-  ctx.shadowBlur = 10;
-  ctx.shadowOffsetY = 3;
-
-  // Main cylindrical body (charcoal-black lower casing + metallic copper-gold upper band)
-  const bodyGrad = ctx.createLinearGradient(cx - w * 0.5, 0, cx + w * 0.5, 0);
-  bodyGrad.addColorStop(0, '#0f172a');
-  bodyGrad.addColorStop(0.26, '#334155');
-  bodyGrad.addColorStop(0.44, '#475569');
-  bodyGrad.addColorStop(0.76, '#1e293b');
-  bodyGrad.addColorStop(1, '#09090b');
-  ctx.fillStyle = bodyGrad;
-  lab._roundRect(ctx, cx - w * 0.5, topY + 6, w, h - 12, 5);
-  ctx.fill();
-  ctx.shadowColor = 'transparent';
-
-  // Metallic copper-amber upper collar (classic lab cell visual cue)
-  const copGrad = ctx.createLinearGradient(cx - w * 0.5, 0, cx + w * 0.5, 0);
-  copGrad.addColorStop(0, '#78350f');
-  copGrad.addColorStop(0.28, '#f59e0b');
-  copGrad.addColorStop(0.48, '#fde68a');
-  copGrad.addColorStop(0.8, '#b45309');
-  copGrad.addColorStop(1, '#451a03');
-  ctx.fillStyle = copGrad;
-  ctx.fillRect(cx - w * 0.5 + 1, topY + 7, w - 2, (h - 14) * 0.34);
-
-  // Subtle rim outline
-  ctx.strokeStyle = 'rgba(255, 255, 255, 0.28)';
-  ctx.lineWidth = 1.2;
-  lab._roundRect(ctx, cx - w * 0.5, topY + 6, w, h - 12, 5);
-  ctx.stroke();
-
-  // Red (+) terminal cap & brass button contact at top
-  const capW = w * 0.52;
-  ctx.fillStyle = PALETTE.red;
-  lab._roundRect(ctx, cx - capW * 0.5, topY, capW, 8, 2.5);
-  ctx.fill();
-  ctx.strokeStyle = '#fecaca';
-  ctx.lineWidth = 1;
-  ctx.stroke();
-
-  // Dark/slate (−) terminal cap at bottom
-  ctx.fillStyle = '#1e293b';
-  lab._roundRect(ctx, cx - capW * 0.5, botY - 8, capW, 8, 2.5);
-  ctx.fill();
-  ctx.strokeStyle = PALETTE.blue;
-  ctx.lineWidth = 1.2;
-  ctx.stroke();
-
-  // Crisp + and − polarity markings on casing
-  const compactBat = h < 66;
-  ctx.font = `800 ${compactBat ? 9.5 : 12}px "Inter", system-ui, sans-serif`;
-  ctx.textAlign = 'center';
-  ctx.textBaseline = 'middle';
-  ctx.fillStyle = '#451a03';
-  ctx.fillText('+', cx, topY + 7 + (h - 14) * 0.17);
-  ctx.fillStyle = '#93c5fd';
-  ctx.fillText('−', cx, botY - (compactBat ? 10.5 : 15));
-
-  // Integrated voltage badge on dark lower casing
-  if (voltageVal !== null) {
-    const badgeH = compactBat ? 11 : 15;
-    const badgeY = compactBat ? topY + h * 0.39 : topY + h * 0.46;
-    ctx.fillStyle = 'rgba(15, 23, 42, 0.85)';
-    lab._roundRect(ctx, cx - w * 0.44, badgeY, w * 0.88, badgeH, 3);
-    ctx.fill();
-    ctx.fillStyle = '#f8fafc';
-    ctx.font = `700 ${compactBat ? 7.8 : 9.5}px "JetBrains Mono", monospace`;
-    ctx.fillText(`${fmt(voltageVal, 0)}V`, cx, badgeY + badgeH * 0.52);
-  }
-  ctx.restore();
-
-  if (voltageLabel) {
-    lab.queueLabel(voltageLabel, wx - 1.15, wy, { color: PALETTE.red });
-  }
+  lab.drawBattery(wx, wy, {
+    voltage: voltageVal,
+    label: voltageLabel || '',
+    reversed,
+    halfH: 0.72
+  });
 }
 
 function batteryPack(connection, resistance, cellCount = 2) {
@@ -437,7 +325,7 @@ export const GRADE10_ELECTRICITY = [
       const usableW = lab.width - lab.insets.left - lab.insets.right;
       const usableH = lab.height - lab.insets.top - lab.insets.bottom;
       const stacked = usableW / Math.max(1, usableH) < 1.15;
-      lab.setView(0, 0, stacked ? 7.1 : 14.1, '', stacked ? 9.7 : 5.1);
+      lab.setView(0, 0, stacked ? 6.65 : 13.6, '', stacked ? 9.7 : 4.5);
       lab.drawStudioBay({ mode: 'em' });
       const { ctx, colors } = lab;
       const water = lab.isDark ? '#67e8f9' : '#075985';
@@ -639,7 +527,7 @@ export const GRADE10_ELECTRICITY = [
       { id: 'connection', label: 'Bağlantı', type: 'select', default: 'series', options: [
         { value: 'series', label: 'Düz seri' }, { value: 'seriesOpposed', label: 'Ters seri' }, { value: 'parallel', label: 'Paralel' }
       ] },
-      { id: 'cellCount', label: 'Pil Sayısı', min: 2, max: 4, step: 1, default: 2, unit: 'pil' },
+      { id: 'cellCount', integer: true, label: 'Pil Sayısı', min: 2, max: 4, step: 1, default: 2, unit: 'pil' },
       { id: 'R', label: 'Yük direnci', min: 2, max: 20, step: 1, default: 6, unit: 'Ω' }
     ],
     presets: [

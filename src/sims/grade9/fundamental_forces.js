@@ -24,8 +24,7 @@ function scene(state) {
   switch (state.force) {
     case 'electric': {
       const base = 0.85 + 0.55 * Math.min(sep, 2.5);
-      const x = base + 0.22 * Math.cos(t * Math.PI / 3);
-      return [[-x, 0, 0.35, colors.orange, '+'], [x, 0, 0.35, colors.blue, '−']];
+      return [[-base, 0, 0.35, colors.orange, '+'], [base, 0, 0.35, colors.blue, '−']];
     }
     case 'weak':
       return t < 3

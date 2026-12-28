@@ -359,7 +359,7 @@ export const GRADE10_EXTRA_SIMS = [
         ctx.lineTo(lab.width,roadY); ctx.closePath(); ctx.fill();
       });
       // Subtle guardrail posts & horizontal corrugated rail
-      studioArt.landscape(ctx,0,skyTop,lab.width,skyH,dark);
+      studioArt.landscape(ctx,0,0,lab.width,roadY,dark);
       ctx.globalAlpha = 0.28;
       ctx.fillStyle = dark ? '#94a3b8' : '#64748b';
       const postStep = Math.max(28, hillSpan / 22);
@@ -1281,11 +1281,13 @@ export const GRADE10_EXTRA_SIMS = [
       const cylH = clamp(12 + Math.sqrt(st.area) * 11.5, 16, 42);
       const cylY = pRheoL.y - cylH * 0.5;
 
-      // Color-coded insulated laboratory wire loop
+      // Color-coded insulated laboratory wire loop (wired cleanly to E27 lamp socket binding posts)
+      const rBulbWorld = 0.48;
+      const bulbSockX = rBulbWorld * 0.82;
       drawWirePath(lab, [[leftX, 0.78], [leftX, topY], [rheoLeft, topY]], PALETTE.red, 3.1);
       drawWirePath(lab, [[sliderX, topY + 0.14], [sliderX, topY + 0.72], [rightX, topY + 0.72], [rightX, 0.74]], PALETTE.amber, 3.1);
-      drawWirePath(lab, [[rightX, -0.74], [rightX, botY], [0.38, botY]], PALETTE.cyan, 3.1);
-      drawWirePath(lab, [[-0.38, botY], [leftX, botY], [leftX, -0.78]], PALETTE.cyan, 3.1);
+      drawWirePath(lab, [[rightX, -0.74], [rightX, botY], [bulbSockX, botY]], PALETTE.cyan, 3.1);
+      drawWirePath(lab, [[-bulbSockX, botY], [leftX, botY], [leftX, -0.78]], PALETTE.cyan, 3.1);
 
       const chevronSpeed = 0.06;
       lab.drawCurrentChevrons([[leftX, 0.85], [leftX, topY], [rheoLeft, topY]], chevronSpeed, PALETTE.amber, st.phase);
@@ -1382,7 +1384,6 @@ export const GRADE10_EXTRA_SIMS = [
 
       lab.drawBattery(leftX, 0, { voltage: st.voltage, label: `${fmt(st.voltage, 0)} V`, halfH: 0.78 });
       lab.drawAnalogGauge(rightX, 0, 0.74, current, 12, 'Ampermetre', 'A', PALETTE.emerald, false);
-      const rBulbWorld = 0.48;
       lab.drawIncandescentBulb(0, botY + rBulbWorld * 1.42, rBulbWorld, brightness, { label: 'Kontrol Lambası' });
 
       // Center recessed digital ohmmeter readout pill (kept clear of rheostat dimension bracket above)

@@ -33,8 +33,8 @@ import { buildPhysicsSolution, generateSweepValues } from '../src/core/formula_a
     ['11.1.5-asansor', 'tElapsed', {motionDir: 'up', a: -2.6}],
     ['11.1.5-asansor', 'tElapsed', {motionDir: 'down', a: -3}],
     ['11.2.2', 't'], ['12.1.4-zengin', 't'], ['12.2.6-zengin', 'tripKm'],
-    ['12.4.2-compton', 'cycle'], ['12.4.8', 'tNuc', {reaction: 'fission'}],
-    ['12.4.8', 'tNuc', {reaction: 'fusion'}], ['12.4.8-radyoaktivite', 't']
+    ['12.4.2-compton', 'cycle'], ['12.4.8', 'tNuc', {reaction: 'fission', controlRod: 90}],
+    ['12.4.8', 'tNuc', {reaction: 'fusion', tempMK: 40}], ['12.4.8-radyoaktivite', 't']
   ];
   for (const [code, progress, options] of runs) {
     for (const hz of [30, 120]) {
@@ -79,7 +79,7 @@ import { buildPhysicsSolution, generateSweepValues } from '../src/core/formula_a
   const tube = setup('9.3.2-uboru', { h1: 26, rho1: 1500, rho2: 600 });
   assert.equal(tube.read().metrics[0].value, '65.0');
   tube.state.refY = -5;
-  assert.deepEqual(tube.read().metrics.slice(1, 3).map(m => m.value), ['4.65', '4.65']);
+  assert.deepEqual(tube.read().metrics.slice(1, 3).map(m => m.value), ['4.20', '4.20']);
   tube.state.refY = 10;
   assert.deepEqual(tube.read().metrics.slice(1, 3).map(m => m.value), ['2.40', '3.30']);
   assert.match(tube.solution(), /P_sol = 2.4 kPa.*P_sağ = 3.3 kPa/);
@@ -459,10 +459,10 @@ function runExperiment(code, overrides = {}, seconds = 0) {
     const { m, text } = solution('12.4.6', { particle });
     assert.ok(text.includes(`Yük = ${charge} e`) && text.includes(`kuantum sayısı = ${spin}`));
     assert.ok(text.includes(`m₀ = ${mass} MeV/c²`));
-    assert.equal(m.metrics[3].unit, '');
+    assert.equal(m.metrics[3].unit, 'MeV/c²');
   }
   const electron = solution('12.4.6', { particle: 'electron', energyGeV: 100 }).m;
-  assert.ok(Number(electron.row[5]) < 1 && Number(electron.row[5]) > 0.99999);
+  assert.ok(electron.plot.point.y < 1 && electron.plot.point.y > 0.99999);
   assert.doesNotMatch(solution('12.4.6', { particle: 'bosons' }).text, /γ =/);
 }
 
@@ -879,9 +879,11 @@ near(photo({ voltage: 1 }).plot.point.y, energy);
 near(photo({ voltage: 1 }).plot.curveFn(photo({ voltage: 1 }).plot.point.x), energy);
 const current = measure => Number(measure.metrics[4].value);
 near(current(photo({ voltage: -energy })), 0);
-near(current(photo({ voltage: -energy / 2 })), 4.8);
-near(current(photo({ voltage: 0 })), 9.6);
-near(current(photo({ voltage: 2, intensity: 40 })), 4.8);
+near(current(photo({ voltage: -energy / 2 })), 9.6 * 0.65 * 0.5, 0.02);
+near(current(photo({ voltage: 0 })), 9.6 * 0.65, 0.02);
+assert.ok(current(photo({ voltage: 2 })) > current(photo({ voltage: 0 })));
+assert.ok(current(photo({ voltage: 5 })) > current(photo({ voltage: 2 })));
+near(current(photo({ voltage: 5, intensity: 40 })), 4.8 * (0.65 + 0.35 * (1 - Math.exp(-5))), 0.02);
 near(current(photo({ lambda: 660 })), 0);
 assert.equal(photo({ lambda: 660 }).metrics[2].value, '—');
 const door = runExperiment('FİZ.12.4.3', { uygulama: 'kapi', lambdaNm: 1150, isikSiddeti: 100, engelKonum: 1.8 });
@@ -905,8 +907,8 @@ assert.ok(led(3.5).plot.point.y > led(3).plot.point.y);
 near(3.5 - led(3.5).plot.point.y * 0.1, Number(led(3.5).metrics[3].value), 0.0051);
 
 const magnet = (fieldB) => runExperiment('FİZ.12.4.5', { material: 'ybco', tempK: 77, fieldB }).m;
-assert.equal(magnet(0.01).metrics.at(-1).value, 'Meissner');
-assert.equal(magnet(0.20).metrics.at(-1).value, 'Karma hâl');
+assert.equal(magnet(0.01).metrics.at(-1).value, 'Süper İletken (Meissner)');
+assert.equal(magnet(0.20).metrics.at(-1).value, 'Süper İletken (Meissner)');
 near(magnet(0.20).plot.point.y, 0);
 const pausedMagnet = runExperiment('FİZ.12.4.5', { material: 'ybco', tempK: 77, fieldB: 0.01 });
 pausedMagnet.st.fieldB = 0.20;
@@ -915,7 +917,7 @@ near(pausedMagnet.st.levH, 0.55);
 pausedMagnet.st.tempK = 120;
 pausedMagnet.sim.onControlChange(pausedMagnet.st, 'tempK', false);
 near(pausedMagnet.st.levH, 0);
-assert.equal(runExperiment('FİZ.12.4.5', { material: 'hg', tempK: 3, fieldB: 0.05 }).m.metrics.at(-1).value, 'Normal');
+assert.equal(runExperiment('FİZ.12.4.5', { material: 'hg', tempK: 3, fieldB: 0.05 }).m.metrics.at(-1).value, 'Normal İletken');
 assert.equal(runExperiment('FİZ.12.4.6', { particle: 'bosons' }).m.plot.point, null);
 
 const hydrogenIon = runExperiment('FİZ.12.4.7', { atom: 'h', charge: 'positive' }).m;
@@ -990,14 +992,14 @@ console.log('✓ Planck and Wien, photoelectric collection, LED, superconducting
   }
   assert.match(byCode.get('FİZ.11.1.1').title, /Serbest Düşme/);
   assert.match(byCode.get('FİZ.11.1.2').title, /Yer Çekimi İvmesi/);
-  assert.match(byCode.get('FİZ.11.1.3').title, /İki Boyutta Sabit İvmeli Hareket/);
+  assert.match(byCode.get('FİZ.11.1.3').title, /İki Boyutta Hareket/);
   assert.equal(byCode.get('FİZ.11.1.3-egik').outcomeCode, 'FİZ.11.1.3');
   assert.match(byCode.get('FİZ.11.1.8').title, /Limit Hız/);
   assert.match(byCode.get('FİZ.11.1.9').title, /Çembersel Hareket/);
   assert.match(byCode.get('FİZ.11.1.10').title, /Viraj/);
   assert.match(byCode.get('FİZ.10.3.3').title, /Ohm/);
   assert.match(byCode.get('FİZ.11.2.6').title, /Makara/);
-  assert.match(byCode.get('FİZ.11.2.7').title, /Kullanım Alanları/);
+  assert.match(byCode.get('FİZ.11.2.7').title, /Elektromıknatıs/);
   assert.match(byCode.get('FİZ.11.2.8').title, /Tele Manyetik Kuvvet/);
   assert.match(byCode.get('FİZ.11.2.9').title, /Motor/);
   assert.match(byCode.get('FİZ.11.2.10').title, /Manyetik Akı/);
@@ -1018,7 +1020,11 @@ console.log('✓ Planck and Wien, photoelectric collection, LED, superconducting
   const track = runExperiment('FİZ.9.2.6', { motionMode: 'auto', angleDeg: 90, duration: 10, radius: 4 }).m;
   near(Number(track.metrics[2].value), 8 * Math.PI / 10, 0.005);
   const viraj = byCode.get('FİZ.11.1.10');
-  assert.equal(runExperiment(viraj.code, viraj.presets[0].values).m.metrics.at(-1).value, 'Güvenli');
+  const virajModel = runExperiment(viraj.code, { activeScreen: 'model', rModel: 1.5, period: 2.0, mass: 2.0, graphMode: 'v_r' }).m;
+  near(Number(virajModel.metrics[0].value), 0.5, 0.01);
+  near(Number(virajModel.metrics[2].value), Math.PI * 1.5, 0.02);
+  const bankedPreset = viraj.presets.find(p => p.targetScreen === 'banked');
+  assert.equal(runExperiment(viraj.code, { activeScreen: 'banked', ...bankedPreset.values }).m.metrics.at(-1).value, 'Güvenli');
   const point3D = () => ({
     set(x, y, z) { Object.assign(this, { x, y, z }); }
   });

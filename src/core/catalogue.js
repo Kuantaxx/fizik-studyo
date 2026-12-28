@@ -1,3 +1,4 @@
+import { cataloguePrompt, questionByCode } from './student_questions.js';
 import { curriculumCodes, curriculumLabel, REVISED_SIM_CODES } from '../sims/index.js';
 
 const searchTextBySimulation = new WeakMap();
@@ -12,7 +13,8 @@ export function createCatalogueMatcher(query) {
     if (!words.length) return true;
     if (!searchTextBySimulation.has(sim)) {
       const formerCodes = [...REVISED_SIM_CODES].filter(([, code]) => code === sim.code).map(([former]) => former);
-      const searchFields = [sim.code, curriculumLabel(sim), ...curriculumCodes(sim), ...formerCodes, sim.title, sim.theme,
+      const question = questionByCode.get(sim.code);
+      const searchFields = [question?.keywords, question?.title, sim.keywords, cataloguePrompt(sim), sim.code, curriculumLabel(sim), ...curriculumCodes(sim), ...formerCodes, sim.title, sim.theme,
         `${sim.grade}. sınıf`, sim.outcome, sim.skill, sim.study ? (sim.projectName || 'Fizik Bilim Şenliği') + ' bilim portfolyom' : '',
         sim.enrichment ? 'zenginleştirme derinleşme farklılaştırma' : '',
         sim.fenLisesi ? 'fen lisesi yıldızlı' : '',

@@ -1,0 +1,710 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="light" />
+<title>Tasarım Koridoru — Fizik Stüdyo için 6 Alternatif Anasayfa</title>
+<meta name="description" content="Fizik Stüdyo / TYMM Fizik Laboratuvarı için mevcut anasayfaya dokunmadan hazırlanmış 6 özgün 2B anasayfa konsepti: Kara Tahta Kulübü, Atölye Tezgâhı, Frekans 9–12, Sefer Tahtası, Fizik Defterim, Deney Destesi." />
+<link rel="stylesheet" href="./_shared/fonts.css" />
+<style>
+  :root {
+    --paper: #f1efe9;
+    --paper-2: #e8e5dc;
+    --card: #fbfaf6;
+    --ink: #111214;
+    --ink-2: #3a3b3f;
+    --muted: #5d5e63;
+    --line: rgba(17, 18, 20, 0.14);
+    --line-strong: rgba(17, 18, 20, 0.32);
+    --signal: #e8471f;
+    --signal-ink: #ffffff;
+    --ok: #1c6b4a;
+    --display: 'Bricolage Grotesque', 'Outfit', system-ui, sans-serif;
+    --sans: 'Outfit', system-ui, -apple-system, 'Segoe UI', sans-serif;
+    --mono: 'JetBrains Mono', ui-monospace, Menlo, monospace;
+    --radius: 18px;
+    --wrap: 1480px;
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; -webkit-text-size-adjust: 100%; }
+  body {
+    margin: 0;
+    background: var(--paper);
+    color: var(--ink);
+    font-family: var(--sans);
+    font-size: 16px;
+    line-height: 1.55;
+    -webkit-font-smoothing: antialiased;
+  }
+  /* Hafif atölye kâğıdı dokusu — yalnızca çok düşük opaklıkta noktalı ızgara */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    z-index: 0;
+    background-image: radial-gradient(rgba(17, 18, 20, 0.11) 0.6px, transparent 0.7px);
+    background-size: 22px 22px;
+    opacity: 0.55;
+    mask-image: linear-gradient(180deg, #000 0%, rgba(0,0,0,0.25) 60%, transparent 100%);
+  }
+  a { color: inherit; }
+  button { font: inherit; color: inherit; cursor: pointer; }
+  :focus-visible { outline: 3px solid var(--signal); outline-offset: 3px; border-radius: 6px; }
+  .skip { position: absolute; left: 12px; top: -60px; z-index: 100; background: var(--ink); color: #fff; padding: 10px 16px; border-radius: 8px; text-decoration: none; font-weight: 600; }
+  .skip:focus { top: 12px; }
+
+  .wrap { width: min(var(--wrap), calc(100% - clamp(28px, 5vw, 80px))); margin: 0 auto; position: relative; z-index: 1; }
+
+  /* ---------- ÜST BANT ---------- */
+  .topnote {
+    border-bottom: 1px solid var(--line);
+    font-family: var(--mono);
+    font-size: 12px;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+  }
+  .topnote .wrap { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 46px; flex-wrap: wrap; padding: 6px 0; }
+  .topnote strong { font-weight: 700; }
+  .topnote .dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--ok); margin-right: 8px; vertical-align: 1px; }
+
+  header.masthead { padding: clamp(28px, 5vw, 64px) 0 26px; }
+  .masthead-grid { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(260px, 0.7fr); gap: clamp(24px, 4vw, 64px); align-items: end; }
+  .kicker { display: inline-flex; align-items: center; gap: 10px; font-family: var(--mono); font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-2); margin: 0 0 18px; }
+  .kicker::before { content: ''; width: 34px; height: 2px; background: var(--signal); }
+  h1 {
+    font-family: var(--display);
+    font-weight: 800;
+    font-size: clamp(44px, 7.6vw, 118px);
+    line-height: 0.92;
+    letter-spacing: -0.045em;
+    margin: 0;
+    text-wrap: balance;
+  }
+  h1 em { font-style: normal; color: var(--signal); }
+  h1 .outline { -webkit-text-stroke: 1.5px var(--ink); color: transparent; }
+  .masthead-side p { margin: 0 0 16px; color: var(--ink-2); font-size: clamp(16px, 1.3vw, 19px); line-height: 1.55; max-width: 44ch; }
+  .masthead-side .facts { display: flex; flex-wrap: wrap; gap: 8px; }
+  .fact { font-family: var(--mono); font-size: 12px; padding: 6px 10px; border: 1px solid var(--line-strong); border-radius: 999px; background: rgba(255,255,255,0.4); white-space: nowrap; }
+
+  /* ---------- KONSEPT SEÇİCİ ŞERİT ---------- */
+  .rail {
+    display: grid;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    gap: 0;
+    border-top: 1px solid var(--ink);
+    border-bottom: 1px solid var(--line-strong);
+    margin-top: clamp(20px, 3vw, 36px);
+  }
+  .tab {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 6px;
+    text-align: left;
+    background: transparent;
+    border: 0;
+    border-right: 1px solid var(--line);
+    padding: 16px 16px 18px;
+    min-height: 106px;
+    transition: background-color 0.18s ease, color 0.18s ease;
+  }
+  .tab:last-child { border-right: 0; }
+  .tab .no { font-family: var(--mono); font-size: 12px; color: var(--muted); letter-spacing: 0.04em; }
+  .tab .nm { font-family: var(--display); font-weight: 700; font-size: clamp(16px, 1.35vw, 20px); line-height: 1.12; letter-spacing: -0.02em; }
+  .tab .md { font-size: 13px; color: var(--muted); line-height: 1.35; }
+  .tab .sw { display: flex; gap: 4px; margin-top: auto; padding-top: 8px; }
+  .tab .sw i { width: 12px; height: 12px; border-radius: 50%; border: 1px solid rgba(0,0,0,0.2); display: block; }
+  .tab:hover { background: rgba(255, 255, 255, 0.5); }
+  .tab[aria-selected="true"] { background: var(--ink); color: #fff; }
+  .tab[aria-selected="true"] .no, .tab[aria-selected="true"] .md { color: rgba(255,255,255,0.72); }
+  .tab[aria-selected="true"]::after { content: ''; position: absolute; left: 16px; right: 16px; bottom: 0; height: 3px; background: var(--signal); }
+
+  /* ---------- SAHNE ---------- */
+  .stage { padding: clamp(20px, 3vw, 34px) 0 10px; }
+  .stage-frame {
+    background: var(--card);
+    border: 1px solid var(--line-strong);
+    border-radius: var(--radius);
+    overflow: hidden;
+    box-shadow: 0 1px 0 rgba(255,255,255,0.8) inset, 0 26px 60px -36px rgba(17, 18, 20, 0.45);
+  }
+  .chrome {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 11px 16px;
+    border-bottom: 1px solid var(--line);
+    background: #f6f4ef;
+    flex-wrap: wrap;
+  }
+  .dots { display: inline-flex; gap: 6px; flex: 0 0 auto; }
+  .dots i { width: 10px; height: 10px; border-radius: 50%; background: #cfcbc1; display: block; }
+  .dots i:first-child { background: var(--signal); }
+  .url {
+    flex: 1 1 180px;
+    min-width: 0;
+    font-family: var(--mono);
+    font-size: 12px;
+    color: var(--ink-2);
+    background: #fff;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    padding: 6px 10px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .chrome-tools { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .seg { display: inline-flex; background: #e6e3db; border-radius: 10px; padding: 3px; gap: 2px; }
+  .seg button { border: 0; background: transparent; border-radius: 8px; padding: 7px 11px; font-size: 13px; font-weight: 600; min-height: 36px; color: var(--ink-2); }
+  .seg button[aria-pressed="true"] { background: #fff; color: var(--ink); box-shadow: 0 1px 2px rgba(0,0,0,0.12); }
+  .btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+    min-height: 40px; padding: 9px 14px; border-radius: 10px;
+    border: 1px solid var(--line-strong); background: #fff; color: var(--ink);
+    font-weight: 600; font-size: 14px; text-decoration: none; white-space: nowrap;
+    transition: background-color 0.15s ease, border-color 0.15s ease, transform 0.15s ease;
+  }
+  .btn:hover { border-color: var(--ink); }
+  .btn:active { transform: translateY(1px); }
+  .btn.solid { background: var(--signal); border-color: var(--signal); color: #fff; }
+  .btn.solid:hover { background: #c93812; border-color: #c93812; }
+  .btn.dark { background: var(--ink); border-color: var(--ink); color: #fff; }
+  .stage-view {
+    position: relative;
+    background:
+      linear-gradient(90deg, rgba(17,18,20,0.045) 1px, transparent 1px) 0 0 / 44px 44px,
+      linear-gradient(rgba(17,18,20,0.045) 1px, transparent 1px) 0 0 / 44px 44px,
+      #dedbd2;
+    padding: clamp(12px, 2vw, 28px);
+    display: flex;
+    justify-content: center;
+    transition: padding 0.25s ease;
+  }
+  .browser {
+    width: 100%;
+    max-width: 100%;
+    background: #fff;
+    border-radius: 12px;
+    overflow: hidden;
+    border: 1px solid rgba(17,18,20,0.35);
+    box-shadow: 0 18px 50px -24px rgba(17,18,20,0.5);
+    transition: width 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+    position: relative;
+  }
+  .browser iframe { display: block; width: 100%; height: 760px; border: 0; background: #fff; }
+  .stage-view[data-device="tablet"] .browser { width: min(100%, 820px); }
+  .stage-view[data-device="phone"] .browser { width: min(100%, 390px); }
+  .dev-note { margin: 12px 0 0; text-align: center; font-family: var(--mono); font-size: 12px; color: var(--muted); }
+
+  /* ---------- KÜNYE ---------- */
+  .dossier { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr); gap: clamp(20px, 3vw, 44px); padding: clamp(22px, 3vw, 36px) 0 clamp(28px, 4vw, 48px); align-items: start; }
+  .dossier h2 { font-family: var(--display); font-weight: 800; font-size: clamp(34px, 4vw, 62px); line-height: 0.98; letter-spacing: -0.035em; margin: 0 0 10px; text-wrap: balance; }
+  .dossier .mood { font-family: var(--mono); font-size: 12px; letter-spacing: 0.05em; text-transform: uppercase; color: var(--signal); margin: 0 0 14px; }
+  .dossier .lead { font-size: clamp(17px, 1.4vw, 20px); line-height: 1.5; color: var(--ink-2); margin: 0 0 18px; max-width: 58ch; }
+  .dossier .actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 6px; }
+  .dossier-side { display: grid; gap: 12px; }
+  .info {
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    padding: 15px 16px 16px;
+  }
+  .info h3 { margin: 0 0 6px; font-family: var(--mono); font-size: 11.5px; font-weight: 700; letter-spacing: 0.07em; text-transform: uppercase; color: var(--muted); display: flex; align-items: center; gap: 8px; }
+  .info h3::before { content: ''; width: 7px; height: 7px; border-radius: 2px; background: var(--signal); }
+  .info p { margin: 0; font-size: 15px; line-height: 1.5; color: var(--ink-2); }
+  .info.span2 { grid-column: 1 / -1; }
+  .pal-row { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 4px; }
+  .pal { display: flex; align-items: center; gap: 8px; font-family: var(--mono); font-size: 12px; color: var(--ink-2); }
+  .pal i { width: 20px; height: 20px; border-radius: 6px; border: 1px solid rgba(0,0,0,0.25); display: block; }
+
+  /* ---------- KARŞILAŞTIRMA ---------- */
+  section.block { padding: clamp(28px, 4vw, 56px) 0; border-top: 1px solid var(--line-strong); }
+  .block-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 20px; flex-wrap: wrap; margin-bottom: 22px; }
+  .block-head h2 { font-family: var(--display); font-weight: 800; font-size: clamp(28px, 3.4vw, 48px); line-height: 1; letter-spacing: -0.03em; margin: 0; }
+  .block-head p { margin: 0; max-width: 56ch; color: var(--ink-2); font-size: 15.5px; }
+  .table-wrap { overflow-x: auto; border: 1px solid var(--line-strong); border-radius: 14px; background: var(--card); -webkit-overflow-scrolling: touch; }
+  table.compare { width: 100%; min-width: 880px; border-collapse: collapse; font-size: 14.5px; }
+  table.compare th, table.compare td { text-align: left; padding: 13px 16px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  table.compare thead th { font-family: var(--mono); font-size: 11.5px; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); background: #f3f1ea; position: sticky; top: 0; }
+  table.compare tbody th { font-family: var(--display); font-weight: 700; font-size: 16px; letter-spacing: -0.01em; white-space: nowrap; }
+  table.compare tbody tr:last-child th, table.compare tbody tr:last-child td { border-bottom: 0; }
+  table.compare tbody tr:hover { background: #fff; }
+  table.compare .swatches { display: flex; gap: 4px; margin-top: 6px; }
+  table.compare .swatches i { width: 12px; height: 12px; border-radius: 4px; border: 1px solid rgba(0,0,0,0.2); display: block; }
+  .table-hint { font-family: var(--mono); font-size: 12px; color: var(--muted); margin: 10px 0 0; }
+
+  /* ---------- KARAR REHBERİ ---------- */
+  .guide-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+  .guide {
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 16px;
+    padding: 20px 20px 22px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    min-height: 190px;
+  }
+  .guide .q { font-family: var(--mono); font-size: 11.5px; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); }
+  .guide h3 { font-family: var(--display); font-weight: 700; font-size: 21px; line-height: 1.15; letter-spacing: -0.02em; margin: 0; }
+  .guide p { margin: 0; font-size: 15px; color: var(--ink-2); }
+  .guide a.pick { margin-top: auto; padding-top: 10px; font-weight: 700; text-decoration: none; color: var(--signal); display: inline-flex; gap: 6px; align-items: center; min-height: 44px; }
+  .guide a.pick:hover { text-decoration: underline; }
+
+  /* ---------- EKİP NOTU ---------- */
+  .team { display: grid; grid-template-columns: minmax(0, 0.95fr) minmax(0, 1.05fr); gap: clamp(20px, 4vw, 56px); align-items: start; }
+  .team h2 { font-family: var(--display); font-weight: 800; font-size: clamp(28px, 3.4vw, 48px); line-height: 1; letter-spacing: -0.03em; margin: 0 0 14px; }
+  .team p { margin: 0 0 12px; color: var(--ink-2); max-width: 56ch; }
+  .roles { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
+  .role { font-family: var(--mono); font-size: 12px; padding: 7px 11px; border-radius: 999px; background: var(--ink); color: #fff; }
+  .role:nth-child(2n) { background: transparent; color: var(--ink); border: 1px solid var(--line-strong); }
+  .checklist { list-style: none; padding: 0; margin: 0; display: grid; gap: 10px; }
+  .checklist li { display: grid; grid-template-columns: 26px minmax(0, 1fr); gap: 10px; align-items: start; background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; font-size: 15px; color: var(--ink-2); }
+  .checklist li::before { content: '✓'; display: grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; background: #dcefe3; color: #14563a; font-weight: 800; font-size: 13px; margin-top: 1px; }
+  .checklist strong { color: var(--ink); }
+
+  footer { border-top: 1px solid var(--ink); padding: 26px 0 40px; }
+  footer .wrap { display: flex; flex-wrap: wrap; gap: 16px 28px; justify-content: space-between; align-items: center; }
+  footer p { margin: 0; color: var(--ink-2); font-size: 14px; max-width: 66ch; }
+  footer .fl { display: flex; flex-wrap: wrap; gap: 8px; }
+  footer .fl a { font-family: var(--mono); font-size: 12px; text-decoration: none; border: 1px solid var(--line-strong); border-radius: 999px; padding: 7px 11px; min-height: 34px; display: inline-flex; align-items: center; }
+  footer .fl a:hover { background: var(--ink); color: #fff; }
+
+  @media (max-width: 1080px) {
+    .rail { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .tab:nth-child(3) { border-right: 0; }
+    .tab:nth-child(-n+3) { border-bottom: 1px solid var(--line); }
+    .dossier { grid-template-columns: 1fr; }
+    .guide-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .team { grid-template-columns: 1fr; }
+  }
+  @media (max-width: 820px) {
+    .masthead-grid { grid-template-columns: 1fr; }
+    .browser iframe { height: 640px; }
+  }
+  @media (max-width: 640px) {
+    .topnote .wrap { justify-content: flex-start; gap: 4px 14px; }
+    .rail { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; border-bottom: 0; padding-bottom: 2px; -webkit-overflow-scrolling: touch; }
+    .tab { flex: 0 0 min(72vw, 250px); scroll-snap-align: start; border-bottom: 1px solid var(--line); min-height: 98px; }
+    .tab:nth-child(3) { border-right: 1px solid var(--line); }
+    .stage-view { padding: 10px; }
+    .browser iframe { height: 560px; }
+    .guide-grid { grid-template-columns: 1fr; }
+    .chrome { padding: 10px 12px; }
+    .chrome-tools { width: 100%; }
+    .chrome-tools .btn { flex: 1 1 auto; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; }
+    *, *::before, *::after { transition-duration: 0.001ms !important; animation-duration: 0.001ms !important; }
+  }
+</style>
+</head>
+<body>
+<a class="skip" href="#sahne">Sahneye atla</a>
+
+<div class="topnote">
+  <div class="wrap">
+    <span><span class="dot" aria-hidden="true"></span><strong>Fizik Stüdyo · Tasarım Koridoru</strong> — 6 alternatif 2B anasayfa</span>
+    <span>Mevcut anasayfaya dokunulmadı · 193 gerçek deney · Tek dosya, çevrimdışı</span>
+  </div>
+</div>
+
+<header class="masthead">
+  <div class="wrap">
+    <p class="kicker">Anasayfa Yeniden Tasarımı · Keşif Turu</p>
+    <div class="masthead-grid">
+      <h1>Altı farklı <em>fikir.</em><br><span class="outline">Tek</span> laboratuvar.</h1>
+      <div class="masthead-side">
+        <p>Aynı 193 deney, aynı TYMM kazanımları; bambaşka kapılar. Her konsept farklı bir düzen, tipografi, renk dili ve etkileşimle kuruldu. Hiçbirinde canlı deney gösterimi yok — deneyler gerçek uygulamada açılır.</p>
+        <div class="facts" aria-label="Ortak özellikler">
+          <span class="fact">9–12. sınıf</span>
+          <span class="fact">Öğrenci + öğretmen</span>
+          <span class="fact">Telefon · tablet · tahta</span>
+          <span class="fact">Sıfır harici istek</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="rail" role="tablist" aria-label="Tasarım konseptleri" id="rail"></div>
+  </div>
+</header>
+
+<main id="sahne">
+  <section class="stage" aria-label="Seçili konseptin canlı önizlemesi">
+    <div class="wrap">
+      <div class="stage-frame">
+        <div class="chrome">
+          <span class="dots" aria-hidden="true"><i></i><i></i><i></i></span>
+          <span class="url" id="stageUrl">design-explorations/alternatif-anasayfa/01-kara-tahta-kulubu/</span>
+          <div class="chrome-tools">
+            <div class="seg" role="group" aria-label="Önizleme cihazı">
+              <button type="button" data-device-btn="desktop" aria-pressed="true">Masaüstü</button>
+              <button type="button" data-device-btn="tablet" aria-pressed="false">Tablet</button>
+              <button type="button" data-device-btn="phone" aria-pressed="false">Telefon</button>
+            </div>
+            <button type="button" class="btn" id="reloadBtn" title="Önizlemeyi yeniden yükle">Yenile</button>
+            <a class="btn solid" id="openBtn" href="./01-kara-tahta-kulubu/" target="_blank" rel="noopener">Tam ekran aç ↗</a>
+          </div>
+        </div>
+        <div class="stage-view" id="stageView" data-device="desktop">
+          <div class="browser">
+            <iframe id="preview" src="./01-kara-tahta-kulubu/" title="Seçili konseptin canlı önizlemesi" loading="lazy"></iframe>
+          </div>
+        </div>
+      </div>
+      <p class="dev-note">Önizleme canlıdır; kendi içinde kaydırılır. Tam ekranda adres çubuğunda açmak için “Tam ekran aç”ı kullanın. Klavye: <strong>1–6</strong> konsept seçer, <strong>← →</strong> gezinir.</p>
+    </div>
+  </section>
+
+  <section class="wrap dossier" aria-live="polite" id="dossier">
+    <div>
+      <p class="mood" id="dMood"></p>
+      <h2 id="dName"></h2>
+      <p class="lead" id="dLead"></p>
+      <div class="actions">
+        <a class="btn solid" id="dOpen" href="#" target="_blank" rel="noopener">Bu tasarımı tam ekran aç ↗</a>
+        <a class="btn" id="dApp" href="../../index.html?gorunum=katalog">Mevcut uygulamayı aç</a>
+      </div>
+    </div>
+    <div class="dossier-side">
+      <div class="info span2">
+        <h3>İmza fikir</h3>
+        <p id="dSig"></p>
+      </div>
+      <div class="info">
+        <h3>Öğrenciye değeri</h3>
+        <p id="dStudent"></p>
+      </div>
+      <div class="info">
+        <h3>Öğretmene değeri</h3>
+        <p id="dTeacher"></p>
+      </div>
+      <div class="info span2">
+        <h3>Palet · Tipografi</h3>
+        <div class="pal-row" id="dPal"></div>
+        <p style="margin-top:10px" id="dType"></p>
+      </div>
+    </div>
+  </section>
+
+  <section class="block" id="karsilastirma">
+    <div class="wrap">
+      <div class="block-head">
+        <h2>Yan yana bakınca</h2>
+        <p>Hangi tasarım hangi ihtiyaca cevap veriyor? Aynı katalog, altı farklı öncelik sırası.</p>
+      </div>
+      <div class="table-wrap" tabindex="0" role="region" aria-label="Konsept karşılaştırma tablosu">
+        <table class="compare">
+          <thead>
+            <tr><th scope="col">Konsept</th><th scope="col">Karakter</th><th scope="col">Öncelik verdiği şey</th><th scope="col">İmza etkileşim</th><th scope="col">En çok kime</th></tr>
+          </thead>
+          <tbody id="compareBody"></tbody>
+        </table>
+      </div>
+      <p class="table-hint">Tabloyu yatay kaydırabilirsiniz. Tüm konseptler aynı işlev setini taşır: arama, sınıf/tema/düzey filtresi, ders planı, gerçek uygulamaya derin bağlantı.</p>
+    </div>
+  </section>
+
+  <section class="block" id="karar">
+    <div class="wrap">
+      <div class="block-head">
+        <h2>Hangisiyle başlamalı?</h2>
+        <p>Önce hedefinizi seçin; koridor sizi en uygun kapıya götürsün. Karar sizin — buradakiler birer öneri, son söz değil.</p>
+      </div>
+      <div class="guide-grid">
+        <article class="guide">
+          <span class="q">Hedef 1</span>
+          <h3>“Öğrenci sayfayı ilk açtığında ‘bu benim yerim’ desin.”</h3>
+          <p>Kulüp enerjisi, koleksiyon heyecanı veya tanıdık defter dili; üçü de lise çağındaki öğrencinin günlük dilinden konuşur.</p>
+          <a class="pick" href="#01" data-jump="0">Kara Tahta Kulübü, Deney Destesi veya Fizik Defterim →</a>
+        </article>
+        <article class="guide">
+          <span class="q">Hedef 2</span>
+          <h3>“Öğretmen tahtaya yansıtıp 40 dakikalık dersi 2 dakikada hazırlasın.”</h3>
+          <p>Kazanım kodu, düzey ve ders akışı önde; gürültü az. Öğretmen modu sayfanın karakterini bozmadan bilgi yoğunluğunu artırır.</p>
+          <a class="pick" href="#02" data-jump="1">Atölye Tezgâhı, Sefer Tahtası veya Frekans →</a>
+        </article>
+        <article class="guide">
+          <span class="q">Hedef 3</span>
+          <h3>“Okulun koridorunda afiş gibi dursun, akıllı tahtada da net okunsun.”</h3>
+          <p>Uzaktan okunan dev tipografi, güçlü kontrast ve tek ekranda anlaşılan bir hiyerarşi. Projeksiyonda soluklaşmayan renkler.</p>
+          <a class="pick" href="#03" data-jump="2">Frekans 9–12 veya Kara Tahta Kulübü →</a>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <section class="block" id="ekip">
+    <div class="wrap team">
+      <div>
+        <p class="kicker">Nasıl yapıldı?</p>
+        <h2>Tek kişinin zevki değil,<br>ekip disiplini.</h2>
+        <p>Her konsept önce bir sanat yönü brief’iyle başladı; sonra aynı işlev sözleşmesi (arama, filtre, ders planı, erişilebilirlik, çevrimdışı çalışma) üzerine kuruldu. Altı farklı yön aynı anda, birbirinden bağımsız olarak üretildi ve tek bir kalite kapısından geçirildi.</p>
+        <p>Ölçüt basit: sayfa <strong>3 saniyede</strong> ne sunduğunu anlatmalı, <strong>360 pikselden 1920 piksele</strong> kadar dağılmamalı ve <strong>hem öğrenciyi hem öğretmeni</strong> aynı anda karşılamalı.</p>
+        <div class="roles" aria-label="Ekip rolleri">
+          <span class="role">Sanat yönetimi</span>
+          <span class="role">Deneyim tasarımı</span>
+          <span class="role">Fen eğitimi danışmanlığı</span>
+          <span class="role">Erişilebilirlik</span>
+          <span class="role">Frontend mühendisliği</span>
+          <span class="role">Redaksiyon · Türkçe</span>
+          <span class="role">Kalite güvence</span>
+        </div>
+      </div>
+      <ul class="checklist">
+        <li><span><strong>Mevcut sayfaya sıfır müdahale:</strong> <code>index.html</code>, stiller ve betikler değişmedi; tüm çalışmalar ayrı klasörde.</span></li>
+        <li><span><strong>Gerçek veri:</strong> 193 deney, gerçek sınıf/tema/düzey sayıları ve kazanım metinleri katalogdan gelir; uydurma içerik yok.</span></li>
+        <li><span><strong>Canlı deney yok:</strong> sayfalarda simülasyon, canvas deneyi veya iframe yok; “Deneyi aç” gerçek uygulamayı açar.</span></li>
+        <li><span><strong>Çevrimdışı ve hızlı:</strong> framework yok, harici istek yok; fontlar ve varlıklar yerel; sayfa başına tek HTML.</span></li>
+        <li><span><strong>Her cihazda:</strong> 360, 390, 820, 1440 ve 1920 pikselde yatay kaydırma ve konsol hatası sıfır.</span></li>
+        <li><span><strong>Erişilebilir:</strong> klavye ile tam kullanım, görünür odak, AA kontrast, <code>prefers-reduced-motion</code> desteği.</span></li>
+      </ul>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <p><strong>Fizik Stüdyo · Tasarım Koridoru</strong> — 9–12. sınıf TYMM fizik deneyleri için alternatif anasayfa çalışması. Bu sayfa bir karar aracıdır; seçilen yön mevcut uygulamaya taşınmadan önce sizin onayınızı bekler.</p>
+    <div class="fl">
+      <a href="../../index.html">Mevcut uygulama</a>
+      <a href="../../index.html?gorunum=katalog">Deney kataloğu</a>
+      <a href="./README.md">Çalışma notları</a>
+    </div>
+  </div>
+</footer>
+
+<script>
+(function () {
+  'use strict';
+  var CONCEPTS = [
+    {
+      id: '01', slug: '01-kara-tahta-kulubu', short: 'Kara Tahta Kulübü',
+      name: 'Kara Tahta Kulübü',
+      mood: 'Tebeşir · Kulüp posteri · Koyu yeşil',
+      lead: 'Ders zilinden sonra kalan bir fizik kulübünün tahtası. Dev tebeşir harfleri, elle çizilmiş düzenekler ve “öğrenci sırası / öğretmen kürsüsü” anahtarıyla aynı sayfa iki farklı göze hitap ediyor.',
+      sig: 'Öğrenci sırası ↔ Öğretmen kürsüsü anahtarı: seçime göre deney satırları sadeleşir ya da kazanım kodu, düzey ve tam kazanım öne çıkar. Ders planı, kürsüdeki “not defteri” panelinde toplanır.',
+      student: 'Kulüp afişi enerjisi, tebeşirle çizilmiş sarkaç–prizma–dalga, “Günün deneyi” bileti ve tek dokunuşla deneye atlama.',
+      teacher: 'Öğretmen kürsüsü modu; 40 dakikalık Tahmin et → Kur → Ölç → Tartış akışı ve akışa uygun gerçek deneyleri tek tıkla plana ekleme.',
+      palette: ['#10231D', '#F3EEDF', '#F2D25C', '#F29A8F'],
+      type: 'Anton (başlık) · Caveat (el yazısı not) · Outfit (gövde) · JetBrains Mono (kod)',
+      character: 'Sıcak, samimi, “okulun en sevilen kulübü”',
+      priority: 'Merak + öğretmenin sınıf içi akışı',
+      interaction: 'Öğrenci sırası / Öğretmen kürsüsü + not defteri plan paneli',
+      audience: 'Öğrenciyi cesaretlendirmek isteyen öğretmen'
+    },
+    {
+      id: '02', slug: '02-atolye-tezgahi', short: 'Atölye Tezgâhı',
+      name: 'Atölye Tezgâhı',
+      mood: 'Güvenlik sarısı · Maker atölyesi · Pegboard',
+      lead: 'Fizik kitaplardan değil, tezgâhtan öğrenilir. Pegboard duvarı, boyayla yazılmış kocaman “193” ve üç adımda düzeneğini seçtiğin bir iş emri tezgâhı: “Fiziğe ellemek gerek.”',
+      sig: '“Düzeneğini seç” iş emri: Sınıf → Ünite → Deney adımlarıyla seçim yapılır, sağdaki iş emri fişi gerçek kazanım ve düzeyle anında güncellenir; deney açılır ya da sepete eklenir.',
+      student: 'Maker/atölye dili, sarı-lacivert kontrast, alet duvarı ve kendi düzeneğini seçme hissi. “Derse ekle” yerine “Sepete ekle” — somut ve eğlenceli.',
+      teacher: 'Kazanım odaklı iş emri fişi, sınıfın temasına göre hazır “sepet” önerileri ve sekiz saniyede hazırlanan ders planı.',
+      palette: ['#F5C518', '#13264A', '#F7F3E8', '#E2482B'],
+      type: 'Bricolage Grotesque (başlık) · Outfit (gövde) · JetBrains Mono (etiket)',
+      character: 'Enerjik, üretken, “hemen başla” diyen',
+      priority: 'Yaparak öğrenme + düzeneğe hızlı ulaşma',
+      interaction: '3 adımlı iş emri tezgâhı + Atölye Sepeti',
+      audience: 'Deneyap / atölye ruhunu ana sayfaya taşımak isteyenler'
+    },
+    {
+      id: '03', slug: '03-frekans', short: 'Frekans 9–12',
+      name: 'Frekans 9–12',
+      mood: 'İsviçre tipografisi · Kobalt · Radyo kadranı',
+      lead: 'Fizik yayında: 9’dan 12’ye dört frekans, 193 deney tek verici. Kobalt ve turuncu bloklarla kurulmuş, kültür dergisi kapağı kadar iddialı bir tipografik poster.',
+      sig: 'Frekans kadranı: 9 • 10 • 11 • 12 • TÜMÜ arasında gezinince katalog filtrelenir, “Bu frekansta öne çıkan” alanı o sınıftan gerçek bir deneyi tanıtır; katalog bir “çalma listesi” gibi okunur.',
+      student: 'Cesur başlık, sınıfını “tune etme” hissi, hızlı tarama ve bol nefes alan bir sayfa. Uzaktan bile okunur.',
+      teacher: 'Kazanım kodu ve düzey satır sonlarında; “Öğretmenin çalma listesi” koyu bantta planı toplar, bağlantı tek tıkla paylaşılır.',
+      palette: ['#1B36E0', '#FF5B2E', '#F4EFE3', '#101010'],
+      type: 'Unbounded (başlık) · Outfit (gövde) · JetBrains Mono (veri)',
+      character: 'Modern, grafik, kendinden emin',
+      priority: 'Tipografik etki + hızlı tarama',
+      interaction: 'Frekans kadranı + “çalma listesi” katalog',
+      audience: 'Okul koridorunda ve projeksiyonda güçlü durmasını isteyenler'
+    },
+    {
+      id: '04', slug: '04-sefer-tahtasi', short: 'Sefer Tahtası',
+      name: 'Sefer Tahtası',
+      mood: 'Split-flap tabela · Gece siyahı · Kehribar',
+      lead: '“Fizik bir soruyla başlar.” Havalimanı kalkış tahtası gibi harf harf dönen bir soru panosu; her soru, cevabını arayan üç gerçek deneye bağlanıyor. Karanlık, keskin ve sinematik.',
+      sig: 'Split-flap soru panosu: “Soru değiştir” ile gerçek bir merak sorusu harf harf döner, altında o soruyu açan üç deney çipi çıkar. Katalog “Bugünün seferleri” tabelasında satır satır listelenir.',
+      student: 'Soru panosu merakı tetikler; “Gökyüzü neden mavi?” gibi bir sorudan deneye geçmek konuyu anlamlı kılar. Havalimanı tabelası çocukluktan tanıdık bir arayüz.',
+      teacher: 'Kazanım ve düzey bilgisi tabela satırlarında; “Öğretmen kontuarı” 40 dakikalık dersi özetler, ders planı bir “biniş kartı”na dönüşür ve paylaşılır.',
+      palette: ['#0A0B0D', '#F1E9D8', '#FFB000', '#7BE495'],
+      type: 'Space Mono (flap karoları) · Bricolage Grotesque (başlık) · Outfit (gövde)',
+      character: 'Sinematik, keskin, bulmaca gibi',
+      priority: 'Soru sorma + deneyle cevap bulma',
+      interaction: 'Split-flap soru panosu + “Bugünün seferleri” tabelası + biniş kartı plan',
+      audience: 'Merak temelli girişi güçlü kılmak isteyenler'
+    },
+    {
+      id: '05', slug: '05-fizik-defterim', short: 'Fizik Defterim',
+      name: 'Fizik Defterim',
+      mood: 'Kareli defter · Studygram · Fosforlu sarı',
+      lead: 'Öğrencinin sırasında duran kareli defterin kendisi. Spiral cilt, sınıf sekmeleri, bantla yapıştırılmış keşif kartları ve “öğrenci defteri / öğretmen föyü” anahtarıyla sıcak ama düzenli.',
+      sig: 'Sınıf sekmeleri: defterin kenarından taşan 9 / 10 / 11 / 12 sekmeleri sayfayı çevirir gibi filtreler. Öğrenci defteri ↔ Öğretmen föyü anahtarı dekoru geri çeker, kazanım ve düzeni öne çıkarır.',
+      student: 'Not tuttuğu defterin dili, fosforlu başlıklar, elle yazılmış “bugün ne deniyoruz?” notu ve yapıştırılmış keşif kartları. Yadırgamadan kullanır.',
+      teacher: 'Öğretmen föyü modunda bantlar ve el yazısı sakinleşir; tam kazanım, beceri kodu, düzey ve 40 dakikalık hafta planı tek bakışta görünür.',
+      palette: ['#FBF6EA', '#1E2B52', '#FFE45C', '#FF8FA3'],
+      type: 'Caveat (el yazısı) · Outfit (başlık/gövde) · JetBrains Mono (kod)',
+      character: 'Tanıdık, içten, düzenli',
+      priority: 'Öğrencinin sahiplenmesi + defter disiplini',
+      interaction: 'Sınıf sekmeleri + Öğrenci defteri / Öğretmen föyü anahtarı + not kartları',
+      audience: 'Öğrenciyle ilk temasta sıcak bir bağ kurmak isteyenler'
+    },
+    {
+      id: '06', slug: '06-deney-destesi', short: 'Deney Destesi',
+      name: 'Deney Destesi',
+      mood: 'Koleksiyon kartı · Kadife mor · Folyo altın',
+      lead: 'Her deney bir kart, 193 kartlık bir koleksiyon. Kadife masada yelpaze gibi açılan kartlar, dokuz tema amblemi ve “Kart çek” düğmesiyle ders, keşif oyununa dönüşüyor — ama altın çerçevenin içi ciddi kazanım.',
+      sig: 'Kart çek: Desteden 3D dönerek yeni bir deney kartı gelir; kod, tema amblemi, kazanım ve “Deneyi aç / Desteme ekle” birlikte gelir. Katalog, seri amblemli kart koleksiyonu olarak taranır.',
+      student: 'Koleksiyon kartı heyecanı, sürprizli kart çekme, temaya göre seri toplama hissi ve kart üstünde tek bakışta okunan bilgi.',
+      teacher: '“Öğretmen destesi” hazır setler: keşif veya ölçüm odaklı üç–dört kartı tek tıkla plana ekleme; kazanım ve düzey her kartın künyesinde.',
+      palette: ['#1A1021', '#E9B85C', '#9FE3C2', '#F8EFDD'],
+      type: 'Fraunces (başlık) · Outfit (gövde) · JetBrains Mono (kod)',
+      character: 'Lüks, meraklı, “koleksiyoncu”',
+      priority: 'Keşfin oyunlaştırılmış heyecanı',
+      interaction: 'Kart çek + 9 tema amblemi + Ders Destesi',
+      audience: 'Öğrenci katılımını en üst çıkaracak bir giriş arayanlar'
+    }
+  ];
+
+  var idx = 0;
+  var rail = document.getElementById('rail');
+  var preview = document.getElementById('preview');
+  var stageView = document.getElementById('stageView');
+  var stageUrl = document.getElementById('stageUrl');
+  var reloadBtn = document.getElementById('reloadBtn');
+  var openBtn = document.getElementById('openBtn');
+
+  function el(id) { return document.getElementById(id); }
+  function esc(s) { return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
+
+  function renderRail() {
+    rail.innerHTML = CONCEPTS.map(function (c, i) {
+      return '<button type="button" class="tab" role="tab" id="tab-' + c.id + '" aria-selected="' + (i === idx) + '" aria-controls="sahne" tabindex="' + (i === idx ? '0' : '-1') + '" data-i="' + i + '">' +
+        '<span class="no">' + c.id + ' / 06</span>' +
+        '<span class="nm">' + esc(c.short) + '</span>' +
+        '<span class="md">' + esc(c.mood) + '</span>' +
+        '<span class="sw" aria-hidden="true">' + c.palette.map(function (p) { return '<i style="background:' + p + '"></i>'; }).join('') + '</span>' +
+        '</button>';
+    }).join('');
+  }
+
+  function renderCompare() {
+    el('compareBody').innerHTML = CONCEPTS.map(function (c, i) {
+      return '<tr>' +
+        '<th scope="row"><a href="#' + c.id + '" data-jump="' + i + '" style="text-decoration:none">' + esc(c.name) + '</a>' +
+        '<span class="swatches" aria-hidden="true">' + c.palette.map(function (p) { return '<i style="background:' + p + '"></i>'; }).join('') + '</span></th>' +
+        '<td>' + esc(c.character) + '</td>' +
+        '<td>' + esc(c.priority) + '</td>' +
+        '<td>' + esc(c.interaction) + '</td>' +
+        '<td>' + esc(c.audience) + '</td>' +
+        '</tr>';
+    }).join('');
+  }
+
+  function applyHash() {
+    var h = (location.hash || '').replace('#', '');
+    if (/^\d$/.test(h)) { idx = Math.max(0, Math.min(5, Number(h) - 1)); return true; }
+    return false;
+  }
+
+  function select(i, opts) {
+    opts = opts || {};
+    idx = (i + CONCEPTS.length) % CONCEPTS.length;
+    var c = CONCEPTS[idx];
+    var url = './' + c.slug + '/';
+    preview.src = url;
+    preview.title = c.short + ' canlı önizleme';
+    openBtn.href = url;
+    stageUrl.textContent = 'design-explorations/alternatif-anasayfa/' + c.slug + '/';
+    el('dMood').textContent = c.mood;
+    el('dName').textContent = c.name;
+    el('dLead').textContent = c.lead;
+    el('dSig').textContent = c.sig;
+    el('dStudent').textContent = c.student;
+    el('dTeacher').textContent = c.teacher;
+    el('dPal').innerHTML = c.palette.map(function (p) { return '<span class="pal"><i style="background:' + p + '"></i>' + p + '</span>'; }).join('') + '<span class="pal" style="margin-left:auto"><strong>' + esc(c.character) + '</strong></span>';
+    el('dType').textContent = c.type;
+    el('dOpen').href = url;
+    el('dApp').href = '../../index.html?gorunum=katalog';
+    rail.querySelectorAll('.tab').forEach(function (b) {
+      var on = Number(b.dataset.i) === idx;
+      b.setAttribute('aria-selected', String(on));
+      b.tabIndex = on ? 0 : -1;
+    });
+    document.title = c.short + ' — Tasarım Koridoru · Fizik Stüdyo';
+    if (opts.hash !== false && history.replaceState) {
+      try { history.replaceState(null, '', '#' + c.id); } catch (_) {}
+    }
+    if (opts.scroll) {
+      document.getElementById('sahne').scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+  }
+
+  rail.addEventListener('click', function (e) {
+    var b = e.target.closest('.tab');
+    if (b) select(Number(b.dataset.i), { scroll: true });
+  });
+  rail.addEventListener('keydown', function (e) {
+    var b = e.target.closest('.tab');
+    if (!b) return;
+    if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
+      e.preventDefault();
+      var next = (Number(b.dataset.i) + (e.key === 'ArrowRight' ? 1 : -1) + CONCEPTS.length) % CONCEPTS.length;
+      select(next, { scroll: false });
+      rail.querySelector('#tab-' + CONCEPTS[next].id).focus();
+    } else if (e.key === 'Home' || e.key === 'End') {
+      e.preventDefault();
+      var t = e.key === 'Home' ? 0 : CONCEPTS.length - 1;
+      select(t, { scroll: false });
+      rail.querySelector('#tab-' + CONCEPTS[t].id).focus();
+    }
+  });
+
+  document.addEventListener('click', function (e) {
+    var j = e.target.closest('[data-jump]');
+    if (j) {
+      e.preventDefault();
+      select(Number(j.dataset.jump), { scroll: true });
+      return;
+    }
+    var d = e.target.closest('[data-device-btn]');
+    if (d) {
+      var device = d.dataset.deviceBtn;
+      stageView.dataset.device = device;
+      document.querySelectorAll('[data-device-btn]').forEach(function (x) { x.setAttribute('aria-pressed', String(x === d)); });
+      // iframe yüksekliği cihaza göre
+      preview.style.height = device === 'phone' ? '720px' : device === 'tablet' ? '860px' : '760px';
+      return;
+    }
+  });
+
+  reloadBtn.addEventListener('click', function () {
+    preview.src = './' + CONCEPTS[idx].slug + '/?t=' + Date.now();
+  });
+
+  window.addEventListener('hashchange', function () { if (applyHash()) select(idx, { hash: false }); });
+
+  document.addEventListener('keydown', function (e) {
+    if (e.metaKey || e.ctrlKey || e.altKey) return;
+    var tag = (e.target && e.target.tagName) || '';
+    if (/INPUT|TEXTAREA|SELECT/.test(tag)) return;
+    if (e.key >= '1' && e.key <= '6') { select(Number(e.key) - 1, { scroll: false }); rail.querySelector('#tab-' + CONCEPTS[idx].id).focus(); }
+  });
+
+  renderRail();
+  renderCompare();
+  applyHash();
+  select(idx, { hash: false });
+})();
+</script>
+</body>
+</html>

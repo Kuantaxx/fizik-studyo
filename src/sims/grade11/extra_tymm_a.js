@@ -4,7 +4,7 @@ import * as studioArt from '../studio_illustration.js';
  * FİZ.11.1.6, FİZ.11.1.7, FİZ.11.1.10,
  * FİZ.11.2.3, FİZ.11.2.4, FİZ.11.2.8, FİZ.11.2.6, FİZ.11.2.10, FİZ.11.2.11, FİZ.11.2.12
  */
-import { CONST, clamp, lerp, deg2rad, rad2deg, fmt, sci, rk4Step, solveDryFriction, bankedTurnBalance, inductionCoilState, electromagnetState } from '../../core/math.js';
+import { CONST, clamp, lerp, deg2rad, rad2deg, fmt, sci, rk4Step, solveDryFriction, bankedTurnBalance, inductionCoilState, electromagnetForceN, electromagnetState } from '../../core/math.js';
 import { PALETTE } from '../../core/canvas2d.js';
 import { drawSimSprite } from '../realistic_sprites.js';
 import { addFieldBench3D, addFieldRotorStand3D } from '../../core/rigs3d_g11.js';
@@ -92,66 +92,12 @@ function drawPoleShoeA(lab, wx, wy, wWorld, hWorld, pole, benchY) {
 }
 
 function drawTubularDynamometer(lab, hookX, pullX, yWorld, forceVal, maxForce = 80) {
-  const ctx = lab.ctx;
-  const pHook = lab.toScreen(hookX, yWorld);
-  const pPull = lab.toScreen(pullX, yWorld);
-  const span = Math.max(36, pPull.x - pHook.x);
-
-  ctx.save();
-  // Brass tie eyelet on block
-  ctx.strokeStyle = '#eab308';
-  ctx.lineWidth = 2.6;
-  ctx.beginPath();
-  ctx.arc(pHook.x + 3.5, pHook.y, 4.5, 0, Math.PI * 2);
-  ctx.stroke();
-
-  // Translucent acrylic graduated housing tube
-  const tubeX = pHook.x + 8;
-  const tubeW = Math.max(26, span - 18);
-  const tubeGrad = ctx.createLinearGradient(0, pHook.y - 12, 0, pHook.y + 12);
-  tubeGrad.addColorStop(0, lab.isDark ? 'rgba(148, 163, 184, 0.30)' : 'rgba(255, 255, 255, 0.85)');
-  tubeGrad.addColorStop(0.32, lab.isDark ? 'rgba(30, 41, 59, 0.55)' : 'rgba(226, 232, 240, 0.72)');
-  tubeGrad.addColorStop(1, lab.isDark ? 'rgba(15, 23, 42, 0.78)' : 'rgba(148, 163, 184, 0.55)');
-  ctx.fillStyle = tubeGrad;
-  ctx.strokeStyle = '#94a3b8';
-  ctx.lineWidth = 1.4;
-  ctx.beginPath();
-  ctx.roundRect(tubeX, pHook.y - 11.5, tubeW, 23, 5);
-  ctx.fill();
-  ctx.stroke();
-
-  // Graduated Newton calibration ticks along top edge of tube
-  const nTicks = 8;
-  ctx.strokeStyle = lab.isDark ? 'rgba(226, 232, 240, 0.52)' : 'rgba(51, 65, 85, 0.55)';
-  ctx.lineWidth = 1;
-  for (let i = 1; i < nTicks; i++) {
-    const tx = tubeX + (i / nTicks) * tubeW;
-    const major = i % 2 === 0;
-    ctx.beginPath();
-    ctx.moveTo(tx, pHook.y - 11);
-    ctx.lineTo(tx, pHook.y - (major ? 4.5 : 7.5));
-    ctx.stroke();
-  }
-
-  // Red sliding indicator sleeve showing force fraction
-  const frac = clamp(forceVal / Math.max(1, maxForce), 0.05, 0.95);
-  const indX = tubeX + frac * (tubeW - 6);
-  ctx.fillStyle = PALETTE.red;
-  ctx.fillRect(indX, pHook.y - 10, 4.5, 20);
-
-  // Brass end cap & ergonomic pull ring
-  ctx.fillStyle = '#ca8a04';
-  ctx.beginPath();
-  ctx.roundRect(tubeX + tubeW - 3, pHook.y - 9, 6, 18, 2);
-  ctx.fill();
-  ctx.strokeStyle = '#f59e0b';
-  ctx.lineWidth = 2.6;
-  ctx.beginPath();
-  ctx.arc(pPull.x + 2, pPull.y, 6, 0, Math.PI * 2);
-  ctx.stroke();
-  ctx.restore();
-
-  lab.drawSpring(hookX + 0.14, yWorld, pullX - 0.16, yWorld, 7, 0.18, PALETTE.amber);
+  lab.drawDynamometer(hookX, yWorld, pullX, yWorld, forceVal, maxForce, {
+    color: PALETTE.amber,
+    halfH: 11,
+    coils: 7,
+    springWidth: 0.18
+  });
 }
 
 function fluxSection(B, A, thetaDeg) {
@@ -199,8 +145,8 @@ export const GRADE11_EXTRA_A = [
       { id: 'powered', label: 'Bobin akımı', type: 'select', default: 0, options: [
         { value: 0, label: 'Kesik' }, { value: 1, label: 'Var' }
       ] },
-      { id: 'coilCurrent', label: 'Akım Şiddeti', min: 0.5, max: 5, step: 0.5, default: 3, unit: 'A' },
-      { id: 'turns', label: 'Sarım Sayısı', min: 100, max: 600, step: 50, default: 300, unit: 'sarım' },
+      { id: 'coilCurrent', label: 'Akım Şiddeti', visibleWhen: (st) => Number(st.powered) === 1, min: 0.5, max: 5, step: 0.5, default: 3, unit: 'A' },
+      { id: 'turns', label: 'Sarım Sayısı', visibleWhen: (st) => Number(st.powered) === 1, min: 100, max: 600, step: 50, default: 300, unit: 'sarım' },
       { id: 'loadKg', label: 'Demir Yük Kütlesi', visibleWhen: (st) => st.device === 'crane', min: 100, max: 1500, step: 100, default: 600, unit: 'kg' }
     ],
     presets: [
@@ -241,7 +187,7 @@ export const GRADE11_EXTRA_A = [
       const steel = lab.isDark ? '#687d91' : '#5d7186';
       const brass = '#ac7537';
       const stateColor = lab.isDark ? '#fcd34d' : '#854d0e';
-      lab.setView(0, 0, 11.3, '', 7.7);
+      lab.setView(0, 0, 11.3, '', 7);
       lab.drawStudioBay({ mode: 'em' });
 
       lab.queueLabel(isCrane ? 'Hurda vinci' : 'Elektromekanik röle', 0, 2.96, {
@@ -520,7 +466,7 @@ export const GRADE11_EXTRA_A = [
           primaryLabel: 'Elektromıknatıs çekimi',
           secondaryLabel: crane ? 'Yük ağırlığı (G)' : 'Yay eşiği',
           secondaryColor: PALETTE.amber,
-          curveFn: (xNi) => 9.8 * Math.pow(xNi / 900, 2),
+          curveFn: (xNi) => electromagnetForceN(xNi) / 1000,
           secondaryFn: () => threshN / 1000,
           point: { x: ni, y: fMagN / 1000 }
         }
@@ -797,7 +743,7 @@ export const GRADE11_EXTRA_A = [
     outcome: 'Farklı yüzey ve yüklerle yaptığı ölçümlerden sürtünme kuvveti için bir model önerir.',
     context: 'Aynı dikdörtgenler prizması bloğun geniş, orta ve dar yüzeyleri üzerinde sabit hızla çekilmesi.',
     steps: [
-      'Tahmin Et: Bloğu sırasıyla Geniş (0.24 m²), Orta (0.12 m²) ve Dar (0.06 m²) yüzeyi üzerine yerleştir.',
+      'Tahmin Et: Aynı bloğu geniş yüzeyinden dar yüzeyine çevirip sabit hızla çektiğinde kinetik sürtünme kuvveti ve taban basıncı nasıl değişir?',
       'Gözle: Kütleyi ve zemini aynı tutarak temas alanını değiştir. Basınç ve dinamometre ölçümlerini kaydet.',
       'Açıkla: Kütleyi ve yüzey türünü ayrı ayrı değiştirdiğinde ne gözledin? Sürtünmeyi hangi verilerle açıklayabilirsin?'
     ],
@@ -1032,58 +978,105 @@ export const GRADE11_EXTRA_A = [
     grade: 11,
     theme: 'Kuvvet ve Hareket',
     mode: '2d',
-    title: 'Eğimli Viraj ve Merkezcil Kuvvet',
-    skill: 'FBAB9 • Kuvvet Diyagramı ve Vektör Analizi',
-    outcome: 'Eğimli virajda merkezcil kuvvetin normal kuvvetin yatay bileşeni ve sürtünme kuvveti tarafından nasıl sağlandığını analiz eder.',
-    context: 'Eğimli bisiklet velodromu ve otoyol virajlarında sürtünmesiz ideal hız ile güvenli hız aralığı.',
+    title: 'Çembersel Hareket Modelleme ve Viraj',
+    skill: 'FBAB10 • Tümevarımsal Akıl Yürütme',
+    outcome: 'Düzgün çembersel hareketin yarıçap, periyot, frekans, açısal hız, çizgisel hız, merkezcil ivme ve merkezcil kuvvet değişkenleri arasındaki ilişkileri deney verileriyle modeller ve eğimli viraja uygular.',
+    context: 'Döner laboratuvar tablasında fotoselli periyot ölçümü ve merkezcil kuvvet dinamometresi ile değişken modelleme; ardından eğimli velodrom virajında güvenli hız analizi.',
     steps: [
-      'Tahmin Et: Eğimli bir virajda sürtünme sıfır olduğunda dahi araç hangi hızda güvenli dönebilir? Bu hız aracın kütlesine bağlı mıdır?',
-      'Gözle: Sürtünmeyi sıfır yapıp eğim açısı, yarıçap ve araç hızını değiştir; ardından sürtünmeyi artırarak güvenli hız aralığını karşılaştır.',
-      'Açıkla: Merkezcil kuvvetin normal kuvvet ve sürtünme bileşenlerinden nasıl oluştuğunu, viraj eğiminin güvenlik katkısını açıkla.'
+      'Tahmin Et: Düzgün çembersel hareket yapan bir cismin yörünge yarıçapı sabitken periyodu yarıya inerse çizgisel sürati ve merkezcil kuvveti nasıl değişir?',
+      'Gözle: 1. ekranda yarıçap, periyot ve kütleyi sırayla değiştirerek fotosel geçişlerini, dinamometre okumalarını ve çizilen grafikleri incele; ardından 2. ekranda eğimli viraja geç.',
+      'Açıkla: Değişkenler arasındaki doğrusal, ters veya karesel ilişkileri genelle; eğim açısı, yarıçap ve sürtünmenin güvenli dönüş hız aralığını nasıl belirlediğini kuvvet bileşenleriyle açıkla.'
     ],
-    misconception: 'Virajda araca dışa doğru gerçek bir "merkezkaç kuvveti" etki ettiği sanılır. Oysa eylemsiz gözlem çerçevesinde dışa doğru kuvvet yoktur; merkeze doğru net merkezcil kuvvet aracı dairesel yörüngede tutar.',
-    boundary: 'Kesitte, seçilen hızda dairesel hareket için gereken kuvvetler gösterilir. Kayma başladıktan sonraki araç yörüngesi çözümlenmez.',
+    misconception: 'Periyot arttıkça çizgisel süratin artacağı veya virajda araca dışa doğru gerçek bir "merkezkaç kuvveti" etki ettiği sanılır. Oysa periyot büyüdükçe dönüş yavaşlar; merkeze doğru net merkezcil kuvvet cismi dairesel yörüngede tutar.',
+    boundary: 'Modelleme ekranında sürtünmesiz yatay düzlemde düzgün çembersel hareket alınır; viraj ekranında kayma başladıktan sonraki araç yörüngesi çözümlenmez.',
     legend: [
-      { color: PALETTE.emerald, label: 'Normal Kuvvet' },
-      { color: PALETTE.orange, label: 'Ağırlık' },
-      { color: PALETTE.red, label: 'Gerekli Merkezcil Kuvvet' },
-      { color: PALETTE.amber, label: 'Statik Sürtünme' }
+      { color: PALETTE.emerald, label: 'Çizgisel Hız / Normal Kuvvet' },
+      { color: PALETTE.orange, label: 'Merkezcil İvme / Ağırlık' },
+      { color: PALETTE.red, label: 'Merkezcil Kuvvet' },
+      { color: PALETTE.amber, label: 'Fotosel / Statik Sürtünme' }
+    ],
+    screens: [
+      { id: 'model', label: '1. Değişken Modelleme' },
+      { id: 'banked', label: '2. Eğimli Viraj' }
     ],
     controls: [
-      { id: 'theta', label: 'Eğim Açısı', min: 5, max: 45, step: 1, default: 25, unit: '°' },
-      { id: 'r', label: 'Viraj Yarıçapı', min: 15, max: 100, step: 5, default: 40, unit: 'm' },
-      { id: 'v', label: 'Araç Hızı', min: 5, max: 40, step: 0.01, default: 13.5, unit: 'm/s' },
-      { id: 'muS', label: 'Sürtünme Katsayısı', min: 0, max: 0.8, step: 0.05, default: 0.25, unit: '' }
+      { id: 'rModel', label: 'Yarıçap (r)', screen: 'model', min: 0.5, max: 3.0, step: 0.1, default: 1.5, unit: 'm' },
+      { id: 'period', label: 'Periyot (T)', screen: 'model', min: 0.5, max: 6.0, step: 0.1, default: 2.0, unit: 's' },
+      { id: 'mass', label: 'Kütle (m)', screen: 'model', min: 0.5, max: 5.0, step: 0.5, default: 2.0, unit: 'kg' },
+      {
+        id: 'graphMode',
+        label: 'İncelenen İlişki',
+        screen: 'model',
+        type: 'select',
+        default: 'v_r',
+        options: [
+          { value: 'v_r', label: 'Çizgisel Sürat – Yarıçap' },
+          { value: 'v_T', label: 'Çizgisel Sürat – Periyot' },
+          { value: 'a_v', label: 'Merkezcil İvme – Sürat' },
+          { value: 'F_r', label: 'Merkezcil Kuvvet – Yarıçap' },
+          { value: 'F_w', label: 'Merkezcil Kuvvet – Açısal Hız' }
+        ]
+      },
+      { id: 'theta', label: 'Eğim Açısı', screen: 'banked', min: 5, max: 45, step: 1, default: 25, unit: '°' },
+      { id: 'r', label: 'Viraj Yarıçapı', screen: 'banked', min: 15, max: 100, step: 5, default: 40, unit: 'm' },
+      { id: 'v', label: 'Araç Hızı', screen: 'banked', min: 5, max: 40, step: 0.01, default: 13.5, unit: 'm/s' },
+      { id: 'muS', label: 'Sürtünme Katsayısı', screen: 'banked', min: 0, max: 0.8, step: 0.05, default: 0.25, unit: '' }
     ],
     presets: [
-      { label: 'İdeal Hız', values: { theta: 25, r: 40, v: 13.66, muS: 0 } },
-      { label: 'Yüksek Hız', values: { theta: 25, r: 40, v: 20, muS: 0.35 } },
-      { label: 'Dik Viraj', values: { theta: 38, r: 30, v: 15.2, muS: 0.2 } }
+      { label: 'Temel Veri Seti', targetScreen: 'model', values: { rModel: 1.5, period: 2.0, mass: 2.0, graphMode: 'v_r' } },
+      { label: 'Periyot Değişimi', targetScreen: 'model', values: { rModel: 1.5, period: 1.0, mass: 2.0, graphMode: 'v_T' } },
+      { label: 'Merkezcil İvme', targetScreen: 'model', values: { rModel: 2.0, period: 1.5, mass: 2.0, graphMode: 'a_v' } },
+      { label: 'Kuvvet – Açısal Hız', targetScreen: 'model', values: { rModel: 1.5, period: 1.2, mass: 3.0, graphMode: 'F_w' } },
+      { label: 'Viraj: İdeal Hız', targetScreen: 'banked', values: { theta: 25, r: 40, v: 13.66, muS: 0 } },
+      { label: 'Viraj: Yüksek Hız', targetScreen: 'banked', values: { theta: 25, r: 40, v: 20, muS: 0.35 } }
     ],
     probe: {
-      question: 'Sürtünmesiz, θ eğim açılı ve r yarıçaplı bir virajı kaymadan güvenle dönebilmek için gerekli ideal hızda merkezcil kuvveti hangi kuvvet bileşeni sağlar?',
+      question: 'Düzgün çembersel hareket yapan bir cismin yörünge yarıçapı sabit tutulup periyodu yarıya indirilirse, çizgisel sürati ve merkezcil ivmesi nasıl değişir?',
       options: [
-        'Ağırlığın eğime paralel bileşeni',
-        'Normal kuvvetin yatay bileşeni',
-        'Normal kuvvetin düşey bileşeni',
-        'Dışa doğru merkezkaç kuvveti'
+        'Sürati yarıya iner, merkezcil ivmesi dörtte birine düşer.',
+        'Sürati iki katına çıkar, merkezcil ivmesi dört katına çıkar.',
+        'Sürati iki katına çıkar, merkezcil ivmesi iki katına çıkar.',
+        'Sürati sabit kalır, yalnızca merkezcil ivmesi iki katına çıkar.'
       ],
       correct: 1,
-      explanation: 'Sürtünmesiz eğimli virajda normal kuvvetin düşey bileşeni ağırlığı dengeler, yatay bileşeni ise doğrudan merkeze yönelerek merkezcil kuvveti sağlar.'
+      explanation: 'Periyot yarıya indiğinde birim zamandaki tur sayısı (frekans) ve açısal hız iki katına çıkar; bu nedenle çizgisel sürat iki katına, merkezcil ivme ise dört katına yükselir.'
     },
     init(st) {
       st.dashPhase = 0;
       st.finished = false;
       st.slipOff = 0;
       st.slipVel = 0;
+      st.modelAngle = 0.45;
+      st.revCount = 0;
+      st.gateFlash = 0;
     },
-    onControlChange(st) {
+    onControlChange(st, id) {
       st.finished = false;
       st.slipOff = 0;
       st.slipVel = 0;
+      if (id === 'activeScreen') {
+        st.revCount = 0;
+        st.gateFlash = 0;
+      }
     },
     update(st, dt) {
       const d = clamp(dt || 0, 0, 0.05);
+      if (st.activeScreen !== 'banked') {
+        const T = clamp(Number(st.period) || 2.0, 0.5, 6.0);
+        const omega = (2 * Math.PI) / T;
+        const prev = st.modelAngle || 0;
+        const next = prev + omega * d;
+        const prevTurn = Math.floor(prev / (2 * Math.PI));
+        const nextTurn = Math.floor(next / (2 * Math.PI));
+        if (nextTurn > prevTurn) {
+          st.revCount = (st.revCount || 0) + (nextTurn - prevTurn);
+          st.gateFlash = 1.0;
+        } else {
+          st.gateFlash = Math.max(0, (st.gateFlash || 0) - d * 2.8);
+        }
+        st.modelAngle = next;
+        return;
+      }
       st.dashPhase = ((st.dashPhase || 0) + d * Math.max(0.5, Number(st.v) || 10) * 0.45) % 1000;
       const bal = bankedTurnBalance(st);
       if (!Number.isFinite(st.slipOff)) { st.slipOff = 0; st.slipVel = 0; }
@@ -1100,6 +1093,258 @@ export const GRADE11_EXTRA_A = [
     },
     render2D(lab, st) {
       const ctx = lab.ctx;
+      const portrait = lab.width - lab.insets.left - lab.insets.right < 560;
+
+      if (st.activeScreen !== 'banked') {
+        // Screen 1: MEB TYMM FİZ.11.1.10 — Stüdyo Kalitesinde Değişken Modelleme Laboratuvarı
+        const r = clamp(Number(st.rModel) || 1.5, 0.5, 3.0);
+        const T = clamp(Number(st.period) || 2.0, 0.5, 6.0);
+        const m = clamp(Number(st.mass) || 2.0, 0.5, 5.0);
+        const omega = (2 * Math.PI) / T;
+        const v = omega * r;
+        const ac = omega * omega * r;
+        const Fm = m * ac;
+        const ang = st.modelAngle || 0.45;
+        const mx = r * Math.cos(ang);
+        const my = r * Math.sin(ang);
+
+        lab.setView(portrait ? 0 : 0.65, 0, portrait ? 7.8 : 10.8, 'm', 7.8);
+        lab.drawStudioBay({ mode: 'mechanics' });
+
+        const p0 = lab.toScreen(0, 0);
+        const diskR = 3.35 * lab.scale;
+        const rPx = r * lab.scale;
+
+        ctx.save();
+        // Octagonal precision optical tracking deck beneath turntable
+        const octR = 3.92 * lab.scale;
+        ctx.save();
+        ctx.shadowColor = 'rgba(0,0,0,0.34)';
+        ctx.shadowBlur = 18;
+        ctx.shadowOffsetY = 6;
+        ctx.fillStyle = lab.isDark ? '#14232d' : '#d5e0da';
+        ctx.beginPath();
+        for (let i = 0; i < 8; i++) {
+          const a = ((i + 0.5) / 4) * Math.PI;
+          const ox = p0.x + Math.cos(a) * octR;
+          const oy = p0.y + Math.sin(a) * octR;
+          if (i === 0) ctx.moveTo(ox, oy);
+          else ctx.lineTo(ox, oy);
+        }
+        ctx.closePath();
+        ctx.fill();
+        ctx.restore();
+
+        ctx.strokeStyle = lab.isDark ? '#4a6b73' : '#6b8c85';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        for (let i = 0; i < 8; i++) {
+          const a = ((i + 0.5) / 4) * Math.PI;
+          const ox = p0.x + Math.cos(a) * octR;
+          const oy = p0.y + Math.sin(a) * octR;
+          if (i === 0) ctx.moveTo(ox, oy);
+          else ctx.lineTo(ox, oy);
+        }
+        ctx.closePath();
+        ctx.stroke();
+
+        // Brushed-alloy rotary platen with recessed bevel shadow & brass perimeter collar
+        ctx.save();
+        ctx.shadowColor = 'rgba(0,0,0,0.32)';
+        ctx.shadowBlur = 12;
+        const plateGrad = ctx.createRadialGradient(p0.x - diskR * 0.25, p0.y - diskR * 0.25, diskR * 0.04, p0.x, p0.y, diskR);
+        plateGrad.addColorStop(0, lab.isDark ? '#2e5862' : '#f7fbf8');
+        plateGrad.addColorStop(0.65, lab.isDark ? '#1b3a44' : '#d2e0da');
+        plateGrad.addColorStop(1, lab.isDark ? '#0f232b' : '#9eb4ac');
+        ctx.fillStyle = plateGrad;
+        ctx.beginPath();
+        ctx.arc(p0.x, p0.y, diskR, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+
+        // Machined chamfered outer bezel ring & 12 brass clamping lugs
+        studioArt.collar(ctx, p0.x, p0.y, diskR * 1.01, 24, false);
+        for (let i = 0; i < 12; i++) {
+          const a = (i * Math.PI) / 6;
+          studioArt.dome(ctx, p0.x + Math.cos(a) * diskR * 1.07, p0.y + Math.sin(a) * diskR * 1.07, 4.2, i % 3 === 0 ? '#d99b38' : '#94a3b8');
+        }
+
+        // Concentric 1 m, 2 m, 3 m engraved calibration rings & 72 protractor ticks
+        ctx.strokeStyle = lab.isDark ? 'rgba(186, 230, 253, 0.24)' : 'rgba(30, 58, 66, 0.22)';
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        for (const radM of [1, 2, 3]) {
+          ctx.moveTo(p0.x + radM * lab.scale, p0.y);
+          ctx.arc(p0.x, p0.y, radM * lab.scale, 0, Math.PI * 2);
+        }
+        for (let i = 0; i < 72; i++) {
+          const a = (i * Math.PI) / 36;
+          const rIn = diskR * (i % 6 === 0 ? 0.89 : (i % 2 === 0 ? 0.93 : 0.955));
+          ctx.moveTo(p0.x + Math.cos(a) * rIn, p0.y + Math.sin(a) * rIn);
+          ctx.lineTo(p0.x + Math.cos(a) * diskR * 0.985, p0.y + Math.sin(a) * diskR * 0.985);
+        }
+        ctx.stroke();
+
+        // Subtle metric labels along -Y radial axis
+        ctx.fillStyle = lab.isDark ? 'rgba(186, 230, 253, 0.62)' : 'rgba(30, 58, 66, 0.68)';
+        ctx.font = '600 9.5px system-ui, sans-serif';
+        ctx.textAlign = 'center';
+        for (const radM of [1, 2, 3]) {
+          ctx.fillText(`${radM} m`, p0.x, p0.y + radM * lab.scale - 3);
+        }
+
+        // Luminous circular orbit track
+        ctx.strokeStyle = 'rgba(56, 189, 248, 0.22)';
+        ctx.lineWidth = 5;
+        ctx.beginPath();
+        ctx.arc(p0.x, p0.y, rPx, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.strokeStyle = PALETTE.cyan;
+        ctx.lineWidth = 1.9;
+        ctx.setLineDash([6, 4]);
+        ctx.beginPath();
+        ctx.arc(p0.x, p0.y, rPx, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        // Studio optical photogate laser bridge at theta = 0 (measures T and f)
+        const gateIn = lab.toScreen(0.32, 0);
+        const gateOut = lab.toScreen(3.38, 0);
+        const flash = clamp(st.gateFlash || 0, 0, 1);
+        ctx.strokeStyle = flash > 0.08
+          ? `rgba(52, 211, 153, ${0.45 + flash * 0.55})`
+          : 'rgba(245, 158, 11, 0.32)';
+        ctx.lineWidth = flash > 0.08 ? 6.5 : 3.5;
+        ctx.beginPath();
+        ctx.moveTo(gateIn.x, gateIn.y);
+        ctx.lineTo(gateOut.x, gateOut.y);
+        ctx.stroke();
+        ctx.strokeStyle = flash > 0.08 ? '#a7f3d0' : '#fbbf24';
+        ctx.lineWidth = flash > 0.08 ? 2.2 : 1.3;
+        ctx.setLineDash(flash > 0.08 ? [] : [4, 4]);
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        // Machined steel photogate sensor housing on right rim
+        studioArt.metal(ctx, gateOut.x - 4, gateOut.y - 13, 24, 26);
+        studioArt.knurl(ctx, gateOut.x + 15, gateOut.y - 9, 6, 18, true);
+        studioArt.dome(ctx, gateOut.x + 7, gateOut.y, 4.6, flash > 0.08 ? '#10b981' : '#f59e0b');
+
+        // Telescoping stainless guide rail + glass-tube spring dynamometer along radius
+        const pMass = lab.toScreen(mx, my);
+        const rodLen = Math.hypot(pMass.x - p0.x, pMass.y - p0.y);
+        const rodAng = Math.atan2(pMass.y - p0.y, pMass.x - p0.x);
+        ctx.save();
+        ctx.translate(p0.x, p0.y);
+        ctx.rotate(rodAng);
+        // Twin machined stainless guide rods
+        studioArt.metal(ctx, 10, -2.6, Math.max(0, rodLen - 16), 5.2);
+        // Glass-tube spring dynamometer barrel centered along the arm
+        const barLen = clamp(rodLen * 0.48, 22, 62);
+        const barX = (rodLen - barLen) * 0.5;
+        ctx.fillStyle = 'rgba(15, 23, 42, 0.82)';
+        ctx.strokeStyle = '#94a3b8';
+        ctx.lineWidth = 1.4;
+        ctx.beginPath();
+        ctx.roundRect(barX, -7.5, barLen, 15, 4);
+        ctx.fill();
+        ctx.stroke();
+        // Helical spring coils inside glass tube
+        const fillRatio = clamp(Fm / 180, 0.12, 0.94);
+        const springEnd = barX + 4 + (barLen - 8) * fillRatio;
+        ctx.strokeStyle = '#e2e8f0';
+        ctx.lineWidth = 1.25;
+        ctx.beginPath();
+        const coils = 7;
+        for (let ci = 0; ci <= coils; ci++) {
+          const sx = barX + 4 + ((springEnd - (barX + 4)) * ci) / coils;
+          const sy = ci === 0 || ci === coils ? 0 : (ci % 2 === 0 ? -4.2 : 4.2);
+          if (ci === 0) ctx.moveTo(sx, sy);
+          else ctx.lineTo(sx, sy);
+        }
+        ctx.stroke();
+        // Crimson tension indicator collar
+        ctx.fillStyle = PALETTE.red;
+        ctx.fillRect(springEnd - 2, -6, 4, 12);
+        // Glass tube top specular highlight
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.24)';
+        ctx.fillRect(barX + 2, -6, barLen - 4, 3);
+        // Brass endcaps on dynamometer barrel
+        studioArt.metal(ctx, barX - 2, -8, 4, 16, true);
+        studioArt.metal(ctx, barX + barLen - 2, -8, 4, 16, true);
+        ctx.restore();
+
+        // Central machined brass optical encoder hub
+        studioArt.collar(ctx, p0.x, p0.y, 13, 14, true);
+        studioArt.dome(ctx, p0.x, p0.y, 7.5, '#d99b38');
+        ctx.restore();
+
+        // Mass puck body
+        lab.drawMechanicsBody(mx, my, 0, { disk: true, label: 'm', minPx: 14 });
+
+        // Tangent velocity vector v, inward acceleration a_m and inward force F_m
+        const tx = -Math.sin(ang);
+        const ty = Math.cos(ang);
+        const rx = -Math.cos(ang);
+        const ry = -Math.sin(ang);
+        const vDisp = clamp(0.65 + v * 0.085, 0.75, 2.0);
+        const amDisp = clamp(0.45 + ac * 0.028, 0.55, Math.min(r * 0.72, 1.55));
+        const fmDisp = clamp(0.60 + Fm * 0.012, 0.70, Math.min(r * 0.88, 1.95));
+        lab.drawVector(mx, my, tx * vDisp, ty * vDisp, { color: PALETTE.emerald, label: 'v' });
+        lab.drawVector(mx + tx * 0.14, my + ty * 0.14, rx * fmDisp, ry * fmDisp, { color: PALETTE.red, label: 'Fₘ' });
+        lab.drawVector(mx - tx * 0.28, my - ty * 0.28, rx * amDisp, ry * amDisp, { color: PALETTE.orange, label: 'a_m' });
+
+        // Studio analog dynamometer & digital LCD photogate readout panel
+        if (portrait) {
+          lab.queueLabel(`Fotosel tur: ${st.revCount || 0} · Fₘ: ${fmt(Fm, 1)} N`, 0, -3.55, { color: PALETTE.red });
+        } else {
+          lab.drawAnalogGauge(4.65, 1.85, 0.82, Fm, Math.max(120, Math.ceil(Fm * 1.2)), 'Fₘ', 'N', PALETTE.red, false);
+          // Recessed digital LCD photogate counter module
+          const lcdP = lab.toScreen(4.65, -1.55);
+          ctx.save();
+          ctx.shadowColor = 'rgba(0,0,0,0.32)';
+          ctx.shadowBlur = 10;
+          ctx.shadowOffsetY = 3;
+          ctx.fillStyle = '#1e293b';
+          ctx.beginPath();
+          ctx.roundRect(lcdP.x - 62, lcdP.y - 34, 124, 68, 10);
+          ctx.fill();
+          ctx.restore();
+          ctx.save();
+          ctx.strokeStyle = '#64748b';
+          ctx.lineWidth = 1.6;
+          ctx.beginPath();
+          ctx.roundRect(lcdP.x - 62, lcdP.y - 34, 124, 68, 10);
+          ctx.stroke();
+          // LCD screen recessed well
+          ctx.fillStyle = '#09191f';
+          ctx.beginPath();
+          ctx.roundRect(lcdP.x - 53, lcdP.y - 12, 106, 38, 6);
+          ctx.fill();
+          ctx.strokeStyle = flash > 0.08 ? '#10b981' : '#334155';
+          ctx.lineWidth = 1.2;
+          ctx.stroke();
+          ctx.fillStyle = '#94a3b8';
+          ctx.font = '700 9.5px system-ui, sans-serif';
+          ctx.textAlign = 'left';
+          ctx.fillText('FOTOSEL SAYACI', lcdP.x - 52, lcdP.y - 19);
+          studioArt.dome(ctx, lcdP.x + 48, lcdP.y - 22, 3.6, flash > 0.08 ? '#10b981' : '#f59e0b');
+          ctx.fillStyle = '#34d399';
+          ctx.font = '700 18px ui-monospace, SFMono-Regular, monospace';
+          ctx.textAlign = 'center';
+          ctx.fillText(`${String(st.revCount || 0).padStart(3, '0')} TUR`, lcdP.x, lcdP.y + 13);
+          ctx.restore();
+        }
+
+        // Interactive radius drag handle
+        lab.registerHandle('model_r', mx, my, (wx, wy) => {
+          st.rModel = Number(clamp(Math.hypot(wx, wy), 0.5, 3.0).toFixed(1));
+          if (st.syncUI) st.syncUI();
+        }, { radius: 16, color: PALETTE.blue, hint: 'Yarıçap (r)' });
+        return;
+      }
+
+      // Screen 2: Eğimli Velodrom Virajı (preserved intact)
       const c = lab.colors;
       const { angle: rad, idealSpeed: vIdeal, centripetal: ac, normal: nAcc, friction: fs, slips } = bankedTurnBalance(st);
       const g = CONST.g;
@@ -1110,12 +1355,10 @@ export const GRADE11_EXTRA_A = [
       const sceneTop = Math.max(4.5, y1 + 0.9);
       lab.setView(0, (sceneTop - 0.8) / 2, 11.8, '', sceneTop + 0.8);
       lab.drawStudioBay({ mode: 'mechanics' });
-      lab.drawLabBench(y0, -5.6, 5.6, { thickness: 0.30, ticks: true, material: 'steel' });
-
       // Banked track cross-section, with the center of curvature to the left.
       const p0 = lab.toScreen(x0, y0);
       const p1 = lab.toScreen(x1, y1);
-      studioArt.landscape(ctx,0,0,lab.width,Math.max(p0.y,p1.y),lab.isDark,.47);
+      lab.drawLabBench(y0, -5.6, 5.6, { thickness: 0.30, ticks: true, material: 'steel' });
       ctx.save();
       // Two height-adjustable supports hold the open road cross-section.
       for (const local of [0.25, 0.76]) {
@@ -1271,6 +1514,101 @@ export const GRADE11_EXTRA_A = [
       lab.queueLabel(status, -0.8, sceneTop - 0.35, { color: slips ? PALETTE.red : PALETTE.emerald });
     },
     measure(st) {
+      if (st.activeScreen !== 'banked') {
+        const r = clamp(Number(st.rModel) || 1.5, 0.5, 3.0);
+        const T = clamp(Number(st.period) || 2.0, 0.5, 6.0);
+        const m = clamp(Number(st.mass) || 2.0, 0.5, 5.0);
+        const f = 1 / T;
+        const omega = (2 * Math.PI) / T;
+        const v = omega * r;
+        const ac = omega * omega * r;
+        const Fm = m * ac;
+        const mode = st.graphMode || 'v_r';
+
+        let plot;
+        if (mode === 'v_T') {
+          plot = {
+            title: 'Çizgisel Sürat – Periyot',
+            xLabel: 'Periyot T (s)',
+            yLabel: 'Sürat (m/s)',
+            xMin: 0.5,
+            xMax: 6.0,
+            yMin: 0,
+            yMax: Math.max(12, Math.ceil(((2 * Math.PI * r) / 0.5) * 1.1)),
+            color: PALETTE.emerald,
+            curveFn: (per) => (2 * Math.PI * r) / Math.max(0.2, per),
+            point: { x: T, y: v }
+          };
+        } else if (mode === 'a_v') {
+          const vMax = Math.max(12, Math.ceil(v * 1.6));
+          plot = {
+            title: 'Merkezcil İvme – Çizgisel Sürat',
+            xLabel: 'Çizgisel Sürat v (m/s)',
+            yLabel: 'İvme (m/s²)',
+            xMin: 0,
+            xMax: vMax,
+            yMin: 0,
+            yMax: Math.max(20, Math.ceil(((vMax * vMax) / r) * 1.1)),
+            color: PALETTE.orange,
+            curveFn: (spd) => (spd * spd) / r,
+            point: { x: v, y: ac }
+          };
+        } else if (mode === 'F_r') {
+          plot = {
+            title: 'Merkezcil Kuvvet – Yarıçap',
+            xLabel: 'Yarıçap r (m)',
+            yLabel: 'Kuvvet (N)',
+            xMin: 0.5,
+            xMax: 3.0,
+            yMin: 0,
+            yMax: Math.max(20, Math.ceil(m * omega * omega * 3.0 * 1.15)),
+            color: PALETTE.red,
+            curveFn: (rad) => m * omega * omega * rad,
+            point: { x: r, y: Fm }
+          };
+        } else if (mode === 'F_w') {
+          const wMax = Math.max(8, Math.ceil(omega * 1.4));
+          plot = {
+            title: 'Merkezcil Kuvvet – Açısal Hız',
+            xLabel: 'Açısal Hız ω (rad/s)',
+            yLabel: 'Kuvvet (N)',
+            xMin: 0,
+            xMax: wMax,
+            yMin: 0,
+            yMax: Math.max(30, Math.ceil(m * wMax * wMax * r * 1.1)),
+            color: PALETTE.red,
+            curveFn: (w) => m * w * w * r,
+            point: { x: omega, y: Fm }
+          };
+        } else {
+          plot = {
+            title: 'Çizgisel Sürat – Yarıçap',
+            xLabel: 'Yarıçap r (m)',
+            yLabel: 'Sürat (m/s)',
+            xMin: 0.5,
+            xMax: 3.0,
+            yMin: 0,
+            yMax: Math.max(10, Math.ceil(omega * 3.0 * 1.15)),
+            color: PALETTE.emerald,
+            curveFn: (rad) => omega * rad,
+            point: { x: r, y: v }
+          };
+        }
+
+        return {
+          metrics: [
+            { label: 'Frekans', value: fmt(f, 2), unit: 'Hz' },
+            { label: 'Açısal Hız', value: fmt(omega, 2), unit: 'rad/s' },
+            { label: 'Çizgisel Sürat', value: fmt(v, 2), unit: 'm/s' },
+            { label: 'Merkezcil İvme', value: fmt(ac, 2), unit: 'm/s²' },
+            { label: 'Merkezcil Kuvvet', value: fmt(Fm, 2), unit: 'N' }
+          ],
+          headers: ['r (m)', 'T (s)', 'f (Hz)', 'ω (rad/s)', 'v (m/s)', 'aₘ (m/s²)', 'Fₘ (N)'],
+          row: [fmt(r, 1), fmt(T, 1), fmt(f, 2), fmt(omega, 2), fmt(v, 2), fmt(ac, 2), fmt(Fm, 2)],
+          plot
+        };
+      }
+
       const { idealSpeed: vIdeal, minSpeed: vMin, maxSpeed: vMax, centripetal: ac, slips } = bankedTurnBalance(st);
       const g = CONST.g;
       return {
@@ -1601,13 +1939,12 @@ export const GRADE11_EXTRA_A = [
       const intact = Number(st.cageIntact) === 1;
       const eInside = intact ? 0 : st.E0;
       const shieldPct = st.E0 > 0 ? (intact ? '100' : '0') : '—';
-      const sigmaMax = intact ? CONST.eps0 * st.E0 * 1000 * 2 * 1e6 : 0; // μC/m²
       return {
         metrics: [
           { label: 'Dış Alan', value: fmt(st.E0, 0), unit: 'kV/m' },
           { label: 'İç Alan', value: fmt(eInside, 1), unit: 'kV/m' },
           { label: 'Alan Azalması', value: shieldPct, unit: st.E0 > 0 ? '%' : '' },
-          { label: 'En Büyük Yüzey Yük Yoğunluğu', value: fmt(sigmaMax, 2), unit: 'μC/m²' }
+          { label: 'Serbest Yük Dağılımı', value: intact && st.E0 > 0 ? 'Dış Yüzeyde' : 'Yok', unit: '' }
         ],
         headers: ['Kafes', 'E₀ (kV/m)', 'R (m)', 'E_iç (kV/m)', 'Zırhlama (%)'],
         row: [intact ? 'Kapalı' : 'Yok', fmt(st.E0, 0), intact ? fmt(st.rCage, 1) : '—', fmt(eInside, 1), shieldPct],
@@ -1916,31 +2253,7 @@ export const GRADE11_EXTRA_A = [
 
       // Draw photorealistic brushed Alnico bar magnets (S on left, N on right when flipNS=false)
       const drawPhotorealMagnet = (cxWorld, flipNS) => {
-        const sp = lab.toScreen(cxWorld, 0);
-        const wPx = magLen * lab.scale;
-        const hPx = magH * lab.scale;
-        const drawn = drawSimSprite(ctx, 'bar_magnet', sp.x, sp.y, wPx, {
-          maxH: hPx * 1.18,
-          anchorY: 'center',
-          flipX: flipNS,
-          shadow: true,
-          shadowBlur: 10,
-          shadowOffsetY: 5
-        });
-        if (!drawn) {
-          lab.drawBarMagnet(cxWorld, 0, magLen, magH, flipNS ? Math.PI : 0);
-        } else {
-          ctx.save();
-          ctx.font = `700 ${clamp(Math.round(hPx * 0.44), 11, 16)}px "JetBrains Mono", monospace`;
-          ctx.fillStyle = '#ffffff';
-          ctx.textAlign = 'center';
-          ctx.textBaseline = 'middle';
-          ctx.shadowColor = 'rgba(0, 0, 0, 0.6)';
-          ctx.shadowBlur = 4;
-          ctx.fillText(flipNS ? 'N' : 'S', sp.x - wPx * 0.27, sp.y + 0.5);
-          ctx.fillText(flipNS ? 'S' : 'N', sp.x + wPx * 0.27, sp.y + 0.5);
-          ctx.restore();
-        }
+        lab.drawBarMagnet(cxWorld, 0, magLen, magH, flipNS ? Math.PI : 0);
       };
       drawPhotorealMagnet(c1, false);
       drawPhotorealMagnet(c2, !isAttract);
@@ -3448,7 +3761,7 @@ export const GRADE11_EXTRA_A = [
       'Açıkla: İndüksiyon emk’sini alanın kendisinin değil manyetik akıdaki değişim hızının doğurduğunu ve yönün Lenz yasasına uyduğunu açıkla.'
     ],
     misconception: 'Bobin içinde güçlü bir manyetik alan bulunmasının tek başına indüksiyon akımı üreteceği sanılır. Oysa indüksiyon için alanın varlığı değil, zamana göre akı değişimi (ΔΦ/Δt ≠ 0) şarttır.',
-    boundary: 'Bobin alanı 0,01 m² ve devre direnci 5 Ω alınır. Özindüksiyon ihmal edilir. Mıknatısın hızını dış kuvvet sabit tutar.',
+    boundary: 'Bobin alanı 0,01 m² ve devre direnci 5 Ω alınır. Özindüksiyon ihmal edilir. Dış kuvvet geçiş boyunca hızı sabit tutar. Mıknatıs rayın ucunda durur.',
     legend: [
       { color: PALETTE.emerald, label: 'Mıknatıs Hızı' },
       { color: PALETTE.orange, label: 'Lenz Fren Kuvveti' },
@@ -3476,13 +3789,18 @@ export const GRADE11_EXTRA_A = [
       explanation: 'Lenz Yasası gereği indüklenen akım, kendisini doğuran akı artışına karşı koyar. N kutbunun yaklaşmasını engellemek için bobinin yakın ucunda N kutbu oluşur ve itme (frenleme) kuvveti uygular.'
     },
     init(st) {
-      st.xMag = -3.2;
+      st.xMag = st.vMag === 0 ? 0 : -Math.sign(st.vMag) * 3.2;
+      st.finished = false;
     },
-    onControlChange() {},
+    onControlChange(st, id) {
+      if (st.finished || (id === 'vMag' && st.t === 0)) this.init(st);
+    },
     update(st, dt) {
-      st.xMag += st.vMag * dt;
-      if (st.xMag > 4.0) st.xMag = -4.0;
-      if (st.xMag < -4.0) st.xMag = 4.0;
+      if (st.finished) return;
+      if (!st.vMag) { st.finished = true; return; }
+      const next = st.xMag + st.vMag * dt;
+      st.xMag = clamp(next, -4, 4);
+      st.finished = st.vMag > 0 ? next >= 4 : next <= -4;
     },
     render2D(lab, st) {
       lab.setView(0, 0.35, 12.6);
@@ -3491,7 +3809,7 @@ export const GRADE11_EXTRA_A = [
       const w = 1.25;
       const R = 5.0;
       const x = st.xMag || 0;
-      const { fluxSlope: dPhiDx, emf, force: fLenz } = inductionCoilState(st);
+      const { fluxSlope: dPhiDx, emf, force: fLenz, velocity } = inductionCoilState(st);
       const peakRef = Math.max(0.5, st.N * st.B0 * A * (1.2 / w) * Math.max(1.5, Math.abs(st.vMag)));
       const emfNorm = clamp(Math.abs(emf) / peakRef, 0, 1.2);
       const coilY = -0.15;
@@ -3643,7 +3961,7 @@ export const GRADE11_EXTRA_A = [
       if (Math.abs(emf) > 0.04) {
         // When approaching from left (x < 0, v > 0), flux increases (+x), coil opposes by inducing N on left face (pushes back!)
         // In general, dPhi/dt = dPhiDx * vMag: if > 0, coil induces B_ind in -x (N on left, S on right); if < 0, B_ind in +x (S on left, N on right)
-        const dPhiDt = dPhiDx * st.vMag;
+        const dPhiDt = dPhiDx * velocity;
         const leftPole = dPhiDt > 0 ? 'N' : 'S';
         const rightPole = dPhiDt > 0 ? 'S' : 'N';
         lab.queueLabel(`İndüklenen: ${leftPole}`, -halfC - 0.15, coilY + radC + 0.36, {
@@ -3663,8 +3981,8 @@ export const GRADE11_EXTRA_A = [
       lab.drawIncandescentBulb(bulbX, bulbY, bulbR, emfNorm, { label: 'İndüksiyon Lambası' });
 
       // Velocity & opposing Lenz braking force vectors
-      if (Math.abs(st.vMag) > 0.1) {
-        lab.drawVector(x, coilY + 0.62, st.vMag * 0.36, 0, { color: PALETTE.emerald, label: 'v' });
+      if (Math.abs(velocity) > 0.1) {
+        lab.drawVector(x, coilY + 0.62, velocity * 0.36, 0, { color: PALETTE.emerald, label: 'v' });
       }
       if (Math.abs(fLenz) > 0.002) {
         const fDir = Math.sign(fLenz);
@@ -3678,7 +3996,7 @@ export const GRADE11_EXTRA_A = [
     },
     measure(st) {
       const x = st.xMag || 0;
-      const { phi, emf, current: iInd, force: brakingForce } = inductionCoilState(st);
+      const { phi, emf, current: iInd, force: brakingForce, velocity } = inductionCoilState(st);
       const calcEmf = xi => inductionCoilState(st, xi).emf;
       const peakEmf = Math.max(0.5, Math.abs(calcEmf(0.625)) * 1.2);
       return {
@@ -3690,7 +4008,7 @@ export const GRADE11_EXTRA_A = [
           { label: 'Konum', value: fmt(x, 2), unit: 'm' }
         ],
         headers: ['x (m)', 'v (m/s)', 'Φ (mWb)', 'ε (V)', 'I (A)', 'Fₓ (N)'],
-        row: [fmt(x, 2), fmt(st.vMag, 1), fmt(phi * 1e3, 2), fmt(emf, 2), fmt(iInd, 2), fmt(brakingForce, 3)],
+        row: [fmt(x, 2), fmt(velocity, 1), fmt(phi * 1e3, 2), fmt(emf, 2), fmt(iInd, 2), fmt(brakingForce, 3)],
         plot: {
           title: 'İndüksiyon Gerilimi – Konum',
           xLabel: 'x (m)',
@@ -3758,7 +4076,7 @@ export const GRADE11_EXTRA_A = [
     },
     render2D(lab, st) {
       const compact = lab.width < 650;
-      lab.setView(0, compact ? -0.2 : 0, compact ? 10.2 : 13.4, '', compact ? 11.2 : 7.1);
+      lab.setView(0, compact ? -0.2 : 0, compact ? 9 : 13.4, '', compact ? 11.2 : 7.1);
       lab.drawStudioBay({ mode: 'wave' });
       const ctx = lab.ctx;
       const A = 0.025;

@@ -649,7 +649,7 @@ export const GRADE10_WAVES = [
       state.simT += dt;
     },
     render2D(lab, state) {
-      lab.setView(6, 0, 14.5);
+      lab.setView(6, -0.4, 14.5, '', 6.4);
       lab.drawStudioBay({ mode: 'wave' });
       const ctx = lab.ctx;
       const c = lab.colors;

@@ -67,9 +67,9 @@ export const GRADE11_ENRICHMENT_EXTRA_SIMS = [
       'v_araç negatif seçilip v₀cosα değerini tam iptal ettiğinde top yerdeki gözlemciye göre doğrudan düşey hareket yapar.'
     ],
     steps: [
-      'Tahmin Et: Dikey Yukarı ayarını seçin. Topun araca göre nereye düşeceğini tahmin edin.',
-      'Gözle: Düşey İptal ayarını seçin. Topun izlediği yolu araçtaki ve yerdeki gözlemci için karşılaştırın.',
-      'Açıkla: Atış yüksekliğini sıfırdan 36 metreye çıkarın. En uzun menzili hangi açıda elde ettiniz? Grafikten yararlanarak açıklayın.'
+      'Tahmin Et: Sabit hızla giden bir araçtan top tam dikey yukarı fırlatıldığında top araca göre nereye düşer?',
+      'Gözle: Önce Dikey Yukarı, ardından Düşey İptal ayarını seçerek topun izlediği yolu araçtaki ve yerdeki gözlemci için karşılaştır.',
+      'Açıkla: Atış yüksekliğini sıfırdan 36 metreye çıkarıp en uzun menzili veren açıyı incele; bu değişimi yatay ve düşey hız bileşenleriyle açıkla.'
     ],
     misconception: 'Hareketli araçtan dikey yukarı atılan cismin aracın gerisine düşeceğini veya uçuş süresinin aracın hızına bağlı olarak uzadığını sanmak.',
     boundary: 'Hava direnci ihmal edilir; hesaplama kolaylığı için yer çekimi ivmesi g = 10 m/s² sabit alınır (gerçek Dünya ortalaması ≈ 9,81 m/s²).',
@@ -175,8 +175,11 @@ export const GRADE11_ENRICHMENT_EXTRA_SIMS = [
       ctx.beginPath();
       ctx.roundRect(pL.x - 10, topY - 15, panelW + 20, groundY - topY + 17, 9);
       ctx.fill();
+      ctx.save();
+      ctx.clip();
+      studioArt.landscape(ctx, pL.x - 10, topY - 15, panelW + 20, groundY - topY + 17, dark, 0.36);
+      ctx.restore();
       ctx.stroke();
-      studioArt.landscape(ctx,pL.x,topY,panelW,groundY-topY,dark,.36);
       lab.drawGround(-2.65, -7.4, 7.4);
 
       const cartEndX = vCart * r.tFlight;
@@ -451,19 +454,31 @@ export const GRADE11_ENRICHMENT_EXTRA_SIMS = [
       const mu = clamp(st.mu ?? 1.0, 0.4, 1.3);
       const mass = clamp(st.mass ?? 800, 700, 1400);
       const r = solveRaceCar(radius, mu, clA, mass);
-      const curveFn = (c) => solveRaceCar(radius, mu, c, mass).vMaxKmh;
+      const capKmh = 600;
+      const safeKmh = (v) => (Number.isFinite(v) ? Math.min(v, capKmh) : capKmh);
+      const curveFn = (c) => safeKmh(solveRaceCar(radius, mu, c, mass).vMaxKmh);
       const secondaryFn = () => r.vNoAeroKmh;
-      const b = sampleBounds(curveFn, 0, 3.0, [0, r.vNoAeroKmh, r.vMaxKmh]);
+      const b = sampleBounds(curveFn, 0, 3.0, [0, r.vNoAeroKmh, safeKmh(r.vMaxKmh)]);
+      const fin = Number.isFinite(r.vMaxKmh);
       return {
         metrics: [
-          { label: 'Maks. Viraj Hızı', value: fmt(r.vMaxKmh, 1), unit: 'km/h' },
-          { label: 'Aero Kazancı', value: `+${fmt(r.gainKmh, 1)}`, unit: 'km/h' },
-          { label: 'Bastırma (F_d)', value: fmt(r.downforceN / 1000, 2), unit: 'kN' },
-          { label: 'Yanal İvme', value: fmt(r.latG, 2), unit: 'g' }
+          { label: 'Maks. Viraj Hızı', value: fin ? fmt(r.vMaxKmh, 1) : 'Sınırsız', unit: fin ? 'km/h' : '' },
+          { label: 'Aero Kazancı', value: fin ? `+${fmt(r.gainKmh, 1)}` : 'Sınırsız', unit: fin ? 'km/h' : '' },
+          { label: 'Bastırma (F_d)', value: fin ? fmt(r.downforceN / 1000, 2) : 'Sınırsız', unit: fin ? 'kN' : '' },
+          { label: 'Yanal İvme', value: fin ? fmt(r.latG, 2) : 'Sınırsız', unit: fin ? 'g' : '' }
         ],
         headers: ['Kanat ayarı (m²)', 'Kanatsız (km/h)', 'Kanatlı (km/h)', 'F_d (kN)', 'N (kN)', 'Yanal (g)'],
-        row: [fmt(clA, 2), fmt(r.vNoAeroKmh, 1), fmt(r.vMaxKmh, 1), fmt(r.downforceN / 1000, 2), fmt(r.normalN / 1000, 2), fmt(r.latG, 2)],
-        note: `Araç ağırlığı ${fmt((mass * G) / 1000, 2)} kN · Ek yük %${fmt((r.downforceN / (mass * G)) * 100, 0)}`,
+        row: [
+          fmt(clA, 2),
+          fmt(r.vNoAeroKmh, 1),
+          fin ? fmt(r.vMaxKmh, 1) : 'Sınırsız',
+          fin ? fmt(r.downforceN / 1000, 2) : '—',
+          fin ? fmt(r.normalN / 1000, 2) : '—',
+          fin ? fmt(r.latG, 2) : '—'
+        ],
+        note: fin
+          ? `Araç ağırlığı ${fmt((mass * G) / 1000, 2)} kN · Ek yük %${fmt((r.downforceN / (mass * G)) * 100, 0)}`
+          : 'Bastırma kuvveti merkezcil gereksinimden hızlı büyüdüğünden teorik kayma sınırı aşılmaz.',
         plot: {
           title: 'Bastırma Ayarı ve Viraj Sürati',
           xLabel: 'Kanat ayarı (m²)',
@@ -476,7 +491,7 @@ export const GRADE11_ENRICHMENT_EXTRA_SIMS = [
           secondaryFn,
           seriesLabel: 'Aerodinamikli v_max',
           secondaryLabel: 'Kanatsız √(μgr)',
-          point: { x: clA, y: curveFn(clA), label: `${fmt(r.vMaxKmh, 0)} km/h` }
+          point: { x: clA, y: curveFn(clA), label: fin ? `${fmt(r.vMaxKmh, 0)} km/h` : 'Sınırsız' }
         }
       };
     },
@@ -1600,9 +1615,9 @@ export const GRADE11_ENRICHMENT_EXTRA_SIMS = [
       'İletkendeki girdap akımı RL devresi gibi davranır; faz kayması φ = arctan(ωL/R) yüksek iletkenlikli metallerde (bakır, gümüş) büyüyerek hedef ayrımı sağlar.'
     ],
     steps: [
-      'Tahmin Et: Başlığı soldan sağa kaydırırken sinyalin en güçlü olacağı konumu tahmin edin.',
-      'Gözle: Derinliği 8 santimetreden 18 santimetreye çıkarın. Aynı konumda aldığınız iki sinyali karşılaştırın.',
-      'Açıkla: İletkenliği 1,5 (mineral) ile 9,0 (bakır/gümüş) arasında değiştirerek sağ üstteki faz ayrım kadranında (φ) ibrenin geçişini inceleyin.'
+      'Tahmin Et: Dedektör başlığını gömülü metalin üzerinden soldan sağa kaydırırken sinyal hangi konumda en güçlü olur ve derinlik arttıkça sinyal nasıl değişir?',
+      'Gözle: Derinliği 8 santimetreden 18 santimetreye çıkarıp aynı konumda aldığın iki sinyali karşılaştır.',
+      'Açıkla: İletkenliği 1,5 (mineral) ile 9,0 (bakır/gümüş) arasında değiştirerek faz ayrım kadranındaki geçişin metal ayrımını nasıl sağladığını açıkla.'
     ],
     misconception: 'Metal dedektörlerinin yalnızca mıknatısın çektiği demir gibi ferromanyetik metalleri algılayabildiğini veya sinyalin derinlikle 1/r gibi yavaş azaldığını sanmak.',
     boundary: 'Homojen, manyetik olmayan kuru toprakta küçük küresel iletken hedef ve a = 11 cm arama bobini için düzenlileştirilmiş dipol–dipol indüksiyon yasası (uzakta ~ r⁻⁶) ve RL faz kayması φ = arctan(ωL/R) kullanılır.',

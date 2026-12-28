@@ -108,12 +108,15 @@ export const GRADE11_ENRICHMENT_SIMS = [
     },
     measure(st) {
       const s = solveBankedTurn(st.radius, st.angle, st.muS, st.speedKmh);
-      const fnMax = (th) => solveBankedTurn(st.radius, th, st.muS, st.speedKmh).vMaxKmh;
+      const capKmh = 400;
+      const safeKmh = (v) => (Number.isFinite(v) ? Math.min(v, capKmh) : capKmh);
+      const fnMax = (th) => safeKmh(solveBankedTurn(st.radius, th, st.muS, st.speedKmh).vMaxKmh);
       const fnMin = (th) => solveBankedTurn(st.radius, th, st.muS, st.speedKmh).vMinKmh;
-      const b = sampleBounds(fnMax, 0, 30, [0, st.speedKmh, s.vMaxKmh]);
+      const b = sampleBounds(fnMax, 0, 30, [0, st.speedKmh, safeKmh(s.vMaxKmh)]);
+      const finMax = Number.isFinite(s.vMaxKmh);
       return {
         metrics: [
-          { label: 'Maks. Hız (v_maks)', value: fmt(s.vMaxKmh, 1), unit: 'km/h' },
+          { label: 'Maks. Hız (v_maks)', value: finMax ? fmt(s.vMaxKmh, 1) : 'Üst sınır yok', unit: finMax ? 'km/h' : '' },
           { label: 'İdeal Hız (v_ideal)', value: fmt(s.vIdealKmh, 1), unit: 'km/h' },
           { label: 'Min. Hız (v_min)', value: fmt(s.vMinKmh, 1), unit: 'km/h' },
           { label: 'ABS Tasarrufu', value: fmt(s.savedM, 1), unit: 'm' }
@@ -124,7 +127,7 @@ export const GRADE11_ENRICHMENT_SIMS = [
           fmt(st.angle, 0),
           fmt(st.muS, 2),
           fmt(st.speedKmh, 0),
-          `${fmt(s.vMinKmh, 0)}–${fmt(s.vMaxKmh, 0)}`,
+          `${fmt(s.vMinKmh, 0)}–${finMax ? fmt(s.vMaxKmh, 0) : '∞'}`,
           `${fmt(s.dAbs, 1)} / ${fmt(s.dLocked, 1)}`
         ],
         plot: {
@@ -138,7 +141,7 @@ export const GRADE11_ENRICHMENT_SIMS = [
           color: PALETTE.emerald,
           curveFn: fnMax,
           secondaryFn: fnMin,
-          point: { x: st.angle, y: s.vMaxKmh }
+          point: { x: st.angle, y: safeKmh(s.vMaxKmh) }
         }
       };
     },
@@ -511,7 +514,7 @@ export const GRADE11_ENRICHMENT_SIMS = [
       'Açıkla: Bağıl manyetik geçirgenliğin (μᵣ) 1’den küçük, 1’den biraz büyük ve 1’den çok büyük olmasının fiziksel anlamını açıkla.'
     ],
     misconception: 'Tüm metallerin mıknatıs tarafından kuvvetlice çekildiği düşünülür. Oysa alüminyum çok zayıf çekilen bir paramanyetik, bakır ve bizmut ise çok zayıf itilen diyamanyetik maddelerdir; güçlü çekim demir, nikel ve kobalt gibi ferromanyetiklerde görülür.',
-    boundary: 'Göreli mıknatıslanma M_gör boyutsız karşılaştırma ölçeğindedir; histerezis (kalıcı mıknatıslanma gecikmesi) yerine ilk mıknatıslanma (tersinir) eğrisi gösterilmiştir.',
+    boundary: 'Göreli mıknatıslanma M_gör boyutsuz karşılaştırma ölçeğindedir; histerezis (kalıcı mıknatıslanma gecikmesi) yerine ilk mıknatıslanma (tersinir) eğrisi gösterilmiştir.',
     legend: [
       { color: PALETTE.red, label: 'N Kutbu' },
       { color: PALETTE.blue, label: 'S Kutbu' },
@@ -1483,26 +1486,9 @@ for(let i=0;i<7;i++){
       drawRichCtxText(ctx, s.isScope ? 'Odaklar' : 'Ara Görüntü', focusX, axisY - 10);
 
       // Photorealistic curved Fresnel biconvex lenses mounted inside threaded bezel rings
-      const drawBiconvex = (px, hL, thick, rimTone) => {
-        const halfH = hL * 0.5;
-        const lg = ctx.createLinearGradient(px - thick, 0, px + thick, 0);
-        lg.addColorStop(0, 'rgba(125, 211, 252, 0.72)');
-        lg.addColorStop(0.32, 'rgba(224, 242, 254, 0.46)');
-        lg.addColorStop(0.70, 'rgba(56, 189, 248, 0.28)');
-        lg.addColorStop(1, 'rgba(186, 230, 253, 0.78)');
-        ctx.fillStyle = lg;
-        ctx.beginPath();
-        ctx.moveTo(px, axisY - halfH);
-        ctx.quadraticCurveTo(px + thick, axisY, px, axisY + halfH);
-        ctx.quadraticCurveTo(px - thick, axisY, px, axisY - halfH);
-        ctx.closePath();
-        ctx.fill();
-        ctx.strokeStyle = 'rgba(224, 242, 254, 0.88)';
-        ctx.lineWidth = 1.6;
-        ctx.stroke();
-        // Threaded upper/lower bezel clamps
-        drawMetalRect(ctx, px - 6, axisY - halfH - 5, 12, 8, { tone: rimTone, radius: 2 });
-        drawMetalRect(ctx, px - 6, axisY + halfH - 3, 12, 8, { tone: rimTone, radius: 2 });
+      const drawBiconvex = (px, hL, _thick, _rimTone) => {
+        const wPos = lab.toWorld(px, axisY);
+        lab.drawGlassOptic(wPos.x, wPos.y, hL / lab.scale, 'convex', { showMount: false });
       };
       drawBiconvex(objPx.x, lensH, 16, s.isScope ? 'brass' : 'anodized');
       drawBiconvex(eyePx.x, eyeH, 13, s.isScope ? 'brass' : 'anodized');

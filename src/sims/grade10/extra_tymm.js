@@ -11,7 +11,7 @@ import { SURFACE_AMPLITUDE, surfaceWaveParticle } from './wave_media.js';
 import { PALETTE, drawRichText, drawRichCtxText } from '../../core/canvas2d.js';
 import { getStageLayout, drawStageHeader } from '../grade9/g9_visual_kit.js';
 import { drawSimSprite } from '../realistic_sprites.js';
-import { drawMetalRect, drawWoodBox, drawGlassSlab, drawDigitalMeter, drawBrassPin, drawStatusLED, drawContactShadow, rgbaFromHex } from '../enrichment_helpers.js';
+import { drawMetalRect, drawWoodBox, drawGlassSlab, drawDigitalMeter, drawBrassPin, drawStatusLED, drawContactShadow, drawResistorSymbol, drawWirePath, rgbaFromHex } from '../enrichment_helpers.js';
 
 const _rcdHumanAssets = {
   normal: { src: 'assets/rcd_human.png', img: null, loaded: false, failed: false },
@@ -81,35 +81,7 @@ function leakageCircuit(state, bodyResistance = state.R_body) {
 }
 
 function drawWire(lab, pts, color = null, width = 2.8) {
-  const ctx = lab.ctx;
-  const screenPts = pts.map(([wx, wy]) => lab.toScreen(wx, wy));
-  if (screenPts.length < 2) return;
-  const trace = (oy = 0) => {
-    ctx.beginPath();
-    screenPts.forEach((p, i) => {
-      if (i === 0) ctx.moveTo(p.x, p.y + oy);
-      else ctx.lineTo(p.x, p.y + oy);
-    });
-  };
-  ctx.save();
-  ctx.lineJoin = 'round';
-  ctx.lineCap = 'round';
-  // Pass 1: subtle drop shadow
-  trace(1.6);
-  ctx.strokeStyle = lab.isDark ? 'rgba(2, 6, 23, 0.48)' : 'rgba(15, 23, 42, 0.18)';
-  ctx.lineWidth = width + 1.6;
-  ctx.stroke();
-  // Pass 2: main insulated jacket
-  trace(0);
-  ctx.strokeStyle = color || lab.colors.metal;
-  ctx.lineWidth = width;
-  ctx.stroke();
-  // Pass 3: thin top-left specular highlight filament
-  trace(-0.45);
-  ctx.strokeStyle = 'rgba(255, 255, 255, 0.30)';
-  ctx.lineWidth = Math.max(0.7, width * 0.28);
-  ctx.stroke();
-  ctx.restore();
+  drawWirePath(lab, pts, color, width);
 }
 
 /** Helper: draw animated current carrier dots along a polyline */
@@ -158,65 +130,20 @@ function drawCarrierDots(lab, pts, phase, spacingWorld = 0.9, color = PALETTE.am
   ctx.restore();
 }
 
-/** Helper: draw 3D ceramic/metallic axial resistor centered at (wx, wy) */
-function drawResistorH(lab, wx, wy, halfLen, color, label) {
-  const ctx = lab.ctx;
-  const pL = lab.toScreen(wx - halfLen, wy);
-  const pR = lab.toScreen(wx + halfLen, wy);
-  const w = pR.x - pL.x;
-  const cy = pL.y;
-  const bodyW = w * 0.76;
-  const bodyX = (pL.x + pR.x) * 0.5 - bodyW * 0.5;
-  const bodyH = 18;
-
-  ctx.save();
-  // Tinned axial leads
-  ctx.strokeStyle = lab.colors.metalLight;
-  ctx.lineWidth = 3.0;
-  ctx.beginPath();
-  ctx.moveTo(pL.x, cy);
-  ctx.lineTo(pR.x, cy);
-  ctx.stroke();
-
-  // Subtle drop shadow + 3D cylindrical ceramic barrel
-  ctx.shadowColor = 'rgba(0, 0, 0, 0.28)';
-  ctx.shadowBlur = 7;
-  ctx.shadowOffsetY = 2;
-  const cerGrad = ctx.createLinearGradient(0, cy - bodyH * 0.5, 0, cy + bodyH * 0.5);
-  cerGrad.addColorStop(0, '#fef3c7');
-  cerGrad.addColorStop(0.3, '#e7d5b5');
-  cerGrad.addColorStop(0.75, '#b89f78');
-  cerGrad.addColorStop(1, '#785a32');
-  ctx.fillStyle = cerGrad;
-  ctx.beginPath();
-  ctx.roundRect(bodyX, cy - bodyH * 0.5, bodyW, bodyH, 5);
-  ctx.fill();
-  ctx.shadowColor = 'transparent';
-
-  // Color-coded anodized accent bands & end caps
-  ctx.fillStyle = color;
-  ctx.fillRect(bodyX + bodyW * 0.18, cy - bodyH * 0.46, 4.5, bodyH * 0.92);
-  ctx.fillRect(bodyX + bodyW * 0.38, cy - bodyH * 0.46, 4.5, bodyH * 0.92);
-  ctx.fillStyle = '#1e293b';
-  ctx.fillRect(bodyX + bodyW * 0.56, cy - bodyH * 0.46, 4.0, bodyH * 0.92);
-  ctx.fillStyle = '#d97706';
-  ctx.fillRect(bodyX + bodyW * 0.76, cy - bodyH * 0.46, 3.8, bodyH * 0.92);
-
-  // Specular top highlight
-  ctx.fillStyle = 'rgba(255, 255, 255, 0.42)';
-  ctx.fillRect(bodyX + 4, cy - bodyH * 0.36, bodyW - 8, 2.2);
-
-  ctx.strokeStyle = color;
-  ctx.lineWidth = 1.5;
-  ctx.beginPath();
-  ctx.roundRect(bodyX, cy - bodyH * 0.5, bodyW, bodyH, 5);
-  ctx.stroke();
-
+/** Helper: unified 4-band IEC ceramic axial resistor centered at (wx, wy) */
+function drawResistorH(lab, wx, wy, halfLen, color, label, ohmVal = null) {
+  drawResistorSymbol(lab, wx - halfLen, wy, wx + halfLen, wy, '', {
+    color,
+    ohmVal
+  });
   if (label) {
-    ctx.fillStyle = color;
-    drawRichText(ctx, label, (pL.x + pR.x) * 0.5, cy - bodyH * 0.5 - 12, 10.5, '700', 'center');
+    const pL = lab.toScreen(wx - halfLen, wy);
+    const pR = lab.toScreen(wx + halfLen, wy);
+    lab.ctx.save();
+    lab.ctx.fillStyle = color;
+    drawRichText(lab.ctx, label, (pL.x + pR.x) * 0.5, pL.y - 21, 10.5, '700', 'center');
+    lab.ctx.restore();
   }
-  ctx.restore();
 }
 
 /** Helper: draw 3D cylindrical vertical DC battery centered at (wx, wy) with + on top */
@@ -475,7 +402,7 @@ export const GRADE10_EXTRA_TYMM = [
     outcome: 'Sabit ivmeli hareket eden cismin konum-zaman, hız-zaman ve ivme-zaman grafiklerini eşzamanlı olarak çizer; eğim ve alan ilişkilerini yorumlar.',
     context: 'Bir laboratuvar aracının doğrusal pistteki hareketini x-t, v-t ve a-t grafikleri üzerinde anlık teğet eğimi ve taralı alanlarla eşzamanlı incelemek.',
     steps: [
-      'Tahmin Et: İlk hız (v₀) ve sabit ivme (a) değerlerini ayarlayarak aracın pist üzerindeki hareketini başlatın.',
+      'Tahmin Et: Sabit ivmeli harekette x–t grafiğinin teğet eğimi ile v–t grafiği altında kalan alan hangi fiziksel büyüklükleri verir? Hız negatifken alanın işareti ne olur?',
       'Gözle: Aynı an için konum grafiğindeki teğetin eğimini ve hız grafiğinde okuduğun değeri kaydet.',
       'Açıkla: Hız grafiğinin altındaki işaretli alanı yer değiştirme ölçümünle karşılaştır. Hangi ilişkiyi önerirsin?',
       'Açıkla: Negatif ivme seçerek yavaşlama ve yön değiştirme anında v-t grafiğinin zaman eksenini kestiği noktayı inceleyin.'
@@ -931,7 +858,7 @@ export const GRADE10_EXTRA_TYMM = [
     render2D(lab, state) {
       const { left, right } = lab.insets;
       const stacked = lab.width - left - right < 520;
-      lab.setView(0, 0, stacked ? 13 : 22, '', stacked ? 24 : 12.6);
+      lab.setView(0, 0, stacked ? 11 : 20.6, '', stacked ? 23 : 12.3);
       const ctx = lab.ctx;
       const c = lab.colors;
 
@@ -1735,7 +1662,7 @@ export const GRADE10_EXTRA_TYMM = [
       // Trolley, cable (drawn behind pulley & flush with load top edge), pulley, and realistic cargo load
       const loadY = mapH(yNow);
       lab.drawCord(loadX, jibY - 0.15, loadX, loadY + 0.56, c.metal);
-      lab.drawPulley(loadX, jibY - 0.15, 0.32, yNow * 2.4);
+      lab.drawPulley(loadX, jibY - 0.15, 0.32, -yNow * 2.4);
       const pLoad = lab.toScreen(loadX, loadY);
       const cargoDrawn = drawSimSprite(ctx, 'cargo_container', pLoad.x, pLoad.y - 2, clamp(2.25 * lab.scale, 68, 148), {
         maxH: clamp(1.32 * lab.scale, 40, 86),
@@ -2583,7 +2510,7 @@ export const GRADE10_EXTRA_TYMM = [
           { label: 'Faydalı Çıkış', value: fmt(P_useful, 1), unit: 'W' },
           { label: 'Isı Kaybı', value: fmt(P_loss, 1), unit: 'W' },
           { label: 'Toplam Verim', value: fmt(etaTot, 1), unit: '%' },
-          { label: `Günlük Enerji (${fmt(hrs, 0)} sa)`, value: fmt(eUsefulKwh, 2), unit: `kWh (kayıp ${fmt(eLossKwh, 2)})` },
+          { label: `Günlük Enerji (${fmt(hrs, 0)} sa)`, value: fmt(eUsefulKwh, 2), unit: 'kWh' },
           { label: 'Toplam Giriş Enerjisi', value: fmt(eInKwh, 2), unit: 'kWh' }
         ],
         headers: ['Kaynak', 'Cihaz', 'P_gir (W)', 'P_el (W)', 'P_fay (W)', 'Verim (%)'],
@@ -2628,9 +2555,9 @@ export const GRADE10_EXTRA_TYMM = [
     outcome: 'Yenilenebilen ve yenilenemeyen enerji kaynaklarını özellikleri, avantajları ve dezavantajları açısından karşılaştırır.',
     context: 'Bir bölgenin elektrik ihtiyacını karşılamak için farklı üretim yöntemlerini incele. Hidrojen bir enerji taşıyıcısıdır. Çevresel etkisi nasıl üretildiğine bağlıdır.',
     steps: [
-      'Rüzgâr hızı iki katına çıktığında türbin gücünün nasıl değişeceğini tahmin et.',
-      'Kaynak şiddetini ve ünite sayısını değiştir. Her düzeneğin gücünü, verimini ve örnek emisyon değerini kaydet.',
-      'İki farklı kaynağın süreklilik ve çevresel etki açısından avantajlarını ve dezavantajlarını karşılaştır.'
+      'Tahmin Et: Rüzgâr hızı iki katına çıktığında türbinin ürettiği elektriksel güç iki katına mı yoksa sekiz katına mı çıkar?',
+      'Gözle: Farklı enerji kaynaklarında kaynak şiddetini ve ünite sayısını değiştirerek her düzeneğin gücünü, verimini ve örnek CO₂ salımını kaydet.',
+      'Açıkla: Yenilenebilir ve yenilenemez enerji kaynaklarını süreklilik, verim ve çevresel etki açısından karşılaştırarak günlük yaşam tercihlerini açıkla.'
     ],
     misconception: 'Sabit güç katsayısında rüzgâr hızı iki katına çıkarsa türbinin gücü sekiz katına çıkar.',
     boundary: 'Rüzgâr ve gelgit türbinlerinde örnek güç katsayıları sırasıyla 0,42 ve 0,40 alınır. Günlük enerji, gücün 24 saat sabit kaldığı varsayımına dayanır. CO₂ değerleri temsilîdir. Hidrojenin üretiminden doğan salım hesaba katılmaz.',
@@ -2662,7 +2589,7 @@ export const GRADE10_EXTRA_TYMM = [
         ]
       },
       { id: 'resource', label: 'Kaynak Şiddeti', min: 3, max: 15, step: 0.5, default: 10, unit: 'svy' },
-      { id: 'units', label: 'Ünite Sayısı', min: 1, max: 5, step: 1, default: 2, unit: 'adet' }
+      { id: 'units', integer: true, label: 'Ünite Sayısı', min: 1, max: 5, step: 1, default: 2, unit: 'adet' }
     ],
     presets: [
       { label: 'Rüzgâr', values: { plant: 'wind', resource: 10, units: 2 } },
@@ -3105,7 +3032,9 @@ export const GRADE10_EXTRA_TYMM = [
       const vx = (u) => vpX + u * vpW;
       const vy = (v) => vpY + v * vpH;
       const groundY = vy(0.87);
-      studioArt.landscape(ctx,vpX,vpY,vpW,groundY-vpY,dark,.55);
+      if (plant !== 'hydrogen' && plant !== 'tidal') {
+        studioArt.landscape(ctx, vpX, vpY, vpW, groundY - vpY, dark, 0.55);
+      }
 
       // Soft drifting atmospheric clouds & distant mountain horizon (for open-air scenes)
       if (plant !== 'hydrogen') {
@@ -4315,7 +4244,7 @@ export const GRADE10_EXTRA_TYMM = [
       state.phase += dt * I * 0.55;
     },
     render2D(lab, state) {
-      lab.setView(0, 0, 22);
+      lab.setView(0, 0, 20.2, '', 12.3);
       lab.drawStudioBay({ mode: 'em' });
       const ctx = lab.ctx;
       const c = lab.colors;
@@ -5014,7 +4943,7 @@ export const GRADE10_EXTRA_TYMM = [
     outcome: 'Üç direncin seri, paralel ve birleşik (karışık) bağlanmasında eşdeğer direnci (R_eş), ana kol akımını ve her direnç üzerindeki gerilim-akım dağılımını hesaplar.',
     context: 'Elektronik devrelerde gerilim bölücü (seri), akım bölücü (paralel) ve karma ağlarda her elemanın elektriksel yükünü belirlemek.',
     steps: [
-      'Tahmin Et: Paralel bağlı bir devreye yeni bir direnç kolu eklersen eşdeğer direnç artar mı, azalır mı?',
+      'Tahmin Et: Aynı üç direnci seri ve paralel bağladığında hangi devrenin eşdeğer direnci daha küçük olur?',
       'Gözle: Seri, paralel ve karışık bağlantılarda aynı R₁, R₂, R₃ değerleriyle eşdeğer direnci, ana kol akımını ve kol gerilimlerini karşılaştır.',
       'Açıkla: Seri kolda akımın, paralel kollarda gerilimin nasıl paylaşıldığını ve yeni paralel kolun toplam direnci neden düşürdüğünü açıkla.'
     ],
@@ -5111,7 +5040,7 @@ export const GRADE10_EXTRA_TYMM = [
         const half = 0.96;
         drawRun([[left, y], [x - half, y]], currents[i], color);
         drawRun([[x + half, y], [right, y]], currents[i], color);
-        drawResistorH(lab, x, y, half, color);
+        drawResistorH(lab, x, y, half, color, '', resistors[i]);
         const key = `R${i + 1}`;
         lab.registerScrubHandle(
           `res_r${i + 1}`,
@@ -5161,7 +5090,7 @@ export const GRADE10_EXTRA_TYMM = [
         });
         drawRun([[rightNode, levels[last]], [returnX, levels[last]], [returnX, bottom], [batteryX, bottom], [batteryX, -0.65]], I, PALETTE.blue);
       }
-      drawBatteryV(lab, batteryX, 0, `${V} V`);
+      lab.drawBattery(batteryX, 0, { voltage: V, label: `${V} V`, halfH: 0.65 });
       lab.registerScrubHandle(
         'battery_v',
         batteryX,
@@ -5289,7 +5218,7 @@ export const GRADE10_EXTRA_TYMM = [
       drawWire(lab, [[busEndX, -2.8], [-6.65, -2.8], [-6.65, -4.45], [-7.8, -4.45], [-7.8, -0.55], [-7.3, -0.55]], PALETTE.blue, 2.8);
       // Wire Hat Aktif status indicator lamp (7.8, -4.35, r=0.68) directly between live & neutral busbars into its E27 socket terminals
       const lampX = 7.8, lampY = -4.35, lampR = 0.68;
-      const lampSockY = lampY - 1.38 * lampR;
+      const lampSockY = lampY - 1.42 * lampR;
       const lampSockL = lampX - 0.82 * lampR;
       const lampSockR = lampX + 0.82 * lampR;
       drawWire(lab, [[7.24, 3.2], [7.24, lampSockY], [lampSockL, lampSockY]], tripped ? PALETTE.slate : lineColor, 2.4);
@@ -6766,7 +6695,7 @@ export const GRADE10_EXTRA_TYMM = [
       state.simT += dt;
     },
     render2D(lab, state) {
-      lab.setView(0, -0.1, 22.8);
+      lab.setView(0, -0.1, lab.width < 600 ? 22.8 : 21.2, '', 12.8);
       lab.drawStudioBay({ mode: 'wave' });
       const ctx = lab.ctx;
       const c = lab.colors;
@@ -8133,7 +8062,7 @@ export const GRADE10_EXTRA_TYMM = [
       state.phase += dt * state.f;
     },
     render2D(lab, state) {
-      lab.setView(0, -0.25, 22.8);
+      lab.setView(0, -0.25, lab.width < 600 ? 22.8 : 21.6, '', 12.8);
       lab.drawStudioBay({ mode: 'wave' });
       const ctx = lab.ctx;
       const c = lab.colors;
@@ -9356,6 +9285,7 @@ export const GRADE10_EXTRA_TYMM = [
 
 // Shared by the drawing, the 3D readout, the table and the power curve. P is in kW.
 function calcPlant(type, r, n) {
+  n = clamp(Math.round(n), 1, 5);
   if (type === 'wind') {
     const A = Math.PI * 25 * 25;
     const P = n * 0.5 * 1.225 * A * Math.pow(r, 3) * 0.42 / 1000;

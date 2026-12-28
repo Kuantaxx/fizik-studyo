@@ -1101,9 +1101,16 @@ export const GRADE9_CURRICULUM_ADDITIONS = [
     },
     init(st) {
       st.phase = 0;
+      st.ringDrop = 0;
+    },
+    onControlChange(st) {
+      st.ringDrop = 0;
     },
     update(st, dt) {
       st.phase = (st.phase || 0) + dt;
+      if ((st.mode || 'rod') === 'ring') {
+        st.ringDrop = Math.min(1, (st.ringDrop || 0) + dt / 1.25);
+      }
     },
     measure(st) {
       const mode = st.mode || 'rod';
@@ -1404,10 +1411,12 @@ export const GRADE9_CURRICULUM_ADDITIONS = [
 
         // Ball visual radius crosses ringVisR at the exact 50.00 mm threshold
         const ballVisR = ringVisR * clamp(1.0 + (dBall - dRing) * 0.75, 0.88, 1.14);
-        // Animated drop test: if passes, ball smoothly oscillates through ring; if blocked, rests on top of ring!
-        const ballY = passes
-          ? ringY + Math.cos(t * 2.2) * 1.55
-          : ringY + ballVisR * 0.85 + Math.abs(Math.sin(t * 4.5)) * 0.14;
+        // Single physical lowering test: descends smoothly once, passing through or resting stably on the ring
+        const dropProg = clamp(st.ringDrop ?? 1, 0, 1);
+        const eased = 1 - (1 - dropProg) * (1 - dropProg);
+        const startY = ringY + 1.55;
+        const targetY = passes ? ringY - 1.45 : ringY + ballVisR * 0.85;
+        const ballY = lerp(startY, targetY, eased);
 
         const pRing = lab.toScreen(ringCX, ringY);
         const pBall = lab.toScreen(ringCX, ballY);

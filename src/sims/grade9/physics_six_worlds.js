@@ -256,9 +256,9 @@ export const GRADE9_SIX_WORLDS = [
       { id: 'synthesis', label: '2. Ortak Kavramlar ve Tanım' }
     ],
     steps: [
-      'Disiplin listesinden bir olay seç ve üstteki tek cümlelik görevi sağ paneldeki ayarlardan uygula.',
-      'En az iki farklı disiplinde görevi tamamlayıp altta görünen ortak fizik unsurlarını incele.',
-      '"2. Ortak Kavramlar ve Tanım" sekmesine geçip sağ panelden tüm olayların ortak paydasını seç.'
+      'Tahmin Et: Müzik, biyoloji, kimya ve astronomi gibi farklı disiplinlerdeki olayları birbirine bağlayan ortak fiziksel kavramlar neler olabilir?',
+      'Gözle: Disiplin listesinden en az iki farklı olay seçip üstteki görevi sağ paneldeki ayarlardan uygula ve altta ortaya çıkan ortak fizik unsurlarını incele.',
+      'Açıkla: "2. Ortak Kavramlar ve Tanım" sekmesine geçip tüm olayların ortak paydasını seçerek fiziğin diğer disiplinlerle ilişkisini açıkla.'
     ],
     misconception: 'Fiziğin yalnızca cansız cisimlerin itilip çekilmesiyle veya soyut hesaplamalarla sınırlı olduğu sanılır; oysa müzikten biyolojiye tüm disiplinlerdeki olayların altında madde, enerji, uzay ve zaman etkileşimleri yer alır.',
     boundary: 'Altı Disiplin alternatif 2B düzeneği: Monokord titreşim sıklığı tel boyuyla ters orantılıdır, göz merceği ince kenarlı odak modeliyle çalışır, kimya tanecik hızı sıcaklıkla artar; astronomi uzaklıkları logaritmik ölçekte karşılaştırılır.',

@@ -1,6 +1,35 @@
-# TYMM Sanal Fizik Laboratuarı
+# TYMM Virtual Physics Laboratory / TYMM Sanal Fizik Laboratuarı
+
+> **English Overview** · [Türkçe Belgeye Geç](#türkçe-genel-bakış) · [Jury & Classroom Impact Dossier (`docs/IMPACT.md`)](docs/IMPACT.md)
+
+**TYMM Virtual Physics Laboratory** is a zero-backend, offline-first web studio delivering **193 interactive 2D & 3D high-school physics simulations** (Grades 9–12), **3D Physics City**, **School Campus**, **Science History Museum (50 scientists)**, **TUA Mission Control**, **TY100 Pavilion**, and **Deneyap Free-Form Workshop**.
+
+- **Discovery-first pedagogy:** Formula-free inquiry, multi-screen PhET-style scaffolding, synchronized `2D / 2D+3D / 3D` views, live graphs, measurement notebook, and smartboard presentation mode.
+- **Offline PWA** — The service worker caches the application, unit covers and experiment images. Voice narration tracks are available on demand.
+- **Accessibility:** 1,387 ARIA attributes, keyboard focus navigation, `prefers-reduced-motion`, WCAG AAA High Contrast layer, Okabe-Ito colorblind-safe palette, and zero-overflow responsive layout (`720p–1080p` & mobile).
+- **International Jury Demo (`?lang=en`):** Launch with `?lang=en` (or switch via **Appearance → Dil / Language** in the top bar) for the English workspace shell.
+
+### Quickstart & 2-Minute Jury Demo
+
+```bash
+python3 -m http.server 8080
+# Open index.html on port 8080 with ?lang=en
+```
+
+1. **0:00–0:30 · Simulation Pool & `FİZ.10.3.1`:** Open Grade 10 *Simple Circuit & Hydraulic Analogy*, switch to `2D+3D` split view, adjust resistance, and record measurements on the live graph.
+2. **0:30–1:00 · Multi-Screen Optics (`FİZ.11.3.2` / `FİZ.11.3.4`):** Toggle between isolated conceptual screens (Law of Reflection → Image Formation → Periscope) and inspect 3D ray geometry.
+3. **1:00–1:30 · Classroom & Accessibility Tools:** Open **Appearance** (WCAG AAA High Contrast, Okabe-Ito palette, font scale) and **Teacher → Classroom Presentation Mode** (hide results, POE quiz, freehand vector drawing).
+4. **1:30–2:00 · 3D Worlds & Verification:** Enter **3D Physics City** (Campus, Science History Museum with 50 scientists, TUA, Deneyap Workshop). Run `npm run test:unit && node tests/verify_deployment.mjs` to reproduce automated verification (25/25 unit + browser E2E suites).
+
+---
+
+## Türkçe Genel Bakış
 
 TYMM Sanal Fizik Laboratuarı, Türkiye Yüzyılı Maarif Modeli (TYMM) 9–12. sınıf fizik programına yönelik 193 etkileşimli deney sunar. Deney kataloğundan 2B ve 3B düzeneklere, serbest laboratuvara, fizik şehrine ve Bilim Tarihi Müzesi'ne ulaşabilirsiniz.
+
+Zirve 4 ana sayfasında sınıf ve ünite seçin. Bir deney kartını açtığınızda klasik katalogdaki deney adımlarının tamamı görünür. **Senaryo ve öğrenme hedefi** bölümünü açarak ayrıntıları okuyabilirsiniz. **Deneyi başlat** ile 2B düzeneğe geçebilirsiniz. Yer imleri mevcut ders planına kaydedilir. **Keşfet** menüsünden klasik kataloğa ve ders planına ulaşabilirsiniz.
+
+Yeni bir deney için [kart listesine](src/core/zirve/guides.js) deney kodunu ve kartta görünecek soruyu ekleyin. Her iki katalog da yönergeleri deneyin `steps` alanından alır. [Kapak klasörüne](assets/zirve/scenes) kodun `FİZ.` öneki olmadan adlandırılmış bir WebP dosyası koyun. Ardından `npm run build` çalıştırın. Ana sayfa ve klasik katalog testlerini yerel sunucu açıkken `npm run test:home` ile çalıştırabilirsiniz.
 
 ## Tanıtım ve kullanım kılavuzları
 

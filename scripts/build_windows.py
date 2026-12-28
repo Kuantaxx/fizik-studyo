@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Zero-dependency offline Windows desktop app packager for Fizik Stüdyo.
+"""Zero-dependency offline Windows desktop app packager for Fizik Atlası.
 
 Produces:
   - dist/windows/Fizik-Studyo-<version>-Windows-Portable.zip
@@ -55,7 +55,7 @@ try {
 } catch {
     $Listener.Close()
     $Instance.Dispose()
-    (New-Object -ComObject WScript.Shell).Popup("Yerel sunucu açılamadı. $($_.Exception.Message)", 0, 'Fizik Stüdyo', 16)
+    (New-Object -ComObject WScript.Shell).Popup("Yerel sunucu açılamadı. $($_.Exception.Message)", 0, 'Fizik Atlası', 16)
     return
 }
 
@@ -182,23 +182,23 @@ start "" wscript.exe "%~dp0Fizik-Studyo.vbs"
 SHORTCUT_PS1 = r"""$AppRoot = Split-Path -Parent $MyInvocation.MyCommand.Path
 $WshShell = New-Object -ComObject WScript.Shell
 $Desktop = [Environment]::GetFolderPath('Desktop')
-$StartMenu = Join-Path ([Environment]::GetFolderPath('Programs')) 'Fizik Stüdyo.lnk'
+$StartMenu = Join-Path ([Environment]::GetFolderPath('Programs')) 'Fizik Atlası.lnk'
 $IconPath = Join-Path $AppRoot 'app\favicon.ico'
 $Target = Join-Path $AppRoot 'Fizik-Studyo.vbs'
 
-foreach ($LnkPath in @((Join-Path $Desktop 'Fizik Stüdyo.lnk'), $StartMenu)) {
+foreach ($LnkPath in @((Join-Path $Desktop 'Fizik Atlası.lnk'), $StartMenu)) {
     $Shortcut = $WshShell.CreateShortcut($LnkPath)
     $Shortcut.TargetPath = 'wscript.exe'
     $Shortcut.Arguments = "`"$Target`""
     $Shortcut.WorkingDirectory = $AppRoot
     if (Test-Path $IconPath) { $Shortcut.IconLocation = "$IconPath,0" }
-    $Shortcut.Description = 'Fizik Stüdyo — MEB TYMM İnteraktif Fizik Laboratuvarı'
+    $Shortcut.Description = 'Fizik Atlası — MEB TYMM İnteraktif Fizik Laboratuvarı'
     $Shortcut.Save()
 }
 Write-Host 'Masaüstü ve Başlat Menüsü kısayolları oluşturuldu.' -ForegroundColor Green
 """
 
-README_TXT = """Fizik Stüdyo — Windows Çevrimdışı Masaüstü Uygulaması
+README_TXT = """Fizik Atlası — Windows Çevrimdışı Masaüstü Uygulaması
 =====================================================
 
 Kurulum ve Çalıştırma:

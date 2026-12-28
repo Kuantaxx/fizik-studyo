@@ -1125,9 +1125,9 @@ export const GRADE11_SUPPORT_SIMS = [
       explanation: 'Serbest düşmede h = ½·g·t² = 0,5 × 10 × 3² = 45 m yol alınır.'
     },
     steps: [
-      'Düşme süresini 1 s, 2 s ve 3 s yaparak alınan yolların 5 m, 20 m, 45 m (1 : 3 : 5 kuralı) arttığını gözlemleyin.',
-      'Kütleyi 1 kg ile 10 kg arasında değiştirerek düşme hızı ve yüksekliğinin nasıl etkilendiğini karşılaştırın.',
-      'Yer çekimi ivmesini Ay (1,62 m/s²) seçerek düşüşün nasıl yavaşladığını karşılaştırın.'
+      'Tahmin Et: Hava direncinin ihmal edildiği ortamda 1 kg ve 10 kg kütleli iki cisim aynı yükseklikten serbest bırakılırsa hangisi daha hızlı düşer?',
+      'Gözle: Düşme süresini 1 s, 2 s ve 3 s yapıp alınan yolları (5 m, 20 m, 45 m) kaydet; kütleyi 1 kg ile 10 kg arasında değiştir ve yer çekimini Ay (1,62 m/s²) ile karşılaştır.',
+      'Açıkla: Hava direnci yokken serbest düşme hızının ve alınan yolun kütleden neden bağımsız olduğunu, ancak yer çekimi ivmesine nasıl bağlı olduğunu açıkla.'
     ],
     legend: [
       { color: '#38bdf8', label: 'Anlık Hız (v⃗)' },
@@ -1320,9 +1320,9 @@ export const GRADE11_SUPPORT_SIMS = [
       explanation: 'Az yoğun ortamdan çok yoğun ortama geçen ışının hızı azalır (v = c/n) ve kırılan ışın normale yaklaşır (θ₂ < θ₁).'
     },
     steps: [
-      'Hava (n₁ = 1,0) ortamından suya (n₂ = 1,33) gelen ışının normale yaklaştığını (θ₂ < θ₁) gözlemleyin.',
-      'Cam (n₂ = 1,50) seçerek kırılmanın daha da arttığını doğrulayın.',
-      'Geliş açısını 0° yapın; yüzeye dik gelen ışının doğrultu değiştirmeden geçtiğini görün.'
+      'Tahmin Et: Işın az yoğun ortamdan (hava) çok yoğun ortama (su veya cam) geçerken normale yaklaşır mı yoksa normalden uzaklaşır mı? Dik gelirse ne olur?',
+      'Gözle: Hava → su (n₂ = 1,33) ve hava → cam (n₂ = 1,50) geçişlerinde kırılma açısını (θ₂) kaydet; ardından geliş açısını 0° yaparak ışının doğrultusunu incele.',
+      'Açıkla: Snell kırılma yasasına göre ortamın kırıcılık indisi büyüdükçe ışının normale neden daha fazla yaklaştığını ve dik gelişte neden sapmadığını açıkla.'
     ],
     legend: [
       { color: '#ef4444', label: 'Gelen Işın' },
@@ -1331,10 +1331,10 @@ export const GRADE11_SUPPORT_SIMS = [
     ],
     controls: [
       { id: 'thetaI', label: 'Geliş açısı', unit: '°', min: 0, max: 75, step: 5, default: 45 },
-      { id: 'n2', label: 'Alt ortam indisi', unit: '', min: 1.0, max: 1.8, step: 0.05, default: 1.5 }
+      { id: 'n2', label: 'Alt ortam indisi', unit: '', min: 1.0, max: 1.8, step: 0.01, default: 1.5 }
     ],
     presets: [
-      { label: 'Hava → Su', values: { thetaI: 45, n2: 1.35 } },
+      { label: 'Hava → Su', values: { thetaI: 45, n2: 1.33 } },
       { label: 'Hava → Cam', values: { thetaI: 45, n2: 1.5 } },
       { label: 'Dik Geliş', values: { thetaI: 0, n2: 1.5 } }
     ],

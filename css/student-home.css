@@ -1,0 +1,1775 @@
+/* ==========================================================================
+   Merak Akışı — 2B Öğrenci Ana Sayfası (Sıfır Boşluklu 5 Bantlı Yerleşim)
+   Gündüz & Gece Çalışma Modu
+   ========================================================================== */
+
+#tf7Home.campus-hybrid-home[data-design][data-surface="light"] {
+  --bg-page: #f2f7f4;
+  --bg-lower: #eaf2ed;
+  --surface: #ffffff;
+  --well: #e6efe9;
+  --ink-1: #11332b;
+  --ink-2: #35584f;
+  --ink-3: #5a7b72;
+  --accent: #c93a1e;
+  --accent-ink: #ffffff;
+  --accent-soft: #fde8e2;
+  --brass: #d97706;
+  --border: #d7e4dc;
+  --border-strong: #b9cfc2;
+  --merak-sun: #f4d35e;
+  --merak-sun-ink: #11332b;
+  --merak-coral: #c93a1e;
+  --merak-coral-hover: #b03017;
+  --merak-teal: #176b5b;
+  --merak-teal-hover: #115447;
+  --merak-teal-ink: #ffffff;
+  --merak-pine: #11332b;
+  --merak-pine-hover: #194a3f;
+  --merak-pine-ink: #ffffff;
+  --merak-guide-bg: linear-gradient(180deg, #fffdf5 0%, #fbf5e1 100%);
+  --merak-guide-border: #e5d8ad;
+  --merak-guide-ink: #11332b;
+  --merak-card-shadow: 0 10px 26px rgba(17, 51, 43, 0.06);
+  --merak-card-shadow-hover: 0 16px 34px rgba(17, 51, 43, 0.12);
+}
+
+#tf7Home.campus-hybrid-home[data-design][data-surface="dark"] {
+  --bg-page: #0e1917;
+  --bg-lower: #0a1412;
+  --surface: #162623;
+  --well: #111f1c;
+  --ink-1: #f3f7f5;
+  --ink-2: #b9cec7;
+  --ink-3: #89a69e;
+  --accent: #c93a1e;
+  --accent-ink: #ffffff;
+  --accent-soft: #3a231e;
+  --brass: #f4d35e;
+  --border: #243b36;
+  --border-strong: #35534c;
+  --merak-sun: #f4d35e;
+  --merak-sun-ink: #11332b;
+  --merak-coral: #c93a1e;
+  --merak-coral-hover: #d13f22;
+  --merak-teal: #4fd1b5;
+  --merak-teal-hover: #6de0c7;
+  --merak-teal-ink: #0e1917;
+  --merak-pine: #4fd1b5;
+  --merak-pine-hover: #6de0c7;
+  --merak-pine-ink: #0e1917;
+  --merak-guide-bg: linear-gradient(180deg, #1b2824 0%, #15211e 100%);
+  --merak-guide-border: #2c433d;
+  --merak-guide-ink: #f3f7f5;
+  --merak-card-shadow: 0 12px 28px rgba(0, 0, 0, 0.28);
+  --merak-card-shadow-hover: 0 18px 38px rgba(0, 0, 0, 0.44);
+}
+
+.study-home {
+  --study-width: 1320px;
+  max-width: var(--study-width);
+  width: calc(100% - clamp(28px, 6vw, 96px));
+  margin: 0 auto;
+  padding-bottom: 18px;
+  box-sizing: border-box;
+}
+
+.study-home *,
+.study-home *::before,
+.study-home *::after {
+  box-sizing: border-box;
+}
+
+.study-home :is(button, a) {
+  font-family: inherit;
+  cursor: pointer;
+  text-decoration: none;
+}
+
+.study-home :where(h1, h2, h3, p) {
+  margin: 0;
+}
+
+.merak-home .campus-quick-trio {
+  display: none;
+}
+
+/* ---------- Band 1: Header / Navigation ---------- */
+.study-header,
+#studyNavigation,
+.study-header nav,
+.study-settings,
+.study-grades,
+.study-section-title,
+.study-history,
+.study-actions,
+.study-choices {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.study-header,
+#studyNavigation,
+.study-section-title,
+.study-history {
+  justify-content: space-between;
+}
+
+.study-header {
+  min-height: 66px;
+  border-bottom: 1px solid var(--border);
+  gap: clamp(14px, 3vw, 44px);
+}
+
+.study-header h1,
+.study-section-title h2 {
+  font: 700 1.26rem/1.2 var(--sans);
+  letter-spacing: -0.03em;
+  color: var(--ink-1);
+}
+
+.study-header h1 {
+  display: flex;
+  gap: 9px;
+  align-items: center;
+  white-space: nowrap;
+}
+
+.study-header h1 svg {
+  width: 30px;
+  height: 30px;
+  color: var(--merak-teal);
+  flex-shrink: 0;
+}
+
+#studyNavigation {
+  flex: 1;
+  min-width: 0;
+}
+
+.study-header nav {
+  gap: clamp(12px, 1.8vw, 26px);
+  flex-wrap: wrap;
+}
+
+.study-header :is(nav button, a, .study-menu, .study-theme, .study-class),
+.study-section-title button,
+.study-history button,
+.study-grades button {
+  font-size: 0.92rem;
+  font-weight: 600;
+  color: var(--ink-2);
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 40px;
+  background: none;
+  border: 0;
+  padding: 0;
+  transition: color 0.16s ease, background-color 0.16s ease, border-color 0.16s ease, transform 0.16s ease;
+}
+
+.study-header :is(nav button, a):hover,
+.study-section-title button:hover,
+.study-history button:hover,
+.study-header .is-active {
+  color: var(--merak-coral);
+}
+
+.study-header .study-menu,
+.study-header #btnHomeOpenMuseum,
+.study-header .tf7-theme-lbl {
+  display: none;
+}
+
+.study-settings {
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.study-header .study-theme {
+  width: 38px;
+  height: 38px;
+  min-height: 38px;
+  justify-content: center;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--ink-1);
+}
+
+.study-header .study-theme:hover {
+  border-color: var(--border-strong);
+  color: var(--merak-coral);
+}
+
+.study-theme svg {
+  display: block;
+  width: 18px;
+  height: 18px;
+}
+
+.study-header .study-class {
+  font-size: 0.84rem;
+  padding: 0 12px;
+  min-height: 38px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--ink-1);
+}
+
+.study-header .study-class.is-active {
+  background: var(--merak-sun);
+  border-color: var(--merak-sun);
+  color: var(--merak-sun-ink);
+}
+
+/* ---------- Band 2: Headline + Grade Pills + Search + Topic Chips ---------- */
+.study-tools.merak-tools {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 10px;
+  margin: 14px 0 14px;
+}
+
+.merak-top-row {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+
+.merak-lead-block {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.merak-headline {
+  font: 800 clamp(1.62rem, 2.5vw, 2.25rem)/1.12 var(--sans);
+  letter-spacing: -0.035em;
+  color: var(--ink-1);
+  text-wrap: balance;
+}
+
+.merak-hl {
+  display: inline;
+  padding: 0 4px 2px;
+  background: linear-gradient(
+    to bottom,
+    transparent 56%,
+    var(--merak-sun) 56%,
+    var(--merak-sun) 93%,
+    transparent 93%
+  );
+  border-radius: 3px;
+}
+
+#tf7Home[data-surface="dark"] .merak-hl {
+  background: linear-gradient(
+    to bottom,
+    transparent 74%,
+    rgba(244, 211, 94, 0.58) 74%,
+    rgba(244, 211, 94, 0.58) 96%,
+    transparent 96%
+  );
+  color: #fff6cf;
+}
+
+.merak-sub {
+  font-size: 0.93rem;
+  line-height: 1.4;
+  color: var(--ink-2);
+}
+
+.study-grades {
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.study-grades button {
+  min-height: 36px;
+  padding: 0 15px;
+  font-size: 0.88rem;
+  font-weight: 650;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--ink-2);
+  white-space: nowrap;
+  justify-content: center;
+}
+
+.study-grades button[aria-pressed="false"]:hover {
+  border-color: var(--border-strong);
+  color: var(--ink-1);
+}
+
+.study-grades button[aria-pressed="true"] {
+  background: var(--merak-sun);
+  border-color: var(--merak-sun);
+  color: var(--merak-sun-ink);
+  font-weight: 750;
+  box-shadow: 0 3px 10px rgba(244, 211, 94, 0.28);
+}
+
+.merak-search-bar-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.merak-search-row {
+  flex: 1 1 360px;
+  min-width: 0;
+}
+
+.study-search {
+  position: relative;
+  width: 100%;
+}
+
+.study-input {
+  position: relative;
+  display: flex;
+  align-items: center;
+  width: 100%;
+}
+
+#tf7Home .study-input #homeSearch {
+  width: 100%;
+  background: var(--surface);
+  color: var(--ink-1);
+  border: 1.5px solid var(--border-strong);
+  padding: 0 116px 0 42px;
+  border-radius: 999px;
+  height: 44px;
+  font-size: 0.94rem;
+  box-shadow: 0 3px 12px rgba(17, 51, 43, 0.05);
+  transition: border-color 0.16s ease, box-shadow 0.16s ease;
+}
+
+#tf7Home .study-input #homeSearch:focus {
+  outline: none;
+  border-color: var(--merak-coral);
+  box-shadow: 0 0 0 3px rgba(249, 87, 56, 0.18);
+}
+
+#tf7Home .study-input #homeSearch::placeholder {
+  color: var(--ink-3);
+  opacity: 1;
+}
+
+#tf7Home .study-input .search-icon {
+  position: absolute;
+  left: 15px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 18px;
+  height: 18px;
+  color: var(--ink-3);
+  pointer-events: none;
+}
+
+.merak-search-btn {
+  position: absolute;
+  right: 4px;
+  top: 50%;
+  transform: translateY(-50%);
+  height: 36px;
+  padding: 0 15px;
+  border-radius: 999px;
+  border: 0;
+  background: var(--merak-teal);
+  color: var(--merak-teal-ink);
+  font-size: 0.86rem;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  transition: background-color 0.16s ease;
+}
+
+.merak-search-btn:hover {
+  background: var(--merak-teal-hover);
+}
+
+.merak-search-btn svg {
+  width: 14px;
+  height: 14px;
+}
+
+#tf7Home .study-search .suggest-body strong {
+  white-space: normal;
+}
+
+#tf7Home .study-search .suggest-item:is(.is-active, :hover) {
+  background: var(--accent-soft);
+}
+
+#tf7Home .study-search .suggest-item {
+  flex: none;
+}
+
+.merak-topic-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.merak-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 34px;
+  padding: 0 12px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--ink-2);
+  font-size: 0.81rem;
+  font-weight: 600;
+  transition: border-color 0.15s ease, color 0.15s ease, transform 0.15s ease;
+}
+
+.merak-chip:hover {
+  border-color: var(--merak-teal);
+  color: var(--ink-1);
+  transform: translateY(-1px);
+}
+
+.merak-chip svg {
+  color: var(--merak-teal);
+  flex-shrink: 0;
+}
+
+.study-history {
+  font-size: 0.88rem;
+  padding: 7px 14px;
+  border-radius: 12px;
+  background: var(--well);
+  border: 1px solid var(--border);
+  color: var(--ink-2);
+}
+
+.study-history button {
+  text-align: left;
+  min-height: 30px;
+  color: var(--merak-teal);
+  font-weight: 700;
+}
+
+/* ---------- Merak Akışı v2: Balanced 2-Tier Curiosity Stage + Ekin & FİZ Companion ---------- */
+.merak-hero-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 344px;
+  gap: 16px;
+  align-items: stretch;
+}
+
+.merak-cards-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-rows: auto 1fr;
+  gap: 14px;
+  align-items: stretch;
+  min-width: 0;
+}
+
+.merak-extra-cards {
+  display: contents;
+}
+
+/* Top Featured Interactive Prediction Card (Full Left Width, Crisp 2-Col Split) */
+.study-question {
+  grid-column: 1 / -1;
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1.08fr) minmax(0, 0.92fr);
+  grid-template-rows: auto auto;
+  column-gap: 22px;
+  row-gap: 12px;
+  align-items: center;
+  padding: 18px 20px;
+  overflow: hidden;
+  color: var(--ink-1);
+  background: var(--surface);
+  border: 1.5px solid var(--border);
+  border-radius: 20px;
+  box-shadow: var(--merak-card-shadow);
+  min-width: 0;
+}
+
+.study-prompt {
+  grid-column: 1;
+  grid-row: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+#questionTopic {
+  display: inline-flex;
+  align-items: center;
+  width: fit-content;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: var(--well);
+  color: var(--merak-teal);
+  font-weight: 750;
+  font-size: 0.72rem;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+#questionTitle {
+  font: 800 clamp(1.32rem, 1.9vw, 1.72rem)/1.12 var(--sans);
+  letter-spacing: -0.03em;
+  color: var(--ink-1);
+  text-wrap: balance;
+}
+
+#questionContext,
+#questionResult {
+  font-size: 0.9rem;
+  line-height: 1.44;
+  color: var(--ink-2);
+  text-wrap: pretty;
+}
+
+.study-figure {
+  grid-column: 2;
+  grid-row: 1 / 3;
+  position: relative;
+  display: flex;
+  align-items: stretch;
+  justify-content: center;
+  border-radius: 16px;
+  background: #0a1418;
+  border: 1px solid var(--border);
+  overflow: hidden;
+  aspect-ratio: 5 / 3;
+  width: 100%;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.08);
+}
+
+.study-figure-stage {
+  position: relative;
+  width: 100%;
+  height: 100%;
+}
+
+.study-figure-photo {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .study-figure-photo {
+    transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .study-question:hover .study-figure-photo {
+    transform: scale(1.035);
+  }
+}
+
+.study-figure-scrim {
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(180deg, rgba(6, 16, 18, 0.42) 0%, rgba(6, 16, 18, 0.04) 42%, rgba(6, 16, 18, 0.72) 100%);
+  pointer-events: none;
+}
+
+.study-figure-hud {
+  position: absolute;
+  inset: 11px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  align-items: flex-start;
+  pointer-events: none;
+}
+
+.study-figure-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  max-width: 100%;
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 0.73rem;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+  line-height: 1.25;
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+}
+
+.study-figure-pill.is-setup {
+  background: rgba(8, 22, 24, 0.72);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  color: #e6f7f2;
+}
+
+.study-figure-pill.is-measure {
+  background: rgba(8, 22, 24, 0.78);
+  border: 1px solid rgba(244, 211, 94, 0.38);
+  color: #fff3c4;
+}
+
+.study-figure-pill.is-reveal {
+  background: rgba(12, 68, 56, 0.9);
+  border: 1px solid rgba(79, 209, 181, 0.65);
+  color: #d8fff4;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.28);
+}
+
+.study-question:not(.answered) .after-answer,
+.study-question.answered .before-answer {
+  display: none;
+}
+
+.study-answer {
+  grid-column: 1;
+  grid-row: 2;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.study-choices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+}
+
+.study-choices button {
+  flex: 1 1 auto;
+  min-height: 36px;
+  padding: 6px 10px;
+  border-radius: 10px;
+  border: 1.5px solid var(--border-strong);
+  background: var(--well);
+  color: var(--ink-1);
+  font-size: 0.82rem;
+  font-weight: 650;
+  line-height: 1.2;
+  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+
+.study-choices button:hover {
+  border-color: var(--merak-teal);
+}
+
+.study-choices [aria-pressed="true"]:not(.is-correct) {
+  color: #b42318;
+  border-color: #f08a7a;
+  background: #feeceb;
+}
+
+#tf7Home[data-surface="dark"] .study-choices [aria-pressed="true"]:not(.is-correct) {
+  color: #ffc5bc;
+  border-color: #c85c4d;
+  background: #47211d;
+}
+
+.study-choices .is-correct {
+  border-color: #1c8c72;
+  color: #0e5a49;
+  background: #dff6ef;
+}
+
+#tf7Home[data-surface="dark"] .study-choices .is-correct {
+  border-color: #4fd1b5;
+  color: #aaf2e0;
+  background: #143f37;
+}
+
+#questionResult:not(:empty) {
+  font-size: 0.82rem;
+  font-weight: 550;
+  color: var(--merak-teal);
+  padding: 7px 10px;
+  border-radius: 9px;
+  background: var(--well);
+}
+
+.study-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.study-actions :is(button, a) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 40px;
+  border-radius: 11px;
+  font-size: 0.88rem;
+  font-weight: 700;
+  border: 0;
+}
+
+#startQuestion {
+  background: var(--merak-coral);
+  color: #ffffff;
+  padding: 8px 16px;
+  box-shadow: 0 5px 14px rgba(201, 58, 30, 0.26);
+}
+
+#startQuestion:hover {
+  background: var(--merak-coral-hover);
+}
+
+.study-actions svg {
+  width: 15px;
+  height: 15px;
+}
+
+.study-actions a {
+  color: var(--ink-2);
+  padding-inline: 2px;
+  background: none;
+  font-size: 0.82rem;
+  font-weight: 600;
+}
+
+.study-actions a:hover {
+  color: var(--merak-coral);
+  text-decoration: underline;
+}
+
+/* Cards 2 & 3: Studio Photo Top + Tight Editorial Body (Zero Empty Void) */
+.merak-card {
+  display: flex;
+  flex-direction: column;
+  border-radius: 20px;
+  border: 1.5px solid var(--border);
+  background: var(--surface);
+  overflow: hidden;
+  box-shadow: var(--merak-card-shadow);
+  min-width: 0;
+  transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+}
+
+.merak-card:hover {
+  transform: translateY(-2px);
+  box-shadow: var(--merak-card-shadow-hover);
+  border-color: var(--merak-teal);
+}
+
+.merak-card-media {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 2.05 / 1;
+  background: #0b1817;
+  overflow: hidden;
+  flex-shrink: 0;
+}
+
+.merak-card-img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .merak-card-img {
+    transition: transform 0.35s ease-out;
+  }
+  .merak-card:hover .merak-card-img {
+    transform: scale(1.04);
+  }
+}
+
+.merak-card-topic {
+  position: absolute;
+  top: 11px;
+  left: 11px;
+  display: inline-flex;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: rgba(11, 25, 23, 0.78);
+  backdrop-filter: blur(6px);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  color: #e6fbf5;
+  font-size: 0.69rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.merak-card-body {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 14px 16px 16px;
+}
+
+.merak-card-title {
+  font: 750 1.06rem/1.22 var(--sans);
+  letter-spacing: -0.02em;
+  color: var(--ink-1);
+  text-wrap: balance;
+}
+
+.merak-card-desc {
+  font-size: 0.84rem;
+  line-height: 1.42;
+  color: var(--ink-2);
+}
+
+.merak-card-cta {
+  margin-top: auto;
+  width: 100%;
+  min-height: 40px;
+  padding: 0 14px;
+  border-radius: 11px;
+  border: 1.5px solid var(--border-strong);
+  background: transparent;
+  color: var(--ink-1);
+  font-size: 0.86rem;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  transition: background-color 0.16s ease, border-color 0.16s ease, color 0.16s ease;
+}
+
+.merak-card-cta:hover {
+  background: var(--merak-teal);
+  border-color: var(--merak-teal);
+  color: var(--merak-teal-ink);
+}
+
+.merak-card-cta svg {
+  width: 15px;
+  height: 15px;
+}
+
+/* Right Companion Card: Calm Ivory Ekin & FİZ (Matches Card Row Height) */
+#tf7Home #tf7EkinFiz.study-guide {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px;
+  margin: 0;
+  border-radius: 20px;
+  background: var(--merak-guide-bg);
+  border: 1.5px solid var(--merak-guide-border);
+  border-top: 3px solid var(--merak-sun);
+  box-shadow: var(--merak-card-shadow);
+  overflow: hidden;
+  color: var(--merak-guide-ink);
+}
+
+.merak-guide-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+#tf7Home #tf7EkinFiz .spine-speaker {
+  font: 800 1.02rem/1.2 var(--sans);
+  color: var(--merak-guide-ink);
+  letter-spacing: -0.02em;
+}
+
+.merak-guide-badge {
+  font-size: 0.7rem;
+  font-weight: 700;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: rgba(17, 51, 43, 0.1);
+  color: var(--merak-guide-ink);
+}
+
+#tf7Home[data-surface="dark"] .merak-guide-badge {
+  background: rgba(244, 211, 94, 0.16);
+  color: #f4d35e;
+}
+
+#tf7Home.campus-hybrid-home[data-design] #tf7EkinFiz.study-guide .campus-ekin-stage {
+  position: relative;
+  height: 184px;
+  min-height: 184px;
+  margin: 0;
+  border: 0;
+  border-radius: 14px;
+  box-shadow: none;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  background: transparent;
+  overflow: hidden;
+}
+
+#tf7Home #tf7EkinFiz.study-guide .spine-reticle {
+  color: var(--merak-guide-ink);
+}
+
+#tf7Home #tf7EkinFiz.study-guide .spine-ekin-img {
+  height: 172px;
+}
+
+#tf7Home #tf7EkinFiz.study-guide .spine-fiz-figure {
+  height: 102px;
+  width: 80px;
+}
+
+.study-transcript {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+}
+
+#tf7Home #tf7EkinFiz .study-transcript .spine-msg {
+  font-size: 0.8rem;
+  line-height: 1.4;
+  color: var(--merak-guide-ink);
+  padding: 9px 11px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.56);
+  border: 1px solid rgba(17, 51, 43, 0.1);
+  margin: 0;
+}
+
+#tf7Home[data-surface="dark"] #tf7EkinFiz .study-transcript .spine-msg {
+  background: rgba(10, 19, 17, 0.42);
+  border-color: rgba(244, 211, 94, 0.16);
+}
+
+.merak-guide-actions {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 7px;
+  align-items: center;
+}
+
+#tf7Home #tf7EkinFiz .ef-audio-controls {
+  display: flex;
+  gap: 4px;
+}
+
+#tf7Home #tf7EkinFiz .ef-audio-controls button {
+  min-height: 36px;
+  padding: 0 10px;
+  border-radius: 10px;
+  border: 1px solid rgba(17, 51, 43, 0.2);
+  background: rgba(255, 255, 255, 0.76);
+  color: #11332b;
+  font-weight: 700;
+  font-size: 0.78rem;
+  white-space: nowrap;
+}
+
+#tf7Home[data-surface="dark"] #tf7EkinFiz .ef-audio-controls button {
+  background: rgba(255, 255, 255, 0.08);
+  border-color: rgba(244, 211, 94, 0.28);
+  color: #f6f3e4;
+}
+
+.merak-guide-launch {
+  min-height: 36px;
+  padding: 0 12px;
+  border-radius: 10px;
+  border: 0;
+  background: var(--merak-pine);
+  color: var(--merak-pine-ink);
+  font-size: 0.8rem;
+  font-weight: 750;
+  white-space: nowrap;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  transition: background-color 0.16s ease;
+}
+
+.merak-guide-launch:hover {
+  background: var(--merak-pine-hover);
+}
+
+.merak-guide-launch svg {
+  width: 14px;
+  height: 14px;
+}
+
+#tf7Home #tf7EkinFiz .spine-topics {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+
+#tf7Home #tf7EkinFiz .study-transcript .ef-topic-chip {
+  min-height: 27px;
+  padding: 0 9px;
+  font-size: 0.74rem;
+  font-weight: 650;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.65);
+  border: 1px solid rgba(17, 51, 43, 0.14);
+  color: #11332b;
+}
+
+#tf7Home[data-surface="dark"] #tf7EkinFiz .study-transcript .ef-topic-chip {
+  background: rgba(255, 255, 255, 0.07);
+  border-color: rgba(244, 211, 94, 0.22);
+  color: #ebe6d2;
+}
+
+/* ---------- Band 5: Keşif Mekânları Strip (Full Width) ---------- */
+.study-places {
+  margin-top: 18px;
+}
+
+.study-section-title {
+  margin: 0 0 10px;
+}
+
+.study-section-title button {
+  font-size: 0.88rem;
+  font-weight: 700;
+  color: var(--merak-teal);
+}
+
+#btnHeroDailyMeta {
+  color: var(--ink-2);
+  margin: 0 4px;
+  font-weight: 500;
+}
+
+.study-gallery {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.study-gallery button {
+  position: relative;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  aspect-ratio: 2.15;
+  color: #ffffff;
+  background: #122435;
+  padding: 0;
+  box-shadow: var(--merak-card-shadow);
+}
+
+.study-gallery img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.study-gallery span {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 6px;
+  text-align: left;
+  position: absolute;
+  inset: 0;
+  padding: 13px;
+  font-weight: 700;
+  font-size: 0.96rem;
+  line-height: 1.2;
+  background: linear-gradient(transparent 26%, rgba(8, 22, 20, 0.78) 82%, rgba(8, 22, 20, 0.94));
+}
+
+.study-gallery svg {
+  flex-shrink: 0;
+  width: 17px;
+  height: 17px;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .study-gallery img {
+    transition: transform 0.35s ease-out;
+  }
+  .study-gallery button:hover img {
+    transform: scale(1.05);
+  }
+}
+
+/* Focus rings */
+#tf7Home .study-question :focus-visible,
+#tf7Home .merak-card:focus-visible,
+#tf7Home .study-gallery :focus-visible,
+#tf7Home .study-guide :focus-visible {
+  outline: 3px solid var(--merak-coral);
+  outline-offset: 2px;
+}
+
+#modeStarter {
+  line-height: 1.45;
+  font-weight: 550;
+  padding: 12px 14px;
+  background: var(--well);
+  border-radius: 10px;
+}
+
+/* ---------- Lower Catalog Header & Mobile Filter Toggle ---------- */
+#tf7Home #tf7RackHead {
+  display: flex;
+  padding: 10px 0;
+}
+
+#homeCatalogTitle {
+  margin: 0;
+  font: 750 1.4rem/1.2 var(--sans);
+  color: var(--ink-1);
+}
+
+#toggleStudyFilters,
+#studyFilterSummary {
+  display: none;
+}
+
+/* ---------- Responsive Breakpoints ---------- */
+@media (max-width: 1120px) {
+  .study-home {
+    width: calc(100% - 40px);
+  }
+  .study-header {
+    flex-wrap: wrap;
+    gap: 0;
+    min-height: 62px;
+  }
+  .study-header .study-menu {
+    display: inline-flex;
+  }
+  .study-header .study-menu[aria-expanded="false"] + #studyNavigation {
+    display: none;
+  }
+  #studyNavigation {
+    flex-basis: 100%;
+    flex-wrap: wrap;
+    padding: 0 0 12px;
+  }
+  .study-header #btnHomeOpenMuseum {
+    display: inline-flex;
+  }
+  .study-header nav {
+    gap: 4px 18px;
+  }
+  .merak-hero-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .merak-cards-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 900px) {
+  .study-home {
+    width: calc(100% - 28px);
+  }
+  .merak-cards-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .study-question {
+    grid-column: 1 / -1;
+  }
+  .study-gallery {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+}
+
+/* Keep the experiment action in view when the question spans both tablet columns. */
+@media (min-width: 761px) and (max-width: 900px) {
+  .study-question {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    align-items: center;
+    column-gap: 18px;
+  }
+  .study-figure {
+    grid-area: 1 / 2 / 3 / 3;
+  }
+  .study-answer {
+    grid-area: 2 / 1;
+  }
+}
+
+@media (max-width: 760px) {
+  .study-home {
+    width: calc(100% - 24px);
+  }
+  .study-header {
+    min-height: 54px;
+  }
+  .study-header h1 {
+    font-size: 1.08rem;
+    gap: 6px;
+  }
+  .study-header h1 svg {
+    width: 26px;
+    height: 26px;
+  }
+  .study-tools.merak-tools {
+    gap: 8px;
+    margin: 10px 0;
+  }
+  .merak-top-row {
+    gap: 8px;
+  }
+  .merak-headline {
+    font-size: clamp(1.26rem, 5.4vw, 1.62rem);
+  }
+  .merak-sub,
+  .merak-topic-chips {
+    display: none;
+  }
+  .study-grades {
+    flex-wrap: nowrap;
+    gap: 4px;
+    width: 100%;
+  }
+  .study-grades button {
+    flex: 1;
+    min-height: 36px;
+    padding: 0 4px;
+    font-size: clamp(0.76rem, 3.2vw, 0.88rem);
+    white-space: nowrap;
+  }
+  #tf7Home .study-input #homeSearch {
+    height: 42px;
+    padding: 0 92px 0 36px;
+    font-size: 0.9rem;
+  }
+  #tf7Home .study-input .search-icon {
+    left: 12px;
+    width: 17px;
+    height: 17px;
+  }
+  .merak-search-btn {
+    height: 34px;
+    padding: 0 11px;
+    font-size: 0.8rem;
+  }
+  .merak-cards-grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+  }
+  .study-question {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto auto auto;
+    padding: 14px;
+    gap: 9px;
+    border-radius: 16px;
+  }
+  .study-figure {
+    grid-column: 1;
+    grid-row: 2;
+    aspect-ratio: 16 / 9;
+    max-height: 136px;
+  }
+  .study-answer {
+    grid-column: 1;
+    grid-row: 3;
+    gap: 8px;
+  }
+  #questionTopic {
+    font-size: 0.7rem;
+  }
+  #questionTitle {
+    font-size: clamp(1.18rem, 5.2vw, 1.48rem);
+  }
+  #questionContext {
+    font-size: 0.84rem;
+    line-height: 1.35;
+  }
+  .study-choices {
+    flex-wrap: nowrap;
+    gap: 5px;
+  }
+  .study-choices button {
+    flex: 1;
+    min-height: 38px;
+    padding: 6px 5px;
+    font-size: 0.78rem;
+  }
+  .study-actions {
+    justify-content: space-between;
+    gap: 6px;
+  }
+  #startQuestion {
+    padding: 8px 14px;
+    font-size: 0.86rem;
+    min-height: 40px;
+  }
+  .study-actions a {
+    font-size: 0.82rem;
+  }
+  #tf7Home.campus-hybrid-home[data-design] #tf7EkinFiz.study-guide .campus-ekin-stage {
+    min-height: 140px;
+    height: 140px;
+  }
+  .study-section-title {
+    margin: 0 0 8px;
+  }
+  .study-section-title h2 {
+    font-size: 1.1rem;
+  }
+  #btnHeroDailyMeta {
+    display: none;
+  }
+  .study-gallery button {
+    aspect-ratio: 1.45;
+  }
+  .study-gallery span {
+    padding: 10px;
+    font-size: 0.88rem;
+  }
+  .study-settings {
+    flex-wrap: wrap;
+  }
+  .study-history {
+    flex-wrap: wrap;
+    gap: 4px;
+  }
+  #tf7Home #tf7RackHead {
+    flex-wrap: wrap;
+    gap: 4px;
+    align-items: center;
+    justify-content: space-between;
+  }
+  #toggleStudyFilters {
+    display: block;
+    border: 1px solid var(--border-strong);
+    border-radius: 9px;
+    background: var(--surface);
+    color: var(--ink-1);
+    padding: 0 10px;
+    min-height: 44px;
+    cursor: pointer;
+  }
+  #tf7Home #tf7Rack.compact-filters :is(#studyFilters, #homeUnitPills) {
+    display: none;
+  }
+  #tf7Rack.compact-filters #studyFilterSummary {
+    display: block;
+    flex-basis: 100%;
+    overflow-wrap: anywhere;
+    color: var(--ink-2);
+  }
+  #tf7Home #homeGrid .unit-foot {
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  #tf7Home #homeGrid .unit-foot-actions {
+    margin-left: auto;
+  }
+  #tf7Home #homeGrid :is(.home-card-preview, .home-card-launch) {
+    min-height: 44px;
+    font-size: 0.94rem;
+  }
+  #tf7Home #homeGrid[data-view="grid"] .unit-desc {
+    display: block;
+    max-height: none;
+    font-size: 1.02rem;
+  }
+  #tf7Home #homeGrid[data-view="grid"] .unit-title {
+    min-height: 0;
+  }
+}
+
+@media (max-width: 360px) {
+  .study-home {
+    width: calc(100% - 16px);
+  }
+  .study-header h1 {
+    font-size: 1rem;
+  }
+  .study-grades button {
+    font-size: 0.72rem;
+    padding: 0 2px;
+  }
+  .study-section-title button {
+    font-size: 0.8rem;
+  }
+}
+
+/* ---------- Sınıf Modu (Pardus ETAP Akıllı Tahta Sunum Modu) ---------- */
+.merak-class-bar {
+  display: none;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  padding: 9px 12px;
+  border-radius: 12px;
+  background: var(--well);
+  border: 1.5px solid var(--border-strong);
+}
+
+.merak-class-bar-left {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.merak-class-tag {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: var(--merak-sun);
+  color: var(--merak-sun-ink);
+  font-size: 0.76rem;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+}
+
+.merak-class-summary {
+  font-size: 0.86rem;
+  font-weight: 650;
+  color: var(--ink-2);
+}
+
+.merak-class-bar-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.merak-class-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 40px;
+  padding: 0 14px;
+  border-radius: 10px;
+  border: 1.5px solid var(--border-strong);
+  background: var(--surface);
+  color: var(--ink-1);
+  font-size: 0.86rem;
+  font-weight: 700;
+  transition: background-color 0.16s ease, border-color 0.16s ease, color 0.16s ease;
+}
+
+.merak-class-btn:hover {
+  border-color: var(--merak-teal);
+  color: var(--merak-teal);
+}
+
+.merak-class-btn.is-reveal {
+  background: var(--merak-teal);
+  border-color: var(--merak-teal);
+  color: var(--merak-teal-ink);
+}
+
+.merak-class-btn.is-reveal:hover {
+  background: var(--merak-teal-hover);
+  border-color: var(--merak-teal-hover);
+  color: var(--merak-teal-ink);
+}
+
+.choice-vote-count {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  margin-left: 7px;
+  min-width: 24px;
+  height: 22px;
+  padding: 0 7px;
+  border-radius: 999px;
+  background: var(--merak-sun);
+  color: var(--merak-sun-ink);
+  font-size: 0.78rem;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
+#tf7Home[data-class-mode="on"] {
+  --ui-font-scale: 1.15;
+}
+
+#tf7Home[data-class-mode="on"] .study-places,
+#tf7Home[data-class-mode="on"] .ws-hall-sec,
+#tf7Home[data-class-mode="on"] .ws-footer-apps,
+#tf7Home[data-class-mode="on"] .merak-sub,
+#tf7Home[data-class-mode="on"] .merak-guide-badge {
+  display: none !important;
+}
+
+#tf7Home[data-class-mode="on"] .merak-class-bar {
+  display: flex;
+}
+
+#tf7Home[data-class-mode="on"] .merak-hero-grid {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+#tf7Home[data-class-mode="on"] .study-question {
+  padding: 24px 26px;
+  row-gap: 16px;
+}
+
+#tf7Home[data-class-mode="on"] #questionTitle {
+  font-size: clamp(1.65rem, 2.4vw, 2.25rem);
+}
+
+#tf7Home[data-class-mode="on"] #questionContext {
+  font-size: 1.04rem;
+  line-height: 1.5;
+}
+
+#tf7Home[data-class-mode="on"] .study-grades button,
+#tf7Home[data-class-mode="on"] .merak-chip,
+#tf7Home[data-class-mode="on"] .study-choices button,
+#tf7Home[data-class-mode="on"] .merak-class-btn {
+  min-height: 48px;
+  font-size: 0.96rem;
+}
+
+#tf7Home[data-class-mode="on"] #startQuestion {
+  min-height: 52px;
+  padding: 10px 22px;
+  font-size: 1rem;
+}
+
+#tf7Home[data-class-mode="on"] #tf7EkinFiz.study-guide {
+  flex-direction: row;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px 16px;
+  padding: 12px 16px;
+}
+
+#tf7Home[data-class-mode="on"] #tf7EkinFiz.study-guide .campus-ekin-stage,
+#tf7Home[data-class-mode="on"] #tf7EkinFiz.study-guide .spine-topics {
+  display: none;
+}
+
+#tf7Home[data-class-mode="on"] #tf7EkinFiz.study-guide .study-transcript {
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px 14px;
+}
+
+#tf7Home[data-class-mode="on"] #tf7EkinFiz.study-guide .spine-msg {
+  flex: 1 1 320px;
+}
+
+/* ---------- P1: Soru Geçişi, Kazanım/Süre Şeridi ve Daraltılabilir Ekin & FİZ ---------- */
+.study-prompt-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.study-next-q {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 28px;
+  padding: 0 10px;
+  border-radius: 999px;
+  border: 1px solid var(--border-strong);
+  background: var(--surface);
+  color: var(--ink-2);
+  font-size: 0.76rem;
+  font-weight: 700;
+  transition: border-color 0.15s ease, color 0.15s ease, background-color 0.15s ease;
+}
+
+.study-next-q:hover {
+  border-color: var(--merak-teal);
+  color: var(--merak-teal);
+  background: var(--well);
+}
+
+.study-q-count {
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: var(--well);
+  color: var(--ink-1);
+  font-size: 0.71rem;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
+.study-meta-strip {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.study-meta-chip {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border-radius: 6px;
+  background: var(--well);
+  border: 1px solid var(--border);
+  color: var(--ink-2);
+  font-size: 0.72rem;
+  font-weight: 650;
+  line-height: 1.3;
+}
+
+.study-meta-chip.is-code {
+  color: var(--ink-1);
+  font-weight: 750;
+  letter-spacing: 0.01em;
+}
+
+.merak-guide-head-right {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.merak-guide-collapse {
+  min-height: 26px;
+  padding: 0 9px;
+  border-radius: 999px;
+  border: 1px solid var(--border-strong);
+  background: var(--surface);
+  color: var(--ink-2);
+  font-size: 0.72rem;
+  font-weight: 700;
+  transition: border-color 0.15s ease, color 0.15s ease;
+}
+
+.merak-guide-collapse:hover {
+  border-color: var(--merak-teal);
+  color: var(--merak-teal);
+}
+
+.merak-hero-grid[data-guide-collapsed="on"] {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.merak-hero-grid[data-guide-collapsed="on"] #tf7EkinFiz.study-guide {
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px 16px;
+  padding: 11px 16px;
+}
+
+.merak-hero-grid[data-guide-collapsed="on"] #tf7EkinFiz.study-guide .campus-ekin-stage,
+.merak-hero-grid[data-guide-collapsed="on"] #tf7EkinFiz.study-guide .spine-topics,
+.merak-hero-grid[data-guide-collapsed="on"] #tf7EkinFiz.study-guide .merak-guide-badge {
+  display: none;
+}
+
+.merak-hero-grid[data-guide-collapsed="on"] #tf7EkinFiz.study-guide .study-transcript {
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px 14px;
+}
+
+.merak-hero-grid[data-guide-collapsed="on"] #tf7EkinFiz.study-guide .spine-msg {
+  flex: 1 1 300px;
+}
+
+#tf7Home[data-class-mode="on"] .study-next-q {
+  min-height: 40px;
+  padding: 0 14px;
+  font-size: 0.88rem;
+}
+
+#tf7Home[data-class-mode="on"] .study-meta-chip {
+  font-size: 0.82rem;
+  padding: 3px 10px;
+}
+
+#tf7Home[data-class-mode="on"] .merak-guide-collapse {
+  display: none;
+}
+
+/* ---------- P2: Paylaşım Bağlantısı ve Sınıf Klavye Kısayol İpucu ---------- */
+.study-prompt-controls {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.study-share-q {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 28px;
+  padding: 0 10px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: transparent;
+  color: var(--ink-2);
+  font-size: 0.76rem;
+  font-weight: 650;
+  transition: border-color 0.15s ease, color 0.15s ease, background-color 0.15s ease;
+}
+
+.study-share-q:hover {
+  border-color: var(--merak-teal);
+  color: var(--merak-teal);
+  background: var(--well);
+}
+
+.study-share-q.is-copied {
+  border-color: var(--merak-teal);
+  background: var(--merak-teal);
+  color: var(--merak-teal-ink);
+}
+
+.merak-class-keys {
+  display: none;
+  padding: 2px 8px;
+  border-radius: 6px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  color: var(--ink-3);
+  font-size: 0.74rem;
+  font-weight: 650;
+  letter-spacing: 0.01em;
+}
+
+@media (min-width: 901px) {
+  #tf7Home[data-class-mode="on"] .merak-class-keys {
+    display: inline-flex;
+    align-items: center;
+  }
+}
+
+#tf7Home[data-class-mode="on"] .study-share-q {
+  min-height: 40px;
+  padding: 0 14px;
+  font-size: 0.88rem;
+}

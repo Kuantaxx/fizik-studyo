@@ -7,7 +7,7 @@
 import { syncOfflineMedia } from './offline_media.mjs';
 import { build } from 'esbuild';
 import { createHash } from 'node:crypto';
-import { readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -45,11 +45,15 @@ const { metafile } = await build({
   write: false
 });
 const modules = Object.keys(metafile.inputs).sort().map(path => `  './${path}',`);
+const covers = readdirSync(resolve(rootDir, 'assets/zirve'), { recursive: true })
+  .filter(path => /\.(webp|svg)$/.test(path))
+  .map(path => path.replaceAll('\\', '/')).sort()
+  .map(path => `  './assets/zirve/${path}',`);
 const moduleBlock = /  \/\/ BEGIN generated modules[\s\S]*?  \/\/ END generated modules/;
 if (!moduleBlock.test(origSw)) throw new Error('Missing module list markers in sw.js');
 const nextSw = origSw.replace(moduleBlock, [
   '  // BEGIN generated modules',
-  ...modules,
+  ...modules, ...covers,
   '  // END generated modules'
 ].join('\n')).replace(
   /(const cacheName = `\$\{cachePrefix\})\d+\.\d+\.\d+(`;)/,
@@ -66,11 +70,14 @@ const nextVercel = origVercel.replace(
   `$1 ${expectedHashes.join(' ')}`
 );
 
-const origLauncher = readFileSync(pardusLauncherPath, 'utf8');
-const nextLauncher = origLauncher.replace(
-  /(script-src 'self')(?: 'sha256-[^']+')*/,
-  `$1 ${expectedHashes.join(' ')}`
-);
+const hasPardusLauncher = existsSync(pardusLauncherPath);
+const origLauncher = hasPardusLauncher ? readFileSync(pardusLauncherPath, 'utf8') : null;
+const nextLauncher = hasPardusLauncher
+  ? origLauncher.replace(
+      /(script-src 'self')(?: 'sha256-[^']+')*/,
+      `$1 ${expectedHashes.join(' ')}`
+    )
+  : null;
 
 const drifted = syncOfflineMedia(rootDir, checkOnly);
 if (lockChanged) drifted.push('package-lock.json');
@@ -78,7 +85,7 @@ if (nextLesson !== origLesson) drifted.push('src/core/extra_lab_tools.js');
 if (nextIndex !== origIndex) drifted.push('index.html');
 if (nextSw !== origSw) drifted.push('sw.js');
 if (nextVercel !== origVercel) drifted.push('vercel.json');
-if (nextLauncher !== origLauncher) drifted.push('packaging/pardus/launcher.py');
+if (hasPardusLauncher && nextLauncher !== origLauncher) drifted.push('packaging/pardus/launcher.py');
 
 if (checkOnly) {
   if (drifted.length > 0) {
@@ -95,7 +102,7 @@ if (checkOnly) {
   if (nextIndex !== origIndex) writeFileSync(indexPath, nextIndex, 'utf8');
   if (nextSw !== origSw) writeFileSync(swPath, nextSw, 'utf8');
   if (nextVercel !== origVercel) writeFileSync(vercelPath, nextVercel, 'utf8');
-  if (nextLauncher !== origLauncher) writeFileSync(pardusLauncherPath, nextLauncher, 'utf8');
+  if (hasPardusLauncher && nextLauncher !== origLauncher) writeFileSync(pardusLauncherPath, nextLauncher, 'utf8');
   console.log(
     drifted.length > 0
       ? `Synchronized version ${version} & CSP hashes in: ${drifted.join(', ')}`

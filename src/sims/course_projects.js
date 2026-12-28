@@ -124,10 +124,10 @@ const courses = {
         'Yüzey sürtünmesi modelinin hangi değişkenleri hava direncini açıklamak için yetersiz kalır?', { seconds: 2 }),
       station('Virajı bir iple modelle', 'cut', [0, 1], 'İple dönen modelin hız yönünü bağlantı varken ve kesildiğinde karşılaştır.',
         'İp ve viraj arasında bir benzetme kur. Teğet hız ile merkeze yönelen kuvveti ayır.',
-        'Limit hızdaki doğrusal hareket ile sabit süratli dönüşte net kuvvet aynı mı?', { seconds: 0.6 }),
+        'Limit hızdaki doğrusal hareket ile sabit süratli dönüşte net kuvvet aynı mı?', { screen: 'cut', seconds: 0.6 }),
       station('Viraj kartını hazırla', 'r', [20, 40, 80], 'Eğim ve araç sürati sabitken viraj yarıçapını değiştir.',
         'Merkezcil ivme ile yarıçapın ilişkisini modelle. İdeal sürat sütununu ayrı değerlendir.',
-        'İp modelindeki merkeze yönelme gereksinimi eğimli yolda nasıl karşılanıyor?')
+        'İp modelindeki merkeze yönelme gereksinimi eğimli yolda nasıl karşılanıyor?', { screen: 'banked' })
     ]
   },
   '11.2': {

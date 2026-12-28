@@ -9436,6 +9436,10 @@ input.city-drawer-search:focus-visible {
   border-color: var(--topbar-hairline);
   box-shadow: 0 2px 10px rgba(15, 23, 42, 0.08);
 }
+.city-shell .city-topbar #cityGlobalSearchWrap:has(input:focus-visible) {
+  outline: 2px solid var(--city-focus, #0F6B63);
+  outline-offset: 2px;
+}
 #cityGlobalSearchWrap .city-gs-icon {
   width: 15px;
   height: 15px;
@@ -11754,6 +11758,11 @@ input.city-drawer-search:focus-visible {
   outline: none;
   background: rgba(15, 23, 42, 0.62);
   border-color: rgba(255, 255, 255, 0.34);
+}
+.city-shell .museum3d-overlay .museum3d-topbar .m3d-search-wrap input:focus-visible,
+.city-shell .museum3d-topbar .m3d-search-wrap input:focus-visible {
+  outline: 2px solid var(--city-amber-400, #FBBF24);
+  outline-offset: 2px;
 }
 .city-shell .museum3d-overlay .m3d-search-list {
   top: calc(100% + 8px);

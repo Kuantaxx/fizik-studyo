@@ -94,10 +94,9 @@ export const GRADE12_RUTHERFORD_SCATTERING = [
       'α tanecik enerjisini artırarak en yakın yaklaşma mesafesi d₀’ın küçüldüğünü ve grafikteki 1/sin⁴(θ/2) düşüşünü gözlemle.'
     ],
     steps: [
-      'Rutherford modelinde α taneciklerinin büyük çoğunluğunun küçük açıyla geçtiğini, ancak çok az bir kısmının çekirdeğe çok yaklaşarak >90° geri saçıldığını gözlemle.',
-      'Modeli "Thomson (Üzümlü Kek)" yap: pozitif yükün homojen dağılımı nedeniyle hiçbir taneciğin büyük açıyla sapmadığını (en fazla 1°–2°) karşılaştır.',
-      'Hedef levhayı Bakır (Z=29) → Altın (Z=79) yaparak Coulomb itme kuvveti arttıkça büyük açılı saçılma olasılığının büyüdüğünü incele.',
-      'α tanecik enerjisini artırarak en yakın yaklaşma mesafesi d₀’ın küçüldüğünü ve grafikteki 1/sin⁴(θ/2) düşüşünü gözlemle.'
+      'Tahmin Et: İnce altın levhaya gönderilen α taneciklerinin çoğu geri mi seker yoksa neredeyse hiç sapmadan karşıya mı geçer?',
+      'Gözle: Rutherford ve Thomson (Üzümlü Kek) modellerini karşılaştır; hedefi Bakır (Z=29) → Altın (Z=79) yapıp büyük açılı (>90°) geri saçılma oranını ve enerji artışının d₀ mesafesine etkisini kaydet.',
+      'Açıkla: Taneciklerin çoğunun sapmadan geçmesi ile çok azının geri sekmesinin atomun büyük oranda boşluklu ve küçük, yoğun, pozitif yüklü çekirdekli yapısını nasıl kanıtladığını açıkla.'
     ],
     misconception: 'Altın levha deneyinde α taneciklerinin çoğunun geri sekmesi beklendiği sanılır. Oysa tam tersi: atomun hacminin neredeyse tamamı boşluk olduğu için taneciklerin büyük kısmı neredeyse hiç sapmadan geçer; yalnızca çekirdeğe çok yakın gelen küçük bir kesim büyük açıyla geri saçılır.',
     boundary: `Demet, ${BEAM_RADIUS_FM} fm yarıçaplı bir diske eşit yoğunlukla düşer. Oranlar bu modelin demet alanına bağlıdır. Her ${PARTICLES_PER_BATCH} tanecikten en çok sapanı çizilir, tamamı sayılır. Rölativistik düzeltmeler, elektronlarla çok küçük enerji kayıpları ve çekirdek geri tepmesi (m_α ≪ m_Au) ihmal edilmiştir.`,

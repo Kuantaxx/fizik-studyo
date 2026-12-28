@@ -139,7 +139,7 @@ function mulberry32(seed) {
 
 const BOHR_LEVELS = [1, 2, 3, 4, 5, 6].map((n) => ({
   n,
-  E: -13.6057 / (n * n)
+  E: -13.6 / (n * n)
 }));
 
 const BALMER_LINES = [
@@ -1810,8 +1810,8 @@ export const GRADE12_EXTRA_SIMS = [
         const thRad = (st.theta * Math.PI) / 180;
         const dLambda = lambdaC * (1 - Math.cos(thRad));
         const lambdaPrime = st.lambda0 + dLambda;
-        const E0 = 1239.842 / st.lambda0;
-        const E1 = 1239.842 / lambdaPrime;
+        const E0 = CONST.hc_eVnm / st.lambda0;
+        const E1 = CONST.hc_eVnm / lambdaPrime;
         const Ke = E0 - E1;
         const phiDeg = (Math.atan2(1, (1 + E0 / meC2_keV) * Math.tan(thRad * 0.5)) * 180) / Math.PI;
         return {
@@ -2180,7 +2180,7 @@ export const GRADE12_EXTRA_SIMS = [
           yMin: -14.5,
           yMax: 0.5,
           color: PALETTE.cyan,
-          curveFn: (n) => -13.6057 / (Math.max(1, n) * Math.max(1, n)),
+          curveFn: (n) => -13.6 / (Math.max(1, n) * Math.max(1, n)),
           point: st.ionized ? null : { x: activeN, y: activeE }
         }
       };

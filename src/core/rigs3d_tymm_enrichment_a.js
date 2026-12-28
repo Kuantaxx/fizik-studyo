@@ -1350,28 +1350,57 @@ export function createTymmEnrichmentRig3DA(sim) {
       shell.position.set(-1.35, 0.62, 0);
       const cellCore = new THREE.Mesh(vp.track(new THREE.BoxGeometry(0.95, 0.92, 0.78)), customMat(vp, { color: 0x10b981, emissive: 0x059669, emissiveIntensity: 0.32 }));
       cellCore.position.set(-1.72, 0.58, 0);
-      const rIntCoil = makeHelixSpring(vp, 7, 0.14, 0.024, 0xef4444);
-      rIntCoil.rotation.z = -Math.PI / 2;
-      rIntCoil.position.set(-0.78, 0.62, 0);
-      rIntCoil.scale.y = 0.68;
-      root.add(shell, cellCore, rIntCoil);
-      const rheo = makeHelixSpring(vp, 14, 0.18, 0.024, 0x94a3b8);
+      // 3D ceramic axial internal resistor (r) with bulged end-caps, color bands & metallic leads
+      const rIntGroup = new THREE.Group();
+      rIntGroup.position.set(-0.78, 0.62, 0);
+      const rIntMat = customMat(vp, { color: 0xe7d5b5, emissive: 0xea580c, emissiveIntensity: 0.12, roughness: 0.45 });
+      const rIntBarrel = new THREE.Mesh(vp.track(new THREE.CylinderGeometry(0.10, 0.10, 0.56, 18)), rIntMat);
+      rIntBarrel.rotation.z = Math.PI / 2;
+      const rIntCapL = new THREE.Mesh(vp.track(new THREE.CylinderGeometry(0.125, 0.125, 0.12, 18)), rIntMat);
+      rIntCapL.rotation.z = Math.PI / 2;
+      rIntCapL.position.x = -0.26;
+      const rIntCapR = rIntCapL.clone();
+      rIntCapR.position.x = 0.26;
+      const rIntLead = new THREE.Mesh(vp.track(new THREE.CylinderGeometry(0.022, 0.022, 0.96, 10)), pbrMat(vp, 'steel'));
+      rIntLead.rotation.z = Math.PI / 2;
+      rIntGroup.add(rIntLead, rIntBarrel, rIntCapL, rIntCapR);
+      for (const [bx, bcol] of [[-0.14, 0xdc2626], [-0.04, 0x1e293b], [0.06, 0x7c2d12], [0.16, 0xd97706]]) {
+        const band = new THREE.Mesh(vp.track(new THREE.CylinderGeometry(0.104, 0.104, 0.045, 18)), customMat(vp, { color: bcol, roughness: 0.35 }));
+        band.rotation.z = Math.PI / 2;
+        band.position.x = bx;
+        rIntGroup.add(band);
+      }
+      root.add(shell, cellCore, rIntGroup);
+      // Laboratory slide-wire ceramic rheostat (R_load) with solid ceramic core + resistance winding
+      const rheoCore = new THREE.Mesh(vp.track(new THREE.CylinderGeometry(0.155, 0.155, 1.82, 20)), customMat(vp, { color: 0x334155, roughness: 0.55 }));
+      rheoCore.rotation.z = Math.PI / 2;
+      rheoCore.position.set(1.475, 0.56, 0.22);
+      const rheo = makeHelixSpring(vp, 16, 0.175, 0.018, 0xb45309);
       rheo.rotation.z = -Math.PI / 2;
       rheo.position.set(1.475, 0.56, 0.22);
-      rheo.scale.y = 1.85;
+      rheo.scale.y = 1.82;
       const wiper = new THREE.Mesh(vp.track(new THREE.BoxGeometry(0.18, 0.46, 0.42)), pbrMat(vp, 'brass'));
       wiper.position.set(1.2, 0.68, 0.22);
+      // Incandescent lamp mounted on an E27 brass socket with left/right binding posts wired in series
+      const bulbSocket = new THREE.Mesh(vp.track(new THREE.CylinderGeometry(0.16, 0.19, 0.22, 18)), pbrMat(vp, 'brass'));
+      bulbSocket.position.set(1.48, 1.12, -0.35);
+      const bulbTermL = new THREE.Mesh(vp.track(new THREE.CylinderGeometry(0.035, 0.035, 0.08, 12)), pbrMat(vp, 'brass'));
+      bulbTermL.position.set(1.26, 1.10, -0.35);
+      const bulbTermR = bulbTermL.clone();
+      bulbTermR.position.set(1.70, 1.10, -0.35);
       const bulbMat = customMat(vp, { color: 0xfef3c7, emissive: 0xf59e0b, emissiveIntensity: 0.6, transparent: true, opacity: 0.9 });
-      const bulb = new THREE.Mesh(vp.track(new THREE.SphereGeometry(0.28, 20, 14)), bulbMat);
-      bulb.position.set(1.48, 1.38, -0.35);
-      root.add(rheo, wiper, bulb);
+      const bulb = new THREE.Mesh(vp.track(new THREE.SphereGeometry(0.26, 20, 14)), bulbMat);
+      bulb.position.set(1.48, 1.44, -0.35);
+      root.add(rheoCore, rheo, wiper, bulbSocket, bulbTermL, bulbTermR, bulb);
+      // Series circuit cables: Battery(+) -> Rheostat -> Lamp Socket(+) -> Lamp Socket(-) -> Battery(-)
       addJumperCable(vp, root, [-0.32, 0.62, 0.22], [0.55, 0.56, 0.22], 0.12, 0xef4444);
-      addJumperCable(vp, root, [2.4, 0.56, 0.22], [-2.35, 0.56, -0.22], 0.18, 0x3b82f6);
+      addJumperCable(vp, root, [2.40, 0.56, 0.22], [1.70, 1.10, -0.35], 0.16, 0xf97316);
+      addJumperCable(vp, root, [1.26, 1.10, -0.35], [-2.35, 0.56, -0.22], 0.22, 0x3b82f6);
       const vGauge = addDialGauge(vp, root, -0.1, 1.55, -0.65, 0.36, 0);
       const aGauge = addDialGauge(vp, root, 0.72, 1.55, -0.65, 0.36, 0);
       const hud = makeHud(vp, root, [-0.1, 2.48, -0.55], 2.75, 0.68);
       setCam(vp, 0.15, 2.25, 5.35, 0, 0.9, 0);
-      return { cellCore, rIntCoil, wiper, bulbMat, vGauge, aGauge, hud };
+      return { cellCore, rIntMat, wiper, bulbMat, vGauge, aGauge, hud };
     }, (vp, c, st) => {
       const emf = clamp(st.emf ?? 12, 3, 24);
       const rInt = clamp(st.rInt ?? 2, 0.5, 6);
@@ -1383,8 +1412,7 @@ export function createTymmEnrichmentRig3DA(sim) {
       const pLoss = I * I * rInt;
       const hrs = cap / Math.max(0.01, I);
       c.cellCore.scale.y = 0.42 + (cap / 20) * 0.68;
-      if (c.rIntCoil.material?.emissive) c.rIntCoil.material.emissive.setHex(0xef4444);
-      if (c.rIntCoil.material) c.rIntCoil.material.emissiveIntensity = clamp(pLoss / 28, 0.12, 1.8);
+      if (c.rIntMat) c.rIntMat.emissiveIntensity = clamp(pLoss / 28, 0.08, 1.6);
       c.wiper.position.x = 0.65 + ((rLoad - 0.5) / 15.5) * 1.65;
       c.bulbMat.emissiveIntensity = clamp(pLoad / 24, 0.1, 2.2);
       setNeedle(c.vGauge, vTerm / 24);
@@ -1496,7 +1524,7 @@ export function createTymmEnrichmentRig3DA(sim) {
       const name = mat.name;
       c.phase = (st.t || 0) * clamp(4 + f * 0.03, 5, 22);
       const xL = -2.55;
-      const spanU = 1.15 + ((L - 0.25) / 0.75) * 3.35;
+      const spanU = 4.5 * L;
       const xR = xL + spanU;
       c.bridge.position.x = xR;
       setSeg(vp.THREE, c.tailCord, xR, 0.94, 0, 2.38, 0.99, 0);

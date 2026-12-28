@@ -10,7 +10,8 @@ import { mountStudySheet, restoreStudy } from './study_sheet.js';
 import { exhibitStyle, getTopicCategory } from './exhibit_style.js';
 import { renderSafetySigns } from './safety_signs.js';
 import { bindFontScaleControls } from './ui_font_scale.js';
-import { LabCanvas2D, formatMathHTML } from './canvas2d.js';
+import { initUiLangShell } from './i18n_shell.js';
+import { LabCanvas2D, formatMathHTML, formatFormulaDisplayHTML } from './canvas2d.js';
 import { LabViewport3D } from './engine3d.js';
 import { ensureThree, getThree, preloadThree } from './three_loader.js';
 import { getSmartboardLaunchHints, getShared3DQualityMode, setShared3DQualityMode } from './city_webgl/smartboard_and_touch.js';
@@ -47,6 +48,7 @@ import { createTurkishNarratorController } from './turkish_narrator.js';
 import { createEventSnapController, createPinNotesController, createCommandPalette } from './stage_ux_tools.js';
 import { openSchoolCampus } from './school_campus.js';
 import { createHomeTF7 } from './home_tf7.js';
+import { bindGuidePreference, createZirveHome } from './zirve/home.js';
 import {
   announceA11y,
   initUnitConverterDrawer,
@@ -622,13 +624,44 @@ let homeShowcaseCtrl = null;
 function ensureHomeShowcase10() {
   if (!homeShowcaseCtrl) {
     const rootEl = document.getElementById('homeShowcaseRoot');
-    if (rootEl) {
+    const route = new URLSearchParams(location.search);
+    const classic = ['katalog', 'klasik'].includes(route.get('gorunum'));
+    if (rootEl && !classic && typeof window.HTMLDialogElement?.prototype.showModal === 'function') {
+      homeShowcaseCtrl = createZirveHome({
+        rootEl,
+        registry: ALL_SIMS,
+        getVisitedSims: loadVisitedSims,
+        createGuide(code) {
+          const guide = document.querySelector('#modeChooser .mode-guide').cloneNode(true);
+          renderExperimentGuide(guide, ALL_SIMS.find(sim => sim.code === code));
+          return guide;
+        },
+        getPlan: () => appState.lessonPlan,
+        onBookmark: toggleLessonPlan,
+        onStart(code, screen) {
+          const sim = ALL_SIMS.find(item => item.code === code);
+          if (!sim) return;
+          closeHomeView();
+          if (!appState.smartboardMode) setLearningMode('simulation', false);
+          loadSimulation(sim, screen ? { screen } : null, '2d');
+          document.getElementById('stageRoot')?.focus({ preventScroll: true });
+        },
+        onReturn() {
+          stopActiveExperimentMedia();
+          openClassicCatalog();
+        },
+        onCampus: openCampusHomepage,
+        onWorkshop: () => sandboxLabCtrl?.open('mechanics', '2d'),
+        onMissions: () => socraticMissionsCtrl?.open('missions')
+      });
+      window.__homeShowcase__ = homeShowcaseCtrl;
+    } else if (rootEl) {
       homeShowcaseCtrl = createHomeTF7({
         rootEl,
         getSims: () => ALL_SIMS,
         getAppState: () => appState,
         getVisitedSims: () => (typeof loadVisitedSims === 'function' ? loadVisitedSims() : []),
-        onSelectSim: (sim) => selectSimulation(sim),
+        onSelectSim: (sim, question) => selectSimulation(sim, question),
         onOpenFair: unit => {
           homeShowcaseCtrl.stopGuideAudio();
           fairs.get(unit).open();
@@ -822,7 +855,7 @@ function recoverCityModuleLoadError(label, err) {
   showToast(`${label} yüklenemedi. Sayfayı zorunlu yenileyip (Cmd+Shift+R / Ctrl+Shift+R) tekrar deneyin.`);
 }
 
-function openCampusHomepage() {
+function openCampusHomepage(destination = 'kampus') {
   if (homeCityCtrl?.isOpen?.()) homeCityCtrl.close();
   homeCityOpenSeq += 1;
   homeShowcaseCtrl?.stop();
@@ -830,7 +863,11 @@ function openCampusHomepage() {
   setExperimentWorkspaceInactive(true);
   openSchoolCampus({
     sims: ALL_SIMS,
-    onSelect: selectSimulation,
+    destination,
+    onSelect: sim => {
+      if (homeShowcaseCtrl?.enterFromCampus) homeShowcaseCtrl.enterFromCampus(sim);
+      else selectSimulation(sim);
+    },
     onLeave: (hasAction) => {
       if (!hasAction) homeShowcaseCtrl?.start();
     },
@@ -980,9 +1017,19 @@ function renderExperimentSteps(list, sim) {
   }));
 }
 
+function renderExperimentGuide(panel, sim) {
+  renderExperimentSteps(panel.querySelector('ol'), sim);
+  const background = panel.querySelector('details');
+  background.open = false;
+  background.hidden = !(sim.context || sim.probe?.question || sim.outcome);
+  panel.querySelector('#modeScenario').innerHTML = formatMathHTML(sim.context || sim.probe?.question || '');
+  panel.querySelector('#modeGoal').innerHTML = formatMathHTML(sim.outcome || '');
+}
+
 function openGuideModal(sim, shared = null, resume = false) {
   if (!dom.simGuideModal || !sim) return;
   pendingSimToLoad = sim;
+  bindGuidePreference(document.getElementById('guideOnLaunch'));
   const fairGuide = document.getElementById('guideFair');
   fairGuide.hidden = !sim.study;
   if (sim.study) {
@@ -1199,7 +1246,7 @@ function enterGuidedExperiment(playing) {
   setPlayState(playing);
 }
 
-function selectSimulation(sim) {
+function selectSimulation(sim, question) {
   if (!sim) return;
   if (typeof sim === 'string') {
     const raw = sim.trim();
@@ -1209,32 +1256,30 @@ function selectSimulation(sim) {
   }
   if (!sim || typeof sim !== 'object') return;
   document.getElementById('catalogLinkNotice').hidden = true;
-  chooseExperimentMode(sim);
+  chooseExperimentMode(sim, question);
 }
 
-function chooseExperimentMode(sim) {
+function chooseExperimentMode(sim, question) {
   homeShowcaseCtrl?.stopGuideAudio();
   const dialog = document.getElementById('modeChooser');
   const open = mode => {
     closeHomeView();
-    const same = appState.activeSim === sim && Boolean(appState.simState);
+    const same = !question && appState.activeSim === sim && Boolean(appState.simState);
     if (!appState.smartboardMode) setLearningMode(mode, Boolean(same));
-    if (!same) loadSimulation(sim);
+    if (!same) loadSimulation(sim, question?.values);
   };
   if (appState.smartboardMode || appState.skipModeChoice) {
     open(appState.learningMode);
     return;
   }
+  const starter = dialog.querySelector('#modeStarter');
+  starter.hidden = !question;
+  starter.textContent = question?.step || '';
   const project = sim.study && fairFor(sim).project;
   const station = project && project.stations.find(s => s.code === sim.code);
   dialog.querySelector('#modeGrade').textContent = sim.grade + '. sınıf · ' + sim.theme + ' · ' + curriculumLabel(sim);
   dialog.querySelector('#modeExperiment').innerHTML = formatMathHTML(sim.title);
-  renderExperimentSteps(dialog.querySelector('#modeSteps'), sim);
-  const background = dialog.querySelector('#modeBackground');
-  background.open = false;
-  background.hidden = !(sim.context || sim.probe?.question || sim.outcome);
-  dialog.querySelector('#modeScenario').innerHTML = formatMathHTML(sim.context || sim.probe?.question || '');
-  dialog.querySelector('#modeGoal').innerHTML = formatMathHTML(sim.outcome || '');
+  renderExperimentGuide(dialog.querySelector('.mode-guide'), sim);
   dialog.querySelector('#modeTaskHint').textContent = station
     ? project.name + ' · ' + (station.index + 1) + '. istasyonda kanıt topla ve portfolyonu oluştur.'
     : 'Deneye özel hedefi incele, ölçüm yap ve sonucunu kontrol et.';
@@ -1274,7 +1319,17 @@ function resumeLastExperiment(sim) {
   dom.btnOpenCatalog.focus({ preventScroll: true });
 }
 
+function controlMax(c, state = appState.simState) {
+  return c.maxFor?.(state) ?? c.max;
+}
+
+function numericControlValue(c, value, state) {
+  const n = c.integer ? Math.round(value) : value;
+  return Math.min(controlMax(c, state), Math.max(c.min, n));
+}
+
 function applyControlValue(sim, c, newVal, reason = c.id) {
+  if (c.type !== 'select') newVal = numericControlValue(c, newVal, appState.simState);
   if (sim !== appState.activeSim || Object.is(appState.simState[c.id], newVal)) return;
   appState.simState[c.id] = newVal;
   finishControlChange(sim, [reason]);
@@ -1409,7 +1464,7 @@ function buildStageTouchControls(sim) {
       body.addEventListener('pointermove', (e) => {
         if (!dragging) return;
         const dx = e.clientX - dragStartX;
-        const range = Math.max(1e-6, c.max - c.min);
+        const range = Math.max(1e-6, controlMax(c) - c.min);
         const nextVal = clampStep(dragStartVal + (dx / 150) * range);
         if (nextVal !== appState.simState[c.id]) {
           applyControlValue(sim, c, nextVal);
@@ -1426,13 +1481,14 @@ function buildStageTouchControls(sim) {
       body.setAttribute('role', 'slider');
       body.setAttribute('aria-label', c.label);
       body.setAttribute('aria-valuemin', String(c.min));
-      body.setAttribute('aria-valuemax', String(c.max));
+      body.setAttribute('aria-valuemax', String(controlMax(c)));
       body.setAttribute('aria-valuenow', String(appState.simState[c.id]));
       body.addEventListener('keydown', (e) => {
         const cur = Number(appState.simState[c.id]);
+        const delta = e.shiftKey && !c.integer ? step / 10 : step;
         let next = null;
-        if (e.key === 'ArrowRight' || e.key === 'ArrowUp') next = cur + (e.shiftKey ? step / 10 : step);
-        else if (e.key === 'ArrowLeft' || e.key === 'ArrowDown') next = cur - (e.shiftKey ? step / 10 : step);
+        if (e.key === 'ArrowRight' || e.key === 'ArrowUp') next = cur + delta;
+        else if (e.key === 'ArrowLeft' || e.key === 'ArrowDown') next = cur - delta;
         else if (e.key === 'Home') next = c.min;
         else if (e.key === 'End') next = c.max;
         if (next === null) return;
@@ -1569,10 +1625,10 @@ function buildControlsUI(sim) {
           <span>${formatMathHTML(c.label)}</span>
           <span class="ctrl-val" data-val-for="${c.id}">${formatControlValue(val, c.unit)}</span>
         </div>
-        <input type="range" class="ctrl-range" data-ctrl-id="${c.id}" aria-label="${escapeHTML(c.label)}" min="${c.min}" max="${c.max}" step="${c.step}" value="${val}" />
+        <input type="range" class="ctrl-range" data-ctrl-id="${c.id}" aria-label="${escapeHTML(c.label)}" min="${c.min}" max="${controlMax(c)}" step="${c.step}" value="${val}" />
       `;
       const inp = row.querySelector('input');
-      setSliderFill(inp, val, c.min, c.max);
+      setSliderFill(inp, val, c.min, controlMax(c));
       inp.addEventListener('input', () => {
         applyControlValue(sim, c, Number(inp.value));
       });
@@ -1584,7 +1640,7 @@ function buildControlsUI(sim) {
         if (!e.shiftKey || !['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].includes(e.key)) return;
         e.preventDefault();
         const dir = (e.key === 'ArrowRight' || e.key === 'ArrowUp') ? 1 : -1;
-        const fine = Number(c.step || 1) / 10;
+        const fine = Number(c.step || 1) / (c.integer ? 1 : 10);
         const next = Math.min(c.max, Math.max(c.min, Number(appState.simState[c.id]) + dir * fine));
         applyControlValue(sim, c, Number(next.toFixed(6)));
       });
@@ -1598,7 +1654,7 @@ function buildControlsUI(sim) {
         const ed = document.createElement('input');
         ed.type = 'number';
         ed.className = 'ctrl-val-edit';
-        ed.min = c.min; ed.max = c.max; ed.step = 'any';
+        ed.min = c.min; ed.max = controlMax(c); ed.step = c.integer ? '1' : 'any';
         ed.value = appState.simState[c.id];
         ed.setAttribute('aria-label', `${c.label} değeri`);
         ed.style.width = '6em';
@@ -1609,8 +1665,8 @@ function buildControlsUI(sim) {
         const finish = (commit) => {
           if (done) return; done = true;
           const n = Number(String(ed.value).replace(',', '.'));
-          if (commit && Number.isFinite(n)) {
-            applyControlValue(sim, c, Math.min(c.max, Math.max(c.min, n)));
+          if (commit && ed.value !== '' && Number.isFinite(n)) {
+            applyControlValue(sim, c, n);
           }
           badge.textContent = formatControlValue(appState.simState[c.id], c.unit);
         };
@@ -1738,9 +1794,14 @@ function syncControlsFromState(refreshMeasurements = true) {
     if (row) row.hidden = !vis;
     const el = dom.controlsList.querySelector(`[data-ctrl-id="${c.id}"]`);
     if (el) {
+      const max = controlMax(c);
+      if (c.maxFor) {
+        el.max = max;
+        el.title = c.min + ' … ' + max + ' ' + c.unit;
+      }
       el.value = appState.simState[c.id];
-      if (c.type !== 'select' && c.max > c.min) {
-        const pct = ((Number(appState.simState[c.id]) - c.min) / (c.max - c.min)) * 100;
+      if (c.type !== 'select' && max > c.min) {
+        const pct = ((Number(appState.simState[c.id]) - c.min) / (max - c.min)) * 100;
         el.style.setProperty('--pct', `${Math.max(0, Math.min(100, pct))}%`);
       }
     }
@@ -1750,6 +1811,11 @@ function syncControlsFromState(refreshMeasurements = true) {
     if (dom.stageTouchControls) {
       const chip = dom.stageTouchControls.querySelector(`[data-touch-chip="${c.id}"]`);
       if (chip) chip.hidden = !vis;
+      const touch = chip?.querySelector('[data-touch-ctrl]');
+      if (touch) {
+        touch.setAttribute('aria-valuenow', appState.simState[c.id]);
+        if (c.maxFor) touch.setAttribute('aria-valuemax', controlMax(c));
+      }
       const tVal = dom.stageTouchControls.querySelector(`[data-touch-val="${c.id}"]`);
       if (tVal) {
         if (c.type === 'select') {
@@ -1860,7 +1926,7 @@ function renderInquiryModal(sim) {
           if (bi === idx) b.classList.add(idx === p.correct ? 'correct' : 'wrong');
         });
         dom.probeFeedback.classList.remove('hidden');
-        dom.probeFeedback.innerHTML = (idx === p.correct ? 'Doğru. ' : 'Tekrar değerlendir. ') + formatMathHTML(evidenceQuestion(sim));
+        dom.probeFeedback.innerHTML = (idx === p.correct ? 'Doğru. ' : 'Tekrar değerlendir. ') + formatMathHTML(p.explanation || evidenceQuestion(sim));
       });
       dom.probeOptions.appendChild(btn);
     });
@@ -1905,7 +1971,7 @@ function renderDataTable(m = appState.activeSim?.measure(appState.simState)) {
       dom.regressionSummary.classList.remove('hidden');
       dom.regressionSummary.innerHTML = `
         <span>Veriye uydurulan model (n=${reg.n}):</span>
-        <strong>${formatMathHTML(pattern)}</strong>
+        <strong>${formatFormulaDisplayHTML(pattern)}</strong>
         <span>Uyum: <strong>%${pct}</strong></span>
         <span class="muted-note">${formatMathHTML(reg.hint || '')}</span>
       `;
@@ -2148,9 +2214,10 @@ function loadSimulation(sim, urlOverrides = null, viewMode = null, resetControls
   stage?.style.setProperty('--exhibit-light-metal', finish.lightMetal);
   stage?.style.setProperty('--exhibit-dark-metal', finish.darkMetal);
   ekinFizCompanion?.setSimulation(sim);
-  dom.controlCard?.classList.add('is-graph-collapsed');
+  const collapsed = window.innerWidth < 1280;
+  dom.controlCard?.classList.toggle('is-graph-collapsed', collapsed);
   if (typeof window !== 'undefined' && typeof window.dispatchEvent === 'function') {
-    window.dispatchEvent(new CustomEvent('tymm:graph-collapse', { detail: { collapsed: true } }));
+    window.dispatchEvent(new CustomEvent('tymm:graph-collapse', { detail: { collapsed } }));
   }
   appState.measurementKey = '';
   appState.recordedRows = [];
@@ -2179,7 +2246,7 @@ function loadSimulation(sim, urlOverrides = null, viewMode = null, resetControls
       if (c.type === 'select') {
         val = c.options.find((option) => String(option.value) === String(override))?.value ?? c.default;
       } else if (Number.isFinite(Number(override))) {
-        val = Math.min(c.max, Math.max(c.min, Number(override)));
+        val = numericControlValue(c, Number(override), st);
       }
     }
     st[c.id] = val;
@@ -2194,6 +2261,7 @@ function loadSimulation(sim, urlOverrides = null, viewMode = null, resetControls
   }
   appState.simState = st;
 
+  document.getElementById('activeCover')?.setAttribute('src', `assets/zirve/scenes/${sim.code.slice(4)}.webp`);
   dom.activeCodePill.textContent = curriculumLabel(sim);
   dom.activeTitlePill.innerHTML = formatMathHTML(sim.shortTitle || sim.title);
   dom.activeTitlePill.title = sim.title;
@@ -3338,7 +3406,28 @@ function renderCatalogRecentStrip() {
   ).join('');
 }
 
+function switchWorkspaceExperiment(next) {
+  const showcase = ensureHomeShowcase10();
+  if (!showcase?.switchExperiment || !appState.activeSim) return false;
+  const button = dom.btnOpenCatalog;
+  if (button.getAttribute('aria-expanded') === 'true') return true;
+  const state = appState.simState;
+  const resume = appState.playing;
+  if (resume) setPlayState(false);
+  button.setAttribute('aria-controls', 'zirveSwitcher');
+  button.setAttribute('aria-haspopup', 'dialog');
+  button.setAttribute('aria-expanded', 'true');
+  showcase.switchExperiment(appState.activeSim.code, next?.code).finally(() => {
+    button.setAttribute('aria-expanded', 'false');
+    if (resume && appState.simState === state && dom.homeView.classList.contains('hidden')) {
+      setPlayState(true);
+    }
+  });
+  return true;
+}
+
 function openCatalog() {
+  if (switchWorkspaceExperiment()) return;
   if (!appState._catalogRendered) {
     renderCatalog();
     appState._catalogRendered = true;
@@ -3362,7 +3451,7 @@ function navigateSim(delta) {
   const next = idx < 0
     ? (delta < 0 ? list.at(-1) : list[0])
     : list[(idx + delta + list.length) % list.length];
-  selectSimulation(next);
+  if (!switchWorkspaceExperiment(next)) selectSimulation(next);
 }
 
 function bindEvents() {
@@ -3399,7 +3488,14 @@ function bindEvents() {
 
   if (dom.btnGoHome) {
     dom.btnGoHome.addEventListener('click', () => {
+      if (history.state?.zirveSim && homeShowcaseCtrl?.enterFromCampus) {
+        history.back();
+        return;
+      }
       stopActiveExperimentMedia();
+      if (new URLSearchParams(location.search).has('sim') || location.hash.startsWith('#sim=')) {
+        if (location.protocol !== 'file:') history.replaceState(null, '', location.pathname);
+      }
       openClassicCatalog();
     });
   }
@@ -4284,7 +4380,6 @@ function bindEvents() {
     commandPaletteCtrl.open();
   };
   document.getElementById('btnOpenCmdPalette')?.addEventListener('click', openCmdPalette);
-  document.getElementById('btnOpenCmdPaletteMenu')?.addEventListener('click', openCmdPalette);
 
   const THEME_MODES = {
     system: { label: 'Sistem' },
@@ -4775,17 +4870,11 @@ function bindEvents() {
 
   // Topbar quick tools mirrored from the Araçlar menu
   const btnQuickGuide = document.getElementById('btnQuickGuide');
-  const btnQuickUnit = document.getElementById('btnQuickUnit');
   const btnQuickFocus = document.getElementById('btnQuickFocus');
-  const btnQuickAudio = document.getElementById('btnQuickAudio');
 
   btnQuickGuide?.addEventListener('click', () => {
     document.getElementById('studentToolsMenu')?.removeAttribute('open');
     dom.btnOpenGuide?.click();
-  });
-  btnQuickUnit?.addEventListener('click', () => {
-    document.getElementById('studentToolsMenu')?.removeAttribute('open');
-    document.getElementById('btnOpenUnitTool')?.click();
   });
 
   if (dom.btnFocusMode && btnQuickFocus) {
@@ -4797,17 +4886,6 @@ function bindEvents() {
     dom.btnFocusMode.addEventListener('click', syncQuickFocus);
     btnQuickFocus.addEventListener('click', () => dom.btnFocusMode.click());
     syncQuickFocus();
-  }
-
-  if (dom.btnToggleAudio && btnQuickAudio) {
-    const syncQuickAudio = () => {
-      const on = dom.btnToggleAudio.classList.contains('active');
-      btnQuickAudio.classList.toggle('active', on);
-      btnQuickAudio.setAttribute('aria-pressed', String(on));
-    };
-    dom.btnToggleAudio.addEventListener('click', syncQuickAudio);
-    btnQuickAudio.addEventListener('click', () => dom.btnToggleAudio.click());
-    syncQuickAudio();
   }
 
   // Lesson Plan / Favorites Bookmark Button in Topbar
@@ -5169,8 +5247,6 @@ function bindEvents() {
       document.getElementById('ekinFizHomeModal')?.classList.add('hidden');
       const uModal = document.getElementById('unitToolModal');
       if (uModal && !uModal.classList.contains('hidden')) hideStudioDialog(uModal);
-      const sModal = document.getElementById('lab3DSafetyModal');
-      if (sModal && !sModal.classList.contains('hidden')) hideStudioDialog(sModal);
     }
     const isAnyModalOpen = () => {
       if (document.querySelector(
@@ -5228,8 +5304,6 @@ let probe3DCtrl = null;
 let reportCtrl = null;
 
 function initAdvancedStudioFeatures() {
-  const homeExpCount = document.getElementById('homeExperimentCount');
-  if (homeExpCount) homeExpCount.textContent = `${ALL_SIMS.length} deney`;
   probe3DCtrl = create3DProbeController({
     viewportEl: dom.viewport3D,
     hudEl: document.getElementById('probe3DHud'),
@@ -5265,7 +5339,7 @@ function initAdvancedStudioFeatures() {
     return _sandboxLabPromise;
   };
   sandboxLabCtrl = {
-    open: (tab) => { void ensureSandboxLab().then((c) => c.open(tab)); },
+    open: (tab, renderer) => { void ensureSandboxLab().then((c) => c.open(tab, null, renderer)); },
     openForSim: (code) => { void ensureSandboxLab().then((c) => c.openForSim(code)); },
     close: () => _sandboxLabInst?.close?.()
   };
@@ -5310,9 +5384,6 @@ function initAdvancedStudioFeatures() {
   document.getElementById('btnHeroSandbox')?.addEventListener('click', () => {
     sandboxLabCtrl?.open?.();
   });
-  document.getElementById('btnHeroCompanion')?.addEventListener('click', () => {
-    ekinFizCompanion?.openHomeGuide();
-  });
 
   socraticMissionsCtrl = createSocraticMissionsController({
     getActiveSim: () => appState.activeSim,
@@ -5345,10 +5416,6 @@ function initAdvancedStudioFeatures() {
   document.getElementById('btnOpenSocratic')?.addEventListener('click', () => {
     labAudioFx.playClick();
     socraticMissionsCtrl?.open('socratic');
-  });
-  document.getElementById('btnLab3DMissions')?.addEventListener('click', () => {
-    labAudioFx.playClick();
-    socraticMissionsCtrl?.open('missions');
   });
 
   // Okabe-Ito Colorblind-Safe Accessibility Palette toggle
@@ -5596,6 +5663,7 @@ if (typeof window !== 'undefined') {
   window.__selectSimulation__ = selectSimulation;
   window.__loadSimulation__ = loadSimulation;
   window.__openGuideModal__ = openGuideModal;
+  initUiLangShell();
   window.__closeGuideModal__ = closeGuideModal;
   window.__lab2D__ = lab2D;
   window.__requestRender__ = requestRender;

@@ -1,0 +1,561 @@
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>TYMM Fizik — Spektrum Işık</title>
+  <link rel="stylesheet" href="../alternatif-anasayfa/_shared/fonts.css">
+  <style>
+    :root {
+      --bg: #FFFFFF;
+      --whisper: #F4F6F9;
+      --ink: #0A0D14;
+      --ink-2: #4A5466;
+      --line: rgba(10, 13, 20, 0.11);
+      --line-strong: rgba(10, 13, 20, 0.24);
+      --active: #1D4ED8;
+    }
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: 'Outfit', system-ui, -apple-system, sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
+    a { color: inherit; text-decoration: none; }
+    button { font: inherit; cursor: pointer; background: none; border: 0; color: inherit; }
+
+    /* Üst Tek Satır */
+    .nav {
+      max-width: 1320px;
+      margin: 0 auto;
+      padding: 22px 32px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 20px;
+    }
+    .brand {
+      font-family: 'Bricolage Grotesque', 'Outfit', sans-serif;
+      font-weight: 800;
+      font-size: 18px;
+      letter-spacing: -0.03em;
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .prism-dot {
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      background: conic-gradient(from 40deg, #4F46E5, #0284C7, #059669, #D97706, #E11D48, #4F46E5);
+    }
+    .nav-actions {
+      display: flex;
+      align-items: center;
+      gap: 22px;
+      font-size: 14px;
+      font-weight: 500;
+    }
+    .nav-link { color: var(--ink-2); transition: color .15s; }
+    .nav-link:hover { color: var(--ink); }
+    .plan-trigger {
+      padding: 8px 16px;
+      border-radius: 999px;
+      background: var(--ink);
+      color: #fff;
+      font-size: 13.5px;
+      font-weight: 600;
+    }
+
+    /* Açık Galeri Hero */
+    .wrap {
+      max-width: 1320px;
+      margin: 0 auto;
+      padding: 0 32px 80px;
+    }
+    .hero {
+      padding: 44px 0 42px;
+      display: grid;
+      grid-template-columns: minmax(0, 1.2fr) minmax(0, 0.8fr);
+      gap: 48px;
+      align-items: end;
+    }
+    .hero h1 {
+      font-family: 'Bricolage Grotesque', 'Outfit', sans-serif;
+      font-size: clamp(42px, 5.6vw, 76px);
+      font-weight: 800;
+      line-height: 0.98;
+      letter-spacing: -0.045em;
+      margin: 0;
+    }
+    .hero-right {
+      display: flex;
+      flex-direction: column;
+      gap: 22px;
+    }
+    .hero-copy {
+      margin: 0;
+      font-size: 17px;
+      line-height: 1.55;
+      color: var(--ink-2);
+      max-width: 44ch;
+    }
+    .search-line {
+      display: flex;
+      align-items: center;
+      border-bottom: 2px solid var(--ink);
+      padding: 8px 0;
+      gap: 10px;
+    }
+    .search-line input {
+      flex: 1;
+      border: 0;
+      outline: 0;
+      background: transparent;
+      font: 500 17px/1.3 'Outfit', sans-serif;
+      color: var(--ink);
+    }
+    .search-line input::placeholder { color: #8A94A6; }
+    .search-slash {
+      font-size: 12px;
+      color: var(--ink-2);
+      border: 1px solid var(--line-strong);
+      border-radius: 5px;
+      padding: 2px 7px;
+    }
+
+    /* 4 Anıtsal Sınıf Kapısı */
+    .grades {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      border-top: 1px solid var(--line-strong);
+      border-bottom: 1px solid var(--line-strong);
+      margin-bottom: 36px;
+    }
+    .gdoor {
+      text-align: left;
+      padding: 26px 24px 24px;
+      border-right: 1px solid var(--line);
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      transition: background .18s;
+      position: relative;
+    }
+    .gdoor:last-child { border-right: 0; }
+    .gdoor:hover { background: var(--whisper); }
+    .gdoor.active { background: var(--ink); color: #fff; }
+    .gdoor-num {
+      font-family: 'Bricolage Grotesque', sans-serif;
+      font-size: clamp(44px, 4.4vw, 62px);
+      font-weight: 800;
+      line-height: 0.9;
+      letter-spacing: -0.05em;
+    }
+    .gdoor-sub {
+      font-size: 14px;
+      color: var(--ink-2);
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 8px;
+    }
+    .gdoor.active .gdoor-sub { color: rgba(255,255,255,0.75); }
+
+    /* İmza Öğesi: Etkileşimli Görünür Işık Spektrumu Şeridi */
+    .spectrum-wrap {
+      margin-bottom: 40px;
+    }
+    .spectrum-head {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      margin-bottom: 12px;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .spectrum-title {
+      font-size: 15px;
+      font-weight: 600;
+      color: var(--ink);
+    }
+    .spectrum-meta {
+      font-size: 13.5px;
+      color: var(--ink-2);
+    }
+    .spectrum-bar {
+      display: grid;
+      grid-template-columns: repeat(10, minmax(0, 1fr));
+      gap: 4px;
+      height: 68px;
+    }
+    .band {
+      position: relative;
+      border-radius: 8px;
+      padding: 10px 10px 8px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      text-align: left;
+      color: #fff;
+      overflow: hidden;
+      transition: transform .16s ease, filter .16s ease;
+    }
+    .band:hover { transform: translateY(-3px); filter: brightness(1.06); }
+    .band.active { outline: 3px solid var(--ink); outline-offset: 2px; transform: translateY(-3px); }
+    .band-name {
+      font-size: 12px;
+      font-weight: 700;
+      line-height: 1.15;
+      text-shadow: 0 1px 2px rgba(0,0,0,0.2);
+    }
+    .band-cnt {
+      font-size: 11px;
+      opacity: 0.88;
+      font-weight: 500;
+    }
+
+    /* Çerçevesiz Müze Katalog Dizini */
+    .index-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding-bottom: 14px;
+      border-bottom: 2px solid var(--ink);
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .index-status {
+      font-family: 'Bricolage Grotesque', sans-serif;
+      font-size: 22px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+    }
+    .tier-switch {
+      display: inline-flex;
+      gap: 16px;
+      font-size: 14px;
+    }
+    .tier-btn { color: var(--ink-2); font-weight: 500; padding-bottom: 4px; border-bottom: 2px solid transparent; }
+    .tier-btn.active { color: var(--ink); font-weight: 700; border-bottom-color: var(--active); }
+
+    .ledger { display: flex; flex-direction: column; }
+    .row {
+      display: grid;
+      grid-template-columns: 120px minmax(0, 1.1fr) minmax(0, 1.3fr) auto;
+      gap: 20px;
+      align-items: center;
+      padding: 18px 8px;
+      border-bottom: 1px solid var(--line);
+      transition: background .12s;
+    }
+    .row:hover { background: var(--whisper); }
+    .row-code {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--active);
+      letter-spacing: -0.01em;
+    }
+    .row-title {
+      font-family: 'Bricolage Grotesque', sans-serif;
+      font-size: 18px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      line-height: 1.25;
+    }
+    .row-outcome {
+      font-size: 14px;
+      color: var(--ink-2);
+      line-height: 1.45;
+    }
+    .row-actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      white-space: nowrap;
+    }
+    .act-plan {
+      padding: 7px 12px;
+      border-radius: 999px;
+      border: 1px solid var(--line-strong);
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--ink-2);
+    }
+    .act-plan.in { background: var(--ink); color: #fff; border-color: var(--ink); }
+    .act-open {
+      padding: 7px 15px;
+      border-radius: 999px;
+      background: var(--active);
+      color: #fff;
+      font-size: 13px;
+      font-weight: 600;
+    }
+
+    .more-wrap { padding-top: 28px; display: flex; justify-content: center; }
+    .more-btn {
+      padding: 12px 26px;
+      border-radius: 999px;
+      border: 1.5px solid var(--ink);
+      font-size: 14px;
+      font-weight: 700;
+    }
+    .more-btn:hover { background: var(--ink); color: #fff; }
+
+    /* Ders Planı Çekmecesi */
+    .drawer-backdrop { position: fixed; inset: 0; background: rgba(10,13,20,0.35); display: none; z-index: 60; }
+    .drawer-backdrop.open { display: block; }
+    .drawer {
+      position: fixed; top: 0; right: 0; bottom: 0; width: min(420px, 92vw);
+      background: #fff; padding: 28px; display: flex; flex-direction: column; gap: 16px;
+      box-shadow: -20px 0 60px rgba(10,13,20,0.18); z-index: 70;
+      transform: translateX(100%); transition: transform .22s ease;
+    }
+    .drawer.open { transform: translateX(0); }
+    .drawer-list { flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 10px; }
+    .ditem { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 12px; background: var(--whisper); border-radius: 10px; font-size: 14px; }
+
+    mark { background: #FEF08A; color: inherit; padding: 0 2px; border-radius: 2px; }
+
+    @media (max-width: 1040px) {
+      .hero { grid-template-columns: 1fr; gap: 24px; }
+      .spectrum-bar { grid-template-columns: repeat(5, 1fr); height: auto; }
+      .band { min-height: 62px; }
+      .row { grid-template-columns: 105px minmax(0, 1fr) auto; }
+      .row-outcome { display: none; }
+    }
+    @media (max-width: 680px) {
+      .nav, .wrap { padding-left: 18px; padding-right: 18px; }
+      .grades { grid-template-columns: repeat(2, 1fr); }
+      .gdoor { border-bottom: 1px solid var(--line); }
+      .spectrum-bar { grid-template-columns: repeat(2, 1fr); }
+      .row { grid-template-columns: 1fr; gap: 8px; padding: 16px 4px; }
+    }
+  </style>
+</head>
+<body>
+  <header class="nav">
+    <a class="brand" href="#ust"><span class="prism-dot"></span>TYMM Fizik Laboratuvarı</a>
+    <div class="nav-actions">
+      <a class="nav-link" id="dailyQuick" href="#">Günün deneyi</a>
+      <a class="nav-link" href="../../index.html?gorunum=kampus">3B Kampüs</a>
+      <button class="plan-trigger" id="openDrawerBtn" type="button">Ders planı (0)</button>
+    </div>
+  </header>
+
+  <main class="wrap" id="ust">
+    <section class="hero">
+      <h1>193 fizik deneyi.<br>Tek dokunuşla sahnede.</h1>
+      <div class="hero-right">
+        <p class="hero-copy">Lise 9–12. sınıf müfredatındaki tüm etkileşimli deneyler, kayıt duvarı ve kalabalık olmadan. Sınıf seç, ışık bandına dokun veya doğrudan kazanım kodunu yaz.</p>
+        <div class="search-line">
+          <input id="q" type="search" placeholder="Kazanım kodu, konu veya deney adı yaz...">
+          <span class="search-slash">/</span>
+        </div>
+      </div>
+    </section>
+
+    <section class="grades" id="grades" aria-label="Sınıf seçimi"></section>
+
+    <section class="spectrum-wrap" aria-label="Fizik temaları spektrumu">
+      <div class="spectrum-head">
+        <span class="spectrum-title">Spektrumdan tema seç</span>
+        <span class="spectrum-meta" id="specMeta">Tüm temalar açık</span>
+      </div>
+      <div class="spectrum-bar" id="spectrumBar"></div>
+    </section>
+
+    <section aria-label="Deney dizini">
+      <div class="index-head">
+        <div class="index-status" id="indexStatus">193 deney</div>
+        <div class="tier-switch" id="tierSwitch"></div>
+      </div>
+      <div class="ledger" id="ledger"></div>
+      <div class="more-wrap"><button class="more-btn" id="moreBtn" type="button" hidden>Daha fazla deney göster</button></div>
+    </section>
+  </main>
+
+  <div class="drawer-backdrop" id="backdrop"></div>
+  <aside class="drawer" id="drawer" aria-label="Öğretmen ders planı">
+    <div style="display:flex;align-items:center;justify-content:space-between">
+      <strong style="font-family:'Bricolage Grotesque',sans-serif;font-size:20px">Ders Planı</strong>
+      <button id="closeDrawerBtn" type="button" style="font-size:14px;color:var(--ink-2)">Kapat</button>
+    </div>
+    <p style="margin:0;font-size:13.5px;color:var(--ink-2)">Seçtiğin deneyler tek bağlantıda birleşir; akıllı tahtada sırayla açılır.</p>
+    <div class="drawer-list" id="drawerList"></div>
+    <div style="display:flex;gap:10px">
+      <a id="drawerLaunch" href="../../index.html" style="flex:1;text-align:center;padding:12px;border-radius:999px;background:var(--ink);color:#fff;font-weight:700;font-size:14px">Akıllı tahtada aç</a>
+      <button id="drawerClear" type="button" style="padding:12px 16px;border-radius:999px;border:1px solid var(--line-strong);font-weight:600;font-size:13.5px">Temizle</button>
+    </div>
+  </aside>
+
+  <script>window.FIZIK_APP_BASE = '../../index.html';</script>
+  <script src="../alternatif-anasayfa/_shared/catalog.js"></script>
+  <script src="../alternatif-anasayfa/_shared/engine.js"></script>
+  <script>
+    (function () {
+      var E = window.FizikEngine;
+      var BAND_COLORS = [
+        '#111827', '#4338CA', '#2563EB', '#0284C7', '#0D9488',
+        '#059669', '#65A30D', '#D97706', '#EA580C', '#E11D48'
+      ];
+      var state = { grade: 'all', theme: 'all', tier: 'all', q: '', limit: 28, accent: '#1D4ED8' };
+
+      var daily = E.daily();
+      var dq = document.getElementById('dailyQuick');
+      dq.href = E.openUrl(daily.code);
+      dq.textContent = 'Günün deneyi: ' + daily.title;
+
+      function setAccent(hex) {
+        state.accent = hex;
+        document.documentElement.style.setProperty('--active', hex);
+      }
+
+      function renderGrades() {
+        var el = document.getElementById('grades');
+        el.innerHTML = [9, 10, 11, 12].map(function (g) {
+          var active = String(state.grade) === String(g);
+          return '<button class="gdoor' + (active ? ' active' : '') + '" data-g="' + g + '" type="button">' +
+            '<span class="gdoor-num">' + g + '</span>' +
+            '<span class="gdoor-sub"><span>' + g + '. Sınıf</span><span>' + (E.counts.grade[g] || 0) + ' deney</span></span>' +
+          '</button>';
+        }).join('');
+      }
+
+      function renderSpectrum() {
+        var bar = document.getElementById('spectrumBar');
+        var list = [{ name: 'all', short: 'Tümü', count: E.counts.total }].concat(E.themes);
+        bar.innerHTML = list.map(function (t, i) {
+          var col = BAND_COLORS[i % BAND_COLORS.length];
+          var active = state.theme === t.name;
+          return '<button class="band' + (active ? ' active' : '') + '" data-t="' + E.esc(t.name) + '" data-col="' + col + '" style="background:' + col + '" type="button">' +
+            '<span class="band-name">' + E.esc(t.short) + '</span>' +
+            '<span class="band-cnt">' + t.count + '</span>' +
+          '</button>';
+        }).join('');
+        document.getElementById('specMeta').textContent = state.theme === 'all' ? 'Tüm 9 fizik teması' : state.theme;
+      }
+
+      function renderTiers() {
+        var tiers = [
+          { k: 'all', l: 'Tümü' },
+          { k: 'temel', l: 'Temel' },
+          { k: 'zengin', l: 'Zenginleştirme' },
+          { k: 'destek', l: 'Destekleme' }
+        ];
+        document.getElementById('tierSwitch').innerHTML = tiers.map(function (t) {
+          return '<button class="tier-btn' + (state.tier === t.k ? ' active' : '') + '" data-tier="' + t.k + '" type="button">' + t.l + '</button>';
+        }).join('');
+      }
+
+      function renderLedger() {
+        var list = E.search(state.q, { grade: state.grade, theme: state.theme, tier: state.tier });
+        var label = list.length + ' deney';
+        if (state.grade !== 'all') label = state.grade + '. Sınıf, ' + label;
+        document.getElementById('indexStatus').textContent = label;
+
+        var slice = list.slice(0, state.limit);
+        var el = document.getElementById('ledger');
+        if (!slice.length) {
+          el.innerHTML = '<div style="padding:40px 8px;color:var(--ink-2)">Bu filtrede deney bulunamadı. Başka bir sınıf veya tema seçebilirsin.</div>';
+          document.getElementById('moreBtn').hidden = true;
+          return;
+        }
+        el.innerHTML = slice.map(function (it) {
+          var inP = E.plan.has(it.code);
+          return '<div class="row">' +
+            '<span class="row-code">' + E.highlight(it.code, state.q) + '</span>' +
+            '<a class="row-title" href="' + E.openUrl(it.code) + '">' + E.highlight(it.title, state.q) + '</a>' +
+            '<span class="row-outcome">' + E.highlight(it.outcome, state.q) + '</span>' +
+            '<div class="row-actions">' +
+              '<button class="act-plan' + (inP ? ' in' : '') + '" data-plan="' + E.esc(it.code) + '" type="button">' + (inP ? 'Planda' : '+ Plan') + '</button>' +
+              '<a class="act-open" href="' + E.openUrl(it.code) + '">Aç</a>' +
+            '</div>' +
+          '</div>';
+        }).join('');
+
+        var mb = document.getElementById('moreBtn');
+        mb.hidden = list.length <= state.limit;
+        mb.textContent = (list.length - state.limit) + ' deney daha göster';
+      }
+
+      function renderDrawer() {
+        var items = E.plan.items();
+        document.getElementById('openDrawerBtn').textContent = 'Ders planı (' + items.length + ')';
+        document.getElementById('drawerLaunch').href = E.plan.shareUrl();
+        var listEl = document.getElementById('drawerList');
+        if (!items.length) {
+          listEl.innerHTML = '<div style="padding:20px;background:var(--whisper);border-radius:10px;font-size:13.5px;color:var(--ink-2)">Henüz deney eklenmedi. Listedeki "+ Plan" düğmeleriyle ders akışını kur.</div>';
+          return;
+        }
+        listEl.innerHTML = items.map(function (it) {
+          return '<div class="ditem"><div><strong>' + E.esc(it.title) + '</strong><div style="font-size:12px;color:var(--ink-2)">' + E.esc(it.code) + '</div></div>' +
+            '<button data-rm="' + E.esc(it.code) + '" type="button" style="font-size:12.5px;color:#E11D48;font-weight:600">Çıkar</button></div>';
+        }).join('');
+      }
+
+      function toggleDrawer(open) {
+        document.getElementById('backdrop').classList.toggle('open', open);
+        document.getElementById('drawer').classList.toggle('open', open);
+      }
+
+      document.getElementById('grades').addEventListener('click', function (e) {
+        var b = e.target.closest('[data-g]');
+        if (!b) return;
+        var g = b.getAttribute('data-g');
+        state.grade = state.grade === g ? 'all' : g;
+        state.limit = 28;
+        renderGrades(); renderLedger();
+      });
+
+      document.getElementById('spectrumBar').addEventListener('click', function (e) {
+        var b = e.target.closest('[data-t]');
+        if (!b) return;
+        state.theme = b.getAttribute('data-t');
+        setAccent(b.getAttribute('data-col') === '#111827' ? '#1D4ED8' : b.getAttribute('data-col'));
+        state.limit = 28;
+        renderSpectrum(); renderLedger();
+      });
+
+      document.getElementById('tierSwitch').addEventListener('click', function (e) {
+        var b = e.target.closest('[data-tier]');
+        if (!b) return;
+        state.tier = b.getAttribute('data-tier');
+        state.limit = 28;
+        renderTiers(); renderLedger();
+      });
+
+      document.getElementById('ledger').addEventListener('click', function (e) {
+        var b = e.target.closest('[data-plan]');
+        if (!b) return;
+        E.plan.toggle(b.getAttribute('data-plan'));
+        renderLedger(); renderDrawer();
+      });
+
+      document.getElementById('drawerList').addEventListener('click', function (e) {
+        var b = e.target.closest('[data-rm]');
+        if (!b) return;
+        E.plan.remove(b.getAttribute('data-rm'));
+        renderLedger(); renderDrawer();
+      });
+
+      document.getElementById('openDrawerBtn').addEventListener('click', function () { toggleDrawer(true); });
+      document.getElementById('closeDrawerBtn').addEventListener('click', function () { toggleDrawer(false); });
+      document.getElementById('backdrop').addEventListener('click', function () { toggleDrawer(false); });
+      document.getElementById('drawerClear').addEventListener('click', function () { E.plan.clear(); renderLedger(); renderDrawer(); });
+      document.getElementById('moreBtn').addEventListener('click', function () { state.limit += 32; renderLedger(); });
+
+      var qInput = document.getElementById('q');
+      qInput.addEventListener('input', E.debounce(function () { state.q = qInput.value; state.limit = 28; renderLedger(); }, 80));
+      window.addEventListener('keydown', function (e) {
+        if (e.key === '/' && document.activeElement !== qInput) { e.preventDefault(); qInput.focus(); }
+        if (e.key === 'Escape') toggleDrawer(false);
+      });
+
+      renderGrades(); renderSpectrum(); renderTiers(); renderLedger(); renderDrawer();
+    })();
+  </script>
+</body>
+</html>

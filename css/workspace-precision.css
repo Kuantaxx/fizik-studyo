@@ -34,7 +34,8 @@ html[data-theme="okul-lab"] {
   --tf7-record-border: rgba(14, 124, 91, 0.48);
   --tf7-elev: 0 12px 32px rgba(21, 21, 19, 0.14), 0 2px 6px rgba(21, 21, 19, 0.08);
   --tf7-elev-lg: 0 18px 44px rgba(21, 21, 19, 0.18), 0 2px 8px rgba(21, 21, 19, 0.10);
-  --tf7-r: 3px;
+  --tf7-r: 6px;
+  --pr-r-sm: 4px;
   --pr-surface: #F6F4EF;
   --pr-surface2: #E1DED6;
 }
@@ -68,34 +69,40 @@ html[data-theme="midnight"] {
   --tf7-record-border: rgba(52, 211, 153, 0.46);
   --tf7-elev: 0 14px 36px rgba(0, 0, 0, 0.55), 0 2px 8px rgba(0, 0, 0, 0.35);
   --tf7-elev-lg: 0 20px 48px rgba(0, 0, 0, 0.68), 0 2px 8px rgba(0, 0, 0, 0.42);
-  --tf7-r: 3px;
+  --tf7-r: 6px;
+  --pr-r-sm: 4px;
   --pr-surface: #171E2B;
   --pr-surface2: #1E2738;
 }
 
-/* Distinct raised surface vs panel tokens for the other 5 classroom themes */
+/* Distinct raised surface vs panel & readout tokens for the other 5 classroom themes */
 html[data-theme="sepia"] {
   --pr-surface: #FDFBF6;
   --pr-surface2: #EAE1CE;
+  --pr-readout: #8B3A12;
 }
 html[data-theme="projector"] {
   --pr-surface: #FFFFFF;
   --pr-surface2: #E6EDF8;
+  --pr-readout: #0B4F9C;
 }
 html[data-theme="chalkboard"] {
   color-scheme: dark;
   --pr-surface: #1D372B;
   --pr-surface2: #0F1E17;
+  --pr-readout: #FDE047;
 }
 html[data-theme="blueprint"] {
   color-scheme: dark;
   --pr-surface: #112747;
   --pr-surface2: #081529;
+  --pr-readout: #7DD3FC;
 }
 html[data-theme="monochrome-pure"] {
   color-scheme: dark;
   --pr-surface: #16161A;
   --pr-surface2: #050507;
+  --pr-readout: #FFFFFF;
 }
 
 /* Explicit native <select> theming in dark modes (prevents white dropdowns on Windows) */
@@ -109,19 +116,19 @@ html:is([data-theme="midnight"], [data-theme="chalkboard"], [data-theme="bluepri
 @media (min-width: 901px) {
   html body.precision-ui {
     --left-dock-w: 0px !important;
-    --topbar-h: 44px !important;
+    --topbar-h: 48px !important;
   }
 }
 
 /* ============================================================================
- * 1. TOP INSTRUMENT BAR (44px, 2px vermilion rule, crisp 30px surface buttons)
+ * 1. TOP INSTRUMENT BAR (48px, 2px vermilion rule, crisp 32px surface buttons)
  * ============================================================================ */
 html body.precision-ui .app-topbar {
   border-top: 2px solid var(--tf7-orange) !important;
   border-bottom: 1px solid var(--tf7-seam) !important;
-  height: 44px !important;
-  min-height: 44px !important;
-  padding: 0 10px !important;
+  height: 48px !important;
+  min-height: 48px !important;
+  padding: 0 12px !important;
   gap: 8px !important;
   background: var(--tf7-panel) !important;
   box-shadow: none !important;
@@ -132,10 +139,10 @@ html body.precision-ui .app-topbar .tb-focus-pill,
 html body.precision-ui .app-topbar .topbar-search-pill,
 html body.precision-ui .app-topbar .sim-menu > summary,
 html body.precision-ui .app-topbar > * > .tb-icon-btn:not(.tb-home-pill):not(.tb-focus-pill) {
-  height: 30px !important;
-  min-height: 30px !important;
-  max-height: 30px !important;
-  border-radius: 3px !important;
+  height: 32px !important;
+  min-height: 32px !important;
+  max-height: 32px !important;
+  border-radius: var(--tf7-r, 6px) !important;
   background: var(--pr-surface) !important;
   color: var(--tf7-ink) !important;
   border: 1px solid var(--tf7-seam) !important;
@@ -151,10 +158,10 @@ html body.precision-ui .app-topbar #btnReopenControls[aria-expanded="true"] {
 }
 
 html body.precision-ui .app-topbar .learning-switch button {
-  height: 24px !important;
-  min-height: 24px !important;
-  max-height: 24px !important;
-  border-radius: 2px !important;
+  height: 26px !important;
+  min-height: 26px !important;
+  max-height: 26px !important;
+  border-radius: var(--pr-r-sm, 4px) !important;
   font-size: 12px !important;
   font-weight: 600 !important;
   color: var(--tf7-ink2) !important;
@@ -175,10 +182,10 @@ html body.precision-ui .app-topbar .topbar-catalog-capsule,
 html body.precision-ui .app-topbar .topbar-quick-actions,
 html body.precision-ui .app-topbar .view-mode-switch,
 html body.precision-ui .app-topbar .learning-switch {
-  height: 30px !important;
-  min-height: 30px !important;
-  max-height: 30px !important;
-  border-radius: 3px !important;
+  height: 32px !important;
+  min-height: 32px !important;
+  max-height: 32px !important;
+  border-radius: var(--tf7-r, 6px) !important;
   background: var(--pr-surface2) !important;
   border: 1px solid var(--tf7-seam) !important;
   padding: 2px !important;
@@ -188,10 +195,10 @@ html body.precision-ui .app-topbar .topbar-catalog-capsule .tb-step-btn,
 html body.precision-ui .app-topbar .topbar-catalog-capsule .tb-catalog-btn,
 html body.precision-ui .app-topbar .topbar-quick-actions .rail-btn,
 html body.precision-ui .app-topbar .view-mode-btn {
-  height: 24px !important;
-  min-height: 24px !important;
-  max-height: 24px !important;
-  border-radius: 2px !important;
+  height: 26px !important;
+  min-height: 26px !important;
+  max-height: 26px !important;
+  border-radius: var(--pr-r-sm, 4px) !important;
   font-size: 12px !important;
 }
 
@@ -220,16 +227,16 @@ html body.precision-ui #studentToolsMenu #btnFocusMode {
  * 2. DESKTOP INSTRUMENT ARCHITECTURE (Flush Telemetry + Bottom Bar + Sahne Tray)
  * ============================================================================ */
 @media (min-width: 901px) {
-  /* Flush 32px Telemetry Strip docked directly under Topbar (crisp surface, zero neon dots) */
+  /* Flush 36px Telemetry Strip docked directly under Topbar (crisp surface, zero neon dots) */
   html body.precision-ui #telemetryHud.telemetry-hud {
     position: fixed !important;
-    top: var(--live-strip-top, 44px) !important;
+    top: var(--live-strip-top, 48px) !important;
     left: 0 !important;
-    right: var(--inspector-w) !important;
+    right: min(var(--inspector-w), 42vw) !important;
     width: auto !important;
     max-width: none !important;
-    height: 32px !important;
-    min-height: 32px !important;
+    height: 36px !important;
+    min-height: 36px !important;
     border-radius: 0 !important;
     border: none !important;
     border-bottom: 1px solid var(--tf7-seam) !important;
@@ -245,16 +252,16 @@ html body.precision-ui #studentToolsMenu #btnFocusMode {
   }
 
   html body.precision-ui #telemetryHud .telemetry-toolbar {
-    height: 31px !important;
+    height: 35px !important;
     background: var(--tf7-panel) !important;
     border-right: 1px solid var(--tf7-seam) !important;
   }
 
   html body.precision-ui #telemetryHud .telemetry-title {
     font-family: var(--tf7-mono) !important;
-    font-size: 10.5px !important;
+    font-size: 11px !important;
     font-weight: 800 !important;
-    letter-spacing: 0.06em !important;
+    letter-spacing: 0.05em !important;
     color: var(--tf7-mut) !important;
   }
 
@@ -264,22 +271,23 @@ html body.precision-ui #studentToolsMenu #btnFocusMode {
 
   html body.precision-ui:not(.smartboard-mode) #telemetryHud .metric-lbl {
     font-family: var(--tf7-sans) !important;
-    font-size: 10.5px !important;
+    font-size: 11px !important;
     font-weight: 700 !important;
-    letter-spacing: 0.04em !important;
+    letter-spacing: 0.02em !important;
     color: var(--tf7-mut) !important;
   }
 
   html body.precision-ui:not(.smartboard-mode) #telemetryHud .metric-val {
     font-family: var(--tf7-mono) !important;
-    font-size: 12.5px !important;
+    font-size: 13px !important;
     font-weight: 700 !important;
+    font-variant-numeric: tabular-nums !important;
     color: var(--tf7-ink) !important;
   }
 
   html body.precision-ui #simScreenTabs.sim-screen-tabs {
     left: 0 !important;
-    right: var(--inspector-w) !important;
+    right: min(var(--inspector-w), 42vw) !important;
     border-radius: 0 !important;
     border: none !important;
     border-bottom: 1px solid var(--tf7-seam) !important;
@@ -360,6 +368,10 @@ html body.precision-ui #studentToolsMenu #btnFocusMode {
     background: var(--tf7-orange-hover) !important;
     border-color: var(--tf7-orange-hover) !important;
   }
+  /* WCAG 2.1 SC 1.4.11: keep >= 3:1 button boundary contrast on dark classroom themes */
+  html:is([data-theme="chalkboard"], [data-theme="blueprint"], [data-theme="monochrome-pure"]) body.precision-ui footer.transport-bar #btnPlayPause {
+    border-color: var(--tf7-orange) !important;
+  }
 
   html body.precision-ui footer.transport-bar #btnRecordPoint {
     margin-left: 0 !important;
@@ -426,7 +438,7 @@ html body.precision-ui #studentToolsMenu #btnFocusMode {
     color: var(--tf7-ink) !important;
     border: 1px solid var(--tf7-seam) !important;
     font-family: var(--tf7-mono) !important;
-    font-size: 10.5px !important;
+    font-size: 11px !important;
     font-weight: 800 !important;
     font-variant-numeric: tabular-nums !important;
   }
@@ -535,9 +547,9 @@ html body.precision-ui #studentToolsMenu #btnFocusMode {
     position: fixed !important;
     top: auto !important;
     left: auto !important;
-    right: calc(var(--inspector-w) + 12px) !important;
+    right: calc(min(var(--inspector-w), 42vw) + 12px) !important;
     bottom: 56px !important;
-    width: min(440px, calc(100vw - var(--inspector-w) - 24px)) !important;
+    width: min(440px, calc(100vw - min(var(--inspector-w), 42vw) - 24px)) !important;
     max-width: 460px !important;
     max-height: min(68dvh, 520px) !important;
     padding: 10px 12px !important;
@@ -750,7 +762,7 @@ html body.precision-ui #studentToolsMenu #btnFocusMode {
     height: 18px !important;
     min-height: 18px !important;
     padding: 0 7px !important;
-    font-size: 10.5px !important;
+    font-size: 11px !important;
     font-weight: 700 !important;
     line-height: 1 !important;
     white-space: nowrap !important;
@@ -822,7 +834,7 @@ html body.precision-ui #studentToolsMenu #btnFocusMode {
   background: var(--pr-surface, var(--tf7-panel2));
   color: var(--tf7-ink2);
   font-family: var(--tf7-sans);
-  font-size: 10.5px;
+  font-size: 11px;
   font-weight: 700;
   cursor: pointer;
   white-space: nowrap;
@@ -1049,12 +1061,28 @@ html body.precision-ui #controlCard .graph-frame.is-annot-open #graphAnnotToolba
   }
 }
 
+@media (max-width: 1180px) and (min-width: 901px) {
+  html body.precision-ui .app-topbar .tb-focus-lbl,
+  html body.precision-ui .app-topbar .topbar-cmd-kbd {
+    display: none !important;
+  }
+  html body.precision-ui footer.transport-bar #ekinFizDock #efToggleBtn {
+    padding: 0 7px !important;
+  }
+  html body.precision-ui footer.transport-bar #ekinFizDock #efToggleBtn .ef-name,
+  html body.precision-ui footer.transport-bar #ekinFizDock #efToggleBtn .ef-label {
+    display: none !important;
+  }
+}
+
 @media (max-width: 1080px) and (min-width: 901px) {
   :root {
     --inspector-w: 262px;
   }
-  html body.precision-ui .topbar-quick-actions .tb-pill-lbl {
-    display: none;
+  html body.precision-ui .topbar-quick-actions .tb-pill-lbl,
+  html body.precision-ui .app-topbar .tb-home-lbl,
+  html body.precision-ui .app-topbar .topbar-search-lbl {
+    display: none !important;
   }
   html body.precision-ui footer.transport-bar {
     padding: 0 5px !important;
@@ -1068,20 +1096,10 @@ html body.precision-ui #controlCard .graph-frame.is-annot-open #graphAnnotToolba
   }
 }
 
-@media (max-width: 1180px) and (min-width: 901px) {
-  html body.precision-ui footer.transport-bar #ekinFizDock #efToggleBtn {
-    padding: 0 7px !important;
-  }
-  html body.precision-ui footer.transport-bar #ekinFizDock #efToggleBtn .ef-name,
-  html body.precision-ui footer.transport-bar #ekinFizDock #efToggleBtn .ef-label {
-    display: none !important;
-  }
-}
-
 /* Focus-not-obscured & touch responsiveness (UI/UX Pro Max / Web Guidelines CRITICAL) */
 html:has(body.precision-ui),
 html body.precision-ui {
-  scroll-padding-top: 84px;
+  scroll-padding-top: 88px;
   scroll-padding-bottom: 60px;
   -webkit-tap-highlight-color: transparent;
 }
@@ -1121,11 +1139,56 @@ html body.precision-ui :is(button, summary, select, .t-btn, .rail-btn, .precisio
 }
 
 @media (max-width: 900px) {
-  .precision-bottom-right,
   .pr-inspector-resizer,
-  #stageToolRail .pr-rail-lbl,
   #stageToolRail .pr-rail-kbd {
     display: none !important;
+  }
+  /* Keep Sahne trigger and labeled stage tools accessible on tablets & portrait smartboards */
+  html body.precision-ui .precision-bottom-right {
+    display: inline-flex !important;
+    align-items: center !important;
+    gap: 6px !important;
+    margin-left: auto !important;
+  }
+  html body.precision-ui #stageToolRail.stage-tool-rail {
+    display: none !important;
+  }
+  html body.precision-ui #stageToolRail.stage-tool-rail.is-tray-open {
+    display: grid !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    position: fixed !important;
+    left: 8px !important;
+    right: 8px !important;
+    bottom: calc(60px + env(safe-area-inset-bottom, 0px)) !important;
+    top: auto !important;
+    width: auto !important;
+    max-width: none !important;
+    max-height: 55dvh !important;
+    padding: 10px !important;
+    gap: 6px !important;
+    border-radius: var(--tf7-r, 6px) !important;
+    border: 1px solid var(--tf7-seam-strong) !important;
+    border-top: 2px solid var(--tf7-orange) !important;
+    background: var(--pr-surface) !important;
+    box-shadow: var(--tf7-elev-lg) !important;
+    overflow-y: auto !important;
+    overscroll-behavior: contain !important;
+    z-index: 65 !important;
+  }
+  html body.precision-ui #stageToolRail.stage-tool-rail.is-tray-open .rail-btn {
+    width: 100% !important;
+    min-height: 40px !important;
+    padding: 0 10px !important;
+    justify-content: flex-start !important;
+    gap: 8px !important;
+  }
+  html body.precision-ui #stageToolRail.stage-tool-rail.is-tray-open .pr-rail-lbl {
+    display: inline !important;
+    font-size: 12px !important;
+    font-weight: 600 !important;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
   /* Preserve 40px+ touch targets & safe-area insets on mobile/tablet */
   html body.precision-ui .app-topbar {
@@ -1156,56 +1219,439 @@ html[data-theme="okul-lab"]:not([data-a11y-contrast="more"]) body.precision-ui:n
   --tf7-panel: #f5f7f9;
   --tf7-panel2: #e8edf2;
   --tf7-hover: #dce5ed;
-  --tf7-seam: rgba(32,59,83,.15);
-  --tf7-seam-strong: rgba(32,59,83,.32);
+  --tf7-seam: rgba(32, 59, 83, 0.15);
+  --tf7-seam-strong: rgba(32, 59, 83, 0.32);
   --tf7-ink: #132d42;
   --tf7-ink2: #354f65;
-  --tf7-mut: #51697b;
+  --tf7-mut: #4f6678;
   --tf7-active-bg: #17394e;
-  --tf7-active-fg: #fff;
+  --tf7-active-fg: #ffffff;
   --tf7-code-bg: #17394e;
-  --tf7-code-fg: #fff;
-  --pr-surface: #fff;
+  --tf7-code-fg: #ffffff;
+  --pr-surface: #ffffff;
   --pr-surface2: #edf2f6;
   --pr-readout: #096966;
 }
-html[data-theme="midnight"] body.precision-ui { --pr-readout: #79e4ce; }
+html[data-theme="midnight"] body.precision-ui {
+  --pr-readout: #79e4ce;
+}
+
+/* Unified Precision Lab Instrument Geometry & Motion Tokens */
+html body.precision-ui {
+  --tf7-r: 6px;
+  --pr-r-sm: 4px;
+  --pr-ease: cubic-bezier(0.2, 0, 0, 1);
+}
 html:not([data-a11y-contrast="more"]) body.precision-ui:not(.high-contrast) {
-  --tf7-r: 7px;
-  --dial-ink: var(--pr-readout,var(--tf7-ink));
+  --dial-ink: var(--pr-readout, var(--tf7-ink));
 }
-html:not([data-a11y-contrast="more"]) body.precision-ui:not(.high-contrast) #controlCard {
-  box-shadow: -5px 0 18px rgba(13,36,56,.055) !important;
-}
-html:not([data-a11y-contrast="more"]) body.precision-ui:not(.high-contrast) #controlsList .ctrl-val {
-  background: color-mix(in srgb, var(--dial-ink) 7%, var(--pr-surface)) !important;
-  color: var(--dial-ink) !important;
-  border-color: color-mix(in srgb, var(--dial-ink) 22%, transparent) !important;
-  border-radius: 6px !important;
-  font-variant-numeric: tabular-nums;
-  font-weight: 700;
-}
-html:not([data-a11y-contrast="more"]) body.precision-ui:not(.high-contrast,.smartboard-mode) #controlsList .ctrl-range {
-  background: linear-gradient(90deg,var(--dial-ink) var(--pct,0%),var(--tf7-seam) var(--pct,0%)) center / 100% 4px no-repeat !important;
-}
-html:not([data-a11y-contrast="more"]) body.precision-ui:not(.high-contrast,.smartboard-mode) #controlsList .ctrl-range::-webkit-slider-thumb {
-  background: var(--pr-surface) !important;
-  border: 4px solid var(--dial-ink) !important;
-  box-shadow: 0 1px 3px rgba(12,37,54,.22) !important;
-}
-html:not([data-a11y-contrast="more"]) body.precision-ui:not(.high-contrast,.smartboard-mode) #controlsList .ctrl-range::-moz-range-thumb {
-  background: var(--pr-surface) !important;
-  border: 4px solid var(--dial-ink) !important;
-  box-sizing: border-box;
-}
-html body.precision-ui #controlCard :is(.preset-chip, .ctrl-select),
-html body.precision-ui :is(.app-topbar,.transport-bar) :is(.t-btn,.tb-icon-btn,.topbar-catalog-capsule,.view-mode-btn,.sim-menu > summary) {
+
+/* Unified crisp radii across every topbar, bottom-bar, tray, and inspector surface */
+html body.precision-ui :is(
+  .app-topbar .tb-home-pill,
+  .app-topbar .tb-focus-pill,
+  .app-topbar .topbar-search-pill,
+  .app-topbar .topbar-catalog-capsule,
+  .app-topbar .topbar-quick-actions,
+  .app-topbar .view-mode-switch,
+  .app-topbar .learning-switch,
+  .app-topbar .sim-menu > summary,
+  .app-topbar > * > .tb-icon-btn,
+  footer.transport-bar > .t-btn,
+  footer.transport-bar > .transport-speed-pill,
+  footer.transport-bar > .sim-menu > summary,
+  footer.transport-bar #stageZoomCapsule.stage-zoom-capsule,
+  footer.transport-bar #ekinFizDock #efToggleBtn.ef-toggle,
+  .precision-sahne-trigger,
+  #stageToolRail.stage-tool-rail,
+  .sim-menu-panel,
+  #controlCard .graph-frame,
+  #controlCard .preset-chip,
+  #controlCard .ctrl-select
+) {
   border-radius: var(--tf7-r) !important;
 }
+
+html body.precision-ui :is(
+  .app-topbar .topbar-catalog-capsule .tb-step-btn,
+  .app-topbar .topbar-catalog-capsule .tb-catalog-btn,
+  .app-topbar .topbar-quick-actions .rail-btn,
+  .app-topbar .view-mode-btn,
+  .app-topbar .learning-switch button,
+  footer.transport-bar #stageZoomCapsule .rail-btn,
+  footer.transport-bar #stageZoomCapsule .rail-zoom-btn,
+  #stageToolRail.stage-tool-rail .rail-btn,
+  #stageToolRail .pr-rail-kbd,
+  .precision-sahne-count,
+  .precision-graph-pen-btn,
+  .precision-graph-toggle-btn,
+  #controlCard .ctrl-val,
+  #controlCard output
+) {
+  border-radius: var(--pr-r-sm) !important;
+}
+
+/* Smooth compositor-safe state transitions & tactile press feedback */
+html body.precision-ui :is(
+  .t-btn,
+  .tb-icon-btn,
+  .topbar-search-pill,
+  .rail-btn,
+  .sim-menu > summary,
+  .learning-switch button,
+  .view-mode-btn,
+  .precision-sahne-trigger,
+  .precision-graph-pen-btn,
+  .precision-graph-toggle-btn,
+  #controlCard .preset-chip
+) {
+  transition: background-color 140ms var(--pr-ease), border-color 140ms var(--pr-ease), color 140ms var(--pr-ease), box-shadow 140ms var(--pr-ease), transform 90ms var(--pr-ease);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  html body.precision-ui :is(
+    .t-btn,
+    .tb-icon-btn,
+    .topbar-search-pill,
+    .precision-sahne-trigger,
+    .precision-graph-pen-btn,
+    .precision-graph-toggle-btn
+  ):not(:disabled):active {
+    transform: translateY(0.5px) scale(0.985);
+  }
+}
+
+/* Consistent focus-visible ring across all interactive simulation controls */
+html body.precision-ui :is(
+  .app-topbar button,
+  .app-topbar summary,
+  footer.transport-bar button,
+  footer.transport-bar summary,
+  footer.transport-bar select,
+  #controlCard button,
+  #controlCard select,
+  #controlCard input[type="range"],
+  #stageToolRail button
+):focus-visible {
+  outline: 2px solid var(--tf7-orange) !important;
+  outline-offset: 2px !important;
+}
+
+/* Contain scroll chaining inside dropdown menus */
+html body.precision-ui .sim-menu-panel {
+  overscroll-behavior: contain;
+  border-color: var(--tf7-seam-strong) !important;
+  box-shadow: var(--tf7-elev) !important;
+}
+
+/* Desktop Instrument Anchoring & Telemetry Cell Rhythm */
+@media (min-width: 901px) {
+  /* Elevate center experiment selector as the clear visual anchor of the top bar */
+  html body.precision-ui .app-topbar .topbar-catalog-capsule {
+    background: var(--pr-surface) !important;
+    border-color: var(--tf7-seam-strong) !important;
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.06) !important;
+  }
+  html body.precision-ui .app-topbar .topbar-catalog-capsule:focus-within {
+    border-color: var(--tf7-orange) !important;
+    box-shadow: 0 0 0 2px var(--tf7-accent-ring) !important;
+  }
+  html body.precision-ui .app-topbar .topbar-catalog-capsule .tb-catalog-btn {
+    min-width: 0 !important;
+  }
+  html body.precision-ui .app-topbar .topbar-catalog-capsule .sim-name {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  /* Crisp cell rhythm on Telemetry Strip */
+  html body.precision-ui #telemetryHud .metric-box,
+  html body.precision-ui #telemetryHud .metric-card {
+    border-right: 1px solid color-mix(in srgb, var(--tf7-seam) 70%, transparent);
+    transition: background-color 140ms var(--pr-ease);
+  }
+  html body.precision-ui #telemetryHud :is(.metric-box, .metric-card):hover {
+    background: color-mix(in srgb, var(--dial-ink, var(--tf7-ink)) 5%, transparent);
+  }
+
+  /* Primary Play CTA subtle elevation */
+  html body.precision-ui footer.transport-bar #btnPlayPause {
+    box-shadow: 0 1px 3px rgba(200, 56, 11, 0.28) !important;
+  }
+}
+
+/* Right Inspector & Tactile Parameter Rows */
+html:not([data-a11y-contrast="more"]) body.precision-ui:not(.high-contrast) #controlCard {
+  box-shadow: -6px 0 22px rgba(13, 36, 56, 0.06) !important;
+}
+
+html body.precision-ui #controlCard #controlsList .ctrl-row {
+  padding: 8px 8px !important;
+  margin: 0 -4px;
+  border-radius: var(--tf7-r);
+  border-bottom: 1px solid color-mix(in srgb, var(--tf7-seam) 55%, transparent) !important;
+  transition: background-color 140ms var(--pr-ease);
+}
+
+html body.precision-ui #controlCard #controlsList .ctrl-row:hover,
+html body.precision-ui #controlCard #controlsList .ctrl-row:focus-within {
+  background: color-mix(in srgb, var(--dial-ink, var(--tf7-ink)) 5%, transparent);
+}
+
+html:not([data-a11y-contrast="more"]) body.precision-ui:not(.high-contrast) #controlsList .ctrl-val {
+  background: color-mix(in srgb, var(--dial-ink) 8%, var(--pr-surface)) !important;
+  color: var(--dial-ink) !important;
+  border-color: color-mix(in srgb, var(--dial-ink) 24%, transparent) !important;
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+  padding: 2px 8px !important;
+}
+
+html:not([data-a11y-contrast="more"]) body.precision-ui:not(.high-contrast, .smartboard-mode) #controlsList .ctrl-range {
+  background: linear-gradient(90deg, var(--dial-ink) var(--pct, 0%), var(--tf7-seam) var(--pct, 0%)) center / 100% 4px no-repeat !important;
+  cursor: pointer;
+}
+
+html:not([data-a11y-contrast="more"]) body.precision-ui:not(.high-contrast, .smartboard-mode) #controlsList .ctrl-range::-webkit-slider-thumb {
+  background: var(--pr-surface) !important;
+  border: 3.5px solid var(--dial-ink) !important;
+  box-shadow: 0 1px 4px rgba(12, 37, 54, 0.24) !important;
+  transition: transform 120ms var(--pr-ease), box-shadow 120ms var(--pr-ease);
+}
+
+html:not([data-a11y-contrast="more"]) body.precision-ui:not(.high-contrast, .smartboard-mode) #controlsList .ctrl-range:hover::-webkit-slider-thumb,
+html:not([data-a11y-contrast="more"]) body.precision-ui:not(.high-contrast, .smartboard-mode) #controlsList .ctrl-range:active::-webkit-slider-thumb {
+  transform: scale(1.14);
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--dial-ink) 18%, transparent), 0 2px 6px rgba(12, 37, 54, 0.26) !important;
+}
+
+html:not([data-a11y-contrast="more"]) body.precision-ui:not(.high-contrast, .smartboard-mode) #controlsList .ctrl-range::-moz-range-thumb {
+  background: var(--pr-surface) !important;
+  border: 3.5px solid var(--dial-ink) !important;
+  box-sizing: border-box;
+  box-shadow: 0 1px 4px rgba(12, 37, 54, 0.24) !important;
+  transition: transform 120ms var(--pr-ease), box-shadow 120ms var(--pr-ease);
+}
+
+html:not([data-a11y-contrast="more"]) body.precision-ui:not(.high-contrast, .smartboard-mode) #controlsList .ctrl-range:hover::-moz-range-thumb,
+html:not([data-a11y-contrast="more"]) body.precision-ui:not(.high-contrast, .smartboard-mode) #controlsList .ctrl-range:active::-moz-range-thumb {
+  transform: scale(1.14);
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--dial-ink) 18%, transparent), 0 2px 6px rgba(12, 37, 54, 0.26) !important;
+}
+
 @media (min-width: 960px) {
-  html body.precision-ui:not(.smartboard-mode) #controlCard #controlsList .ctrl-top { font-size: 13px; }
+  html body.precision-ui:not(.smartboard-mode) #controlCard #controlsList .ctrl-top {
+    font-size: 13px;
+  }
   html:not([data-a11y-contrast="more"]) body.precision-ui:not(.high-contrast) #telemetryHud .metric-val {
     color: var(--dial-ink) !important;
     font-variant-numeric: tabular-nums;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html body.precision-ui :is(
+    .t-btn,
+    .tb-icon-btn,
+    .topbar-search-pill,
+    .rail-btn,
+    .sim-menu > summary,
+    .learning-switch button,
+    .view-mode-btn,
+    .precision-sahne-trigger,
+    .precision-graph-pen-btn,
+    .precision-graph-toggle-btn,
+    #controlCard .preset-chip,
+    #controlCard #controlsList .ctrl-row,
+    #telemetryHud .metric-box,
+    #telemetryHud .metric-card
+  ),
+  html body.precision-ui #controlsList .ctrl-range::-webkit-slider-thumb,
+  html body.precision-ui #controlsList .ctrl-range::-moz-range-thumb {
+    transition: none !important;
+  }
+}
+
+/* Modal & Dialog Consistency (real DOM sheet classes, overscroll containment, unified Precision radius, clear focus) */
+html body.precision-ui :is(#inquiryModal, #simGuideModal, #qrShareModal, #reportModal, #unitToolModal) :is(.modal-sheet, .guide-sheet, .qr-sheet, .m-pane, .rpt-body, .guide-body-grid) {
+  overscroll-behavior: contain;
+}
+html body.precision-ui :is(#inquiryModal, #simGuideModal, #qrShareModal, #reportModal, #unitToolModal) :is(.modal-sheet, .guide-sheet, .qr-sheet) {
+  border-radius: calc(var(--tf7-r, 6px) + 2px) !important;
+  border-color: var(--tf7-seam-strong) !important;
+}
+html body.precision-ui :is(#inquiryModal, #simGuideModal, #qrShareModal, #reportModal, #unitToolModal) :is(button, a, input, select, textarea):focus-visible {
+  outline: 2px solid var(--tf7-orange) !important;
+  outline-offset: 2px !important;
+}
+
+/* Deduplicate repeated controls & hide unsupported/disabled tools in Sahne tray */
+html body.precision-ui #stageToolRail.stage-tool-rail :is(.rail-btn:disabled, #btnToggleSlowMo, #btnRailStep, #btnRailPinNote, #btnRailSnapshot, .rail-sep:last-of-type) {
+  display: none !important;
+}
+/* Keep the notebook shortcut accessible when the inspector is off-screen. */
+@media (min-width: 901px) {
+  html body.precision-ui #telemetryHud #btnTelemetryData {
+    display: none !important;
+  }
+}
+html body.precision-ui #controlCard .inspector-head :is(#skillBadge, #enrichmentBadge, #supportBadge) {
+  display: none !important;
+}
+
+/* Collapsible 'Diğer Modüller' subgroup inside Araçlar menu */
+html body.precision-ui .sim-menu-sub {
+  margin-top: 6px;
+  padding-top: 6px;
+  border-top: 1px solid var(--tf7-seam);
+}
+html body.precision-ui .sim-menu-sub > summary {
+  cursor: pointer;
+  font-size: 11.5px;
+  font-weight: 700;
+  color: var(--tf7-ink2);
+  padding: 5px 8px;
+  border-radius: var(--pr-r-sm, 4px);
+  list-style: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+html body.precision-ui .sim-menu-sub > summary::-webkit-details-marker {
+  display: none;
+}
+html body.precision-ui .sim-menu-sub > summary::after {
+  content: '▾';
+  font-size: 11px;
+  color: var(--tf7-mut);
+}
+html body.precision-ui .sim-menu-sub[open] > summary::after {
+  content: '▴';
+}
+html body.precision-ui .sim-menu-sub > summary:hover {
+  background: var(--tf7-hover);
+  color: var(--tf7-ink);
+}
+html body.precision-ui .sim-menu-sub-list {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin-top: 4px;
+}
+
+/* Theme-aware Smartboard TGA Quiz Overlay (replaces hardcoded dark inline styles) */
+.pquiz-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 1250;
+  background: rgba(9, 13, 24, 0.72);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  overscroll-behavior: contain;
+}
+.pquiz-overlay.hidden {
+  display: none !important;
+}
+.pquiz-card {
+  max-width: 860px;
+  width: 100%;
+  max-height: min(88dvh, 720px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  background: var(--pr-surface, #ffffff);
+  color: var(--tf7-ink, #132d42);
+  border: 1.5px solid var(--tf7-seam-strong, rgba(32, 59, 83, 0.32));
+  border-top: 3px solid var(--tf7-orange, #c8380b);
+  border-radius: calc(var(--tf7-r, 6px) + 4px);
+  padding: 24px 28px;
+  box-shadow: var(--tf7-elev-lg, 0 24px 64px rgba(0, 0, 0, 0.35));
+}
+.pquiz-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+.pquiz-title {
+  font-size: 0.9rem;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--pr-readout, var(--tf7-orange));
+}
+.pquiz-question {
+  font-size: clamp(1.12rem, 2.2vw, 1.38rem);
+  line-height: 1.45;
+  font-weight: 700;
+  margin: 0 0 18px;
+  color: var(--tf7-ink);
+}
+.pquiz-options {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  gap: 12px;
+  margin-bottom: 18px;
+}
+.pquiz-explain {
+  padding: 14px 18px;
+  border-radius: var(--tf7-r, 6px);
+  background: var(--tf7-record-bg, rgba(16, 185, 129, 0.14));
+  border: 1px solid var(--tf7-record-border, rgba(16, 185, 129, 0.45));
+  color: var(--tf7-ink);
+  font-size: 1rem;
+  line-height: 1.5;
+  margin-bottom: 18px;
+}
+.pquiz-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.pquiz-hint {
+  font-size: 0.9rem;
+  color: var(--tf7-ink2);
+}
+.pquiz-reveal-btn {
+  font-size: 0.95rem;
+  padding: 9px 18px;
+}
+
+/* Non-overlapping safe docking zones for floating stage HUDs on desktop */
+@media (min-width: 901px) {
+  html body.precision-ui #stopwatchHud.floating-tool-hud {
+    top: 92px !important;
+    left: 12px !important;
+    right: auto !important;
+    bottom: auto !important;
+  }
+  html body.precision-ui #energyHud.energy-hud {
+    top: 92px !important;
+    right: calc(min(var(--inspector-w), 42vw) + 12px) !important;
+    left: auto !important;
+    bottom: auto !important;
+  }
+  html body.precision-ui.inspector-closed #energyHud.energy-hud,
+  html body.precision-ui.focus-mode #energyHud.energy-hud {
+    right: 12px !important;
+  }
+  html body.precision-ui #frameHud.frame-hud {
+    bottom: 56px !important;
+    left: 12px !important;
+    top: auto !important;
+  }
+  html body.precision-ui #timelineBar.timeline-bar {
+    bottom: 56px !important;
+  }
+  html body.precision-ui #drawToolbar.floating-draw-bar {
+    top: 92px !important;
   }
 }

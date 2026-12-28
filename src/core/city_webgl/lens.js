@@ -36,7 +36,7 @@ registerFieldStrings({
   'lens.turn': ['1 devir', '1 turn'],
   'lens.braking': ['Frenleme · Kinetik enerjiden ısıya', 'Braking · Kinetic energy to heat'],
   'lens.heat': ['Birim kütlede ısı  ', 'Heat per unit mass  '],
-  'lens.trajectory': ['Eğik atış · Eşit eksen ölçeği', 'Projectile motion · Equal axis scales'],
+  'lens.trajectory': ['İki boyutta hareket · Eşit eksen ölçeği', 'Projectile motion · Equal axis scales'],
   'lens.range': ['Menzil', 'Range'],
   'lens.height': ['Yükseklik', 'Height'],
   'lens.energy': ['Enerji dönüşümü · Potansiyel → kinetik', 'Energy conversion · Potential → kinetic'],

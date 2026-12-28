@@ -40,9 +40,9 @@ function solveVelocityTrip(speedKmh, headingDeg, tripMin, turnDeg) {
   const x2 = x1 + halfD * Math.sin(th2);
   const y2 = y1 + halfD * Math.cos(th2);
   const totalDistKm = speedKmh * tH;
-  const dispKm = Math.hypot(x2, y2);
+  const dispKm = Math.abs(turnDeg) === 180 ? 0 : Math.hypot(x2, y2);
   const avgVelKmh = tH > 1e-6 ? dispKm / tH : 0;
-  const dispAzimuth = dispKm > 1e-4 ? ((Math.atan2(x2, y2) / DEG) + 360) % 360 : headingDeg;
+  const dispAzimuth = dispKm > 0 ? ((Math.atan2(x2, y2) / DEG) + 360) % 360 : null;
   const vEast = (speedKmh / 3.6) * Math.sin(th1);
   const vNorth = (speedKmh / 3.6) * Math.cos(th1);
   const dirs = ['K', 'KD', 'D', 'GD', 'G', 'GB', 'B', 'KB'];
@@ -61,7 +61,7 @@ function solveVelocityTrip(speedKmh, headingDeg, tripMin, turnDeg) {
     vEast,
     vNorth,
     headLabel: compassLabel(headingDeg),
-    dispLabel: compassLabel(dispAzimuth)
+    dispLabel: dispAzimuth === null ? 'yön tanımsız' : compassLabel(dispAzimuth)
   };
 }
 
@@ -532,7 +532,7 @@ export const GRADE9_ENRICHMENT_EXTRA_SIMS = [
       'Menzil R = h · (L/D) olduğundan, bırakma yüksekliğini iki katına çıkarmak aynı kanat ayarında menzili iki katına çıkarır.'
     ],
     steps: [
-      'Tahmin Et: Hücum açısını 0° ile 14° arasında tarayarak grafikte menzilin zirve yaptığı en iyi (optimum) açıyı bulun.',
+      'Tahmin Et: Planörde hücum açısını sürekli artırmak süzülme menzilini hep artırır mı, yoksa belirli bir açıdan sonra menzil düşer mi?',
       'Gözle: Kanat açıklık oranını (AR) 4’ten 16’ya çıkarın ve süzülme açısının (γ) nasıl yataylaştığını gözlemleyin.',
       'Açıkla: Hız ve kuvvet oklarının yönlerini karşılaştır. Dengede uçuşu gösteren bir kuvvet diyagramı çiz.'
     ],
@@ -647,6 +647,7 @@ export const GRADE9_ENRICHMENT_EXTRA_SIMS = [
         dark ? '#1e3a5f' : '#e0f2fe',
         0.58
       );
+      studioArt.landscape(ctx, skyTL.x, skyTL.y, skyW, skyH + 6, dark, 0.42);
       // Soft sun / horizon glow dome
       const sunX = skyTL.x + skyW * 0.20, sunY = skyTL.y + skyH * 0.26;
       const sunG = ctx.createRadialGradient(sunX, sunY, 4, sunX, sunY, skyH * 0.42);
@@ -681,7 +682,6 @@ export const GRADE9_ENRICHMENT_EXTRA_SIMS = [
       };
       drawRidge([[0,0.16],[0.15,0.34],[0.29,0.22],[0.46,0.40],[0.63,0.25],[0.79,0.36],[0.92,0.24],[1,0.30]], dark ? 'rgba(15, 36, 62, 0.72)' : 'rgba(100, 152, 198, 0.42)');
       drawRidge([[0,0.09],[0.12,0.19],[0.26,0.12],[0.41,0.24],[0.58,0.13],[0.74,0.22],[0.88,0.11],[1,0.17]], dark ? 'rgba(15, 23, 42, 0.85)' : 'rgba(71, 126, 112, 0.40)');
-      studioArt.landscape(ctx,skyTL.x,skyTL.y,skyW,skyH,dark);
       // Subtle altitude grid reference ticks across left sky
       ctx.strokeStyle = dark ? 'rgba(148, 163, 184, 0.10)' : 'rgba(15, 23, 42, 0.08)';
       ctx.lineWidth = 0.8;
@@ -947,7 +947,7 @@ export const GRADE9_ENRICHMENT_EXTRA_SIMS = [
       'Eşit hacimsel genleşmede (ΔV = A·Δh) kılcal boru kesit alanı (A) yarıya indirilirse sıvı sütununun yükselme miktarı Δh iki katına çıkar; sağdaki büyüteç bunu doğrudan gösterir.'
     ],
     steps: [
-      'Tahmin Et: Donma noktasını 32, bölme sayısını 180 yaparak Fahrenheit ölçeğini kendi elinizle elde edin.',
+      'Tahmin Et: Bir termometrenin donma noktası ve bölme sayısı değiştirildiğinde aynı oda sıcaklığı farklı bir sayısal değer olarak okunur mu? Kılcal boru kesiti incelirse sıvı yüksekliği nasıl değişir?',
       'Gözle: Bölme sayısını 80’den 160’a çıkarın ve aynı 25 °C sıcaklıkta °X değerinin ve grafik eğiminin nasıl değiştiğini inceleyin.',
       'Açıkla: Kılcal boru kesitini 0,5 mm² ile 2,0 mm² arasında değiştirip sağdaki +10 °C büyüteç penceresinde sıvı yükselme farkını (Δh) karşılaştırın.'
     ],
@@ -1240,7 +1240,7 @@ export const GRADE9_ENRICHMENT_EXTRA_SIMS = [
       'Dış hava soğudukça T_H − T_C farkı büyür, kompresör daha çok iş yapar ve COP düşer.'
     ],
     steps: [
-      'Tahmin Et: Oda sıcaklığını hedef sıcaklığın (22 °C) üzerine çıkarın; bimetal şeridin aşağı bükülüp ayar vidasından ayrılarak devreyi nasıl kestiğini izleyin.',
+      'Tahmin Et: Oda sıcaklığı hedef sıcaklığın üzerine çıktığında genleşme katsayıları farklı iki metalden oluşan şerit hangi yöne bükülür ve devreyi nasıl etkiler?',
       'Gözle: Termostat ayar vidasını (T_H) değiştirip vidanın fiziksel temas yüksekliğinin nasıl kaydığını görün.',
       'Açıkla: Oda sıcaklığını 18 °C’ye alıp dış sıcaklığı 12 °C’den −12 °C’ye indirin; 4 bileşenli çevrimde COP ve elektrik tüketimini karşılaştırın.'
     ],

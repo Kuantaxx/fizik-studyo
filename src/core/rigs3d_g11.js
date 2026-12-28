@@ -638,6 +638,9 @@ export function createGrade11Rig3D(sim) {
         const root = new THREE.Group();
         vp.simRoot.add(root);
 
+        const bankRig = new THREE.Group();
+        root.add(bankRig);
+
         // Adjustable load platform with separate polished height pistons.
         const frameMat = customMat(vp, { color: 0x365c57, roughness: 0.47, metalness: 0.39 });
         const box = (parent, size, position, material) => {
@@ -647,15 +650,15 @@ export function createGrade11Rig3D(sim) {
           parent.add(mesh);
           return mesh;
         };
-        box(root, [3.80, 0.085, 4.32], [0, 0.045, 0], frameMat);
-        addContactAO(vp, root, 0, 0.004, 0, 3.94, 4.48);
+        box(bankRig, [3.80, 0.085, 4.32], [0, 0.045, 0], frameMat);
+        addContactAO(vp, bankRig, 0, 0.004, 0, 3.94, 4.48);
         const shaftGeo = vp.track(new THREE.CylinderGeometry(0.047, 0.047, 1, 16));
         const steel = pbrMat(vp, 'steel');
         const jacks = [-0.85, 1.12].flatMap(x => [-1.45, 1.45].map(z => {
-          box(root, [0.30, 0.12, 0.32], [x, 0.146, z], frameMat);
+          box(bankRig, [0.30, 0.12, 0.32], [x, 0.146, z], frameMat);
           const ram = new THREE.Mesh(shaftGeo, steel);
           ram.castShadow = true;
-          root.add(ram);
+          bankRig.add(ram);
           return { x, z, ram };
         }));
 
@@ -701,7 +704,46 @@ export function createGrade11Rig3D(sim) {
         car.position.set(0, 0.07, 0);
 
         bankGroup.add(road, underFrame, edgeL, edgeR, car);
-        root.add(bankGroup);
+        bankRig.add(bankGroup);
+
+        // Screen 1 ('model'): Circular-motion variable modeling turntable (rModel, period, mass)
+        const modelRig = new THREE.Group();
+        root.add(modelRig);
+        const turntable = new THREE.Mesh(
+          vp.track(new THREE.CylinderGeometry(2.35, 2.42, 0.12, 48)),
+          pbrMat(vp, 'darkSteel')
+        );
+        turntable.position.set(0, 0.06, 0);
+        turntable.receiveShadow = true;
+        const spindle = new THREE.Mesh(
+          vp.track(new THREE.CylinderGeometry(0.12, 0.16, 0.34, 20)),
+          pbrMat(vp, 'brass')
+        );
+        spindle.position.set(0, 0.22, 0);
+        const orbitRing = new THREE.Mesh(
+          vp.track(new THREE.RingGeometry(0.97, 1.03, 64)),
+          vp.track(new THREE.MeshBasicMaterial({ color: 0x38bdf8, side: THREE.DoubleSide, transparent: true, opacity: 0.78 }))
+        );
+        orbitRing.rotation.x = -Math.PI / 2;
+        orbitRing.position.set(0, 0.128, 0);
+        const modelCord = new THREE.Mesh(
+          vp.track(new THREE.CylinderGeometry(0.022, 0.022, 1, 10)),
+          makeCordMat(vp, 0xf59e0b)
+        );
+        const modelPuck = new THREE.Group();
+        const puckBody = new THREE.Mesh(
+          vp.track(new THREE.CylinderGeometry(0.24, 0.26, 0.22, 24)),
+          customMat(vp, { color: 0x2563eb, roughness: 0.26, metalness: 0.38 })
+        );
+        puckBody.castShadow = true;
+        const puckRim = new THREE.Mesh(
+          vp.track(new THREE.TorusGeometry(0.21, 0.024, 10, 24)),
+          pbrMat(vp, 'brass')
+        );
+        puckRim.rotation.x = Math.PI / 2;
+        puckRim.position.y = 0.11;
+        modelPuck.add(puckBody, puckRim);
+        modelRig.add(turntable, spindle, orbitRing, modelCord, modelPuck);
 
         const arrG = vp.makeArrow3D(0xf97316, 0.036);
         const arrN = vp.makeArrow3D(0x10b981, 0.036);
@@ -711,10 +753,64 @@ export function createGrade11Rig3D(sim) {
         const benchLight = new THREE.PointLight(0x38bdf8, 0.55, 4.5);
         benchLight.position.set(0, 2.2, 1.2);
         root.add(benchLight);
-        return { root, bankGroup, car, jacks, arrG, arrN, arrFc, arrFriction, readout };
+        return {
+          root, bankRig, modelRig, bankGroup, car, jacks,
+          orbitRing, modelCord, modelPuck,
+          arrG, arrN, arrFc, arrFriction, readout
+        };
       },
       update3D(vp, ctx, st) {
         if (!ctx?.bankGroup) return;
+        const isBanked = st.activeScreen === 'banked';
+        ctx.bankRig.visible = isBanked;
+        ctx.modelRig.visible = !isBanked;
+
+        if (!isBanked) {
+          const r = clamp(Number(st.rModel) || 1.5, 0.5, 3.0);
+          const T = clamp(Number(st.period) || 2.0, 0.5, 6.0);
+          const m = clamp(Number(st.mass) || 2.0, 0.5, 5.0);
+          const omega = (2 * Math.PI) / T;
+          const v = omega * r;
+          const ac = omega * omega * r;
+          const fm = m * ac;
+          const ang = st.modelAngle || 0.45;
+          const r3D = r * 0.72;
+          const px = r3D * Math.cos(ang);
+          const pz = -r3D * Math.sin(ang);
+          const mScale = clamp(0.74 + m * 0.11, 0.78, 1.30);
+
+          ctx.orbitRing.scale.set(r3D, r3D, 1);
+          ctx.modelPuck.scale.setScalar(mScale);
+          ctx.modelPuck.position.set(px, 0.12 + 0.11 * mScale, pz);
+          orientCylinderSegment(vp.THREE, ctx.modelCord, 0, 0.24, 0, px, 0.24, pz, 1);
+
+          const ux = Math.cos(ang);
+          const uz = -Math.sin(ang);
+          const tx = -Math.sin(ang);
+          const tz = -Math.cos(ang);
+          const vLen = clamp(0.42 + v * 0.08, 0.45, 1.45);
+          const fcLen = clamp(0.38 + fm * 0.014, 0.40, 1.45);
+          const acLen = clamp(0.30 + ac * 0.025, 0.32, 1.15);
+          const center = [px, 0.26 + 0.11 * mScale, pz];
+
+          ctx.arrN.set(center, [tx * vLen, 0, tz * vLen]);
+          ctx.arrFc.set(center, [-ux * fcLen, 0, -uz * fcLen]);
+          ctx.arrFriction.set([px, 0.34 + 0.11 * mScale, pz], [-ux * acLen, 0, -uz * acLen]);
+          ctx.arrG.set(center, [0, 0, 0]);
+
+          const line1 = `v = ${fmt(v, 2)} m/s · T = ${fmt(T, 1)} s`;
+          const line2 = `aₘ = ${fmt(ac, 2)} · Fₘ = ${fmt(fm, 1)} N`;
+          ctx.readout?.paint(`model:${r}:${T}:${m}`, canvas => {
+            canvas.fillStyle = '#7dd3fc';
+            canvas.font = '600 32px system-ui';
+            canvas.fillText(line1, 22, 76);
+            canvas.fillStyle = '#f8fafc';
+            canvas.font = '600 34px system-ui';
+            canvas.fillText(line2, 22, 152);
+          });
+          return;
+        }
+
         const balance = bankedTurnBalance(st);
         const { angle, sine, cosine, centripetal, normal, friction, slips } = balance;
         ctx.bankGroup.rotation.z = angle;

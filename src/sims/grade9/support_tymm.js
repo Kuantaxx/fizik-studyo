@@ -92,8 +92,8 @@ export const GRADE9_SUPPORT_SIMS = [
       'Adım 3: Başlangıç noktası (0, 0)’dan B⃗’nin ucuna çizilen ok bileşke vektör R⃗’dir.'
     ],
     steps: [
-      'Tahmin Et: “Rehber adımı” sürgüsünü 1 → 2 → 3 sırasıyla kaydırarak uç uca ekleme ve paralel taşıma sırasını izleyin.',
-      'Gözle: Birbirine dik iki vektör çiz. Uzunluklardan birini değiştirip başlangıç ile bitiş arasındaki uzaklığı ölç.',
+      'Tahmin Et: Aynı düzlemdeki iki vektörün bileşkesinin büyüklüğü her zaman uzunluklarının düz toplamına mı eşittir? Yön değişirse bileşke nasıl etkilenir?',
+      'Gözle: “Rehber adımı” sürgüsünü 1 → 2 → 3 sırasıyla kaydırıp birbirine dik iki vektör çiz; uzunluklardan birini değiştirerek başlangıç ile bitiş arasındaki uzaklığı ölç.',
       'Açıkla: B vektörünün yatay bileşenini sola yönelt. Bileşke nasıl değişti? Çizimini kullanarak açıkla.'
     ],
     misconception: 'Bileşke vektörü son vektörün ucundan başlangıca doğru (ters yönde) çizmek veya yönlere bakmadan uzunlukları doğrudan toplamak.',
@@ -104,7 +104,7 @@ export const GRADE9_SUPPORT_SIMS = [
       { color: '#22c55e', label: 'Bileşke' }
     ],
     controls: [
-      { id: 'stepNo', label: 'Rehber adımı', min: 1, max: 3, step: 1, default: 3, unit: '. adım' },
+      { id: 'stepNo', integer: true, label: 'Rehber adımı', min: 1, max: 3, step: 1, default: 3, unit: '. adım' },
       { id: 'ax', label: 'A Yatay Bileşeni', min: -5, max: 5, step: 1, default: 3, unit: 'br' },
       { id: 'ay', label: 'A Düşey Bileşeni', min: -4, max: 4, step: 1, default: 1, unit: 'br' },
       { id: 'bx', label: 'B Yatay Bileşeni', min: -5, max: 5, step: 1, default: 1, unit: 'br' },
@@ -428,7 +428,7 @@ export const GRADE9_SUPPORT_SIMS = [
       { color: '#0ea5e9', label: 'Taşan su' }
     ],
     controls: [
-      { id: 'coins', label: 'Madenî para sayısı', min: 0, max: 20, step: 1, default: 6, unit: 'adet' },
+      { id: 'coins', integer: true, label: 'Madenî para sayısı', min: 0, max: 20, step: 1, default: 6, unit: 'adet' },
       { id: 'coinMassG', label: '1 para kütlesi', min: 5, max: 15, step: 1, default: 8, unit: 'g' },
       { id: 'cupMassG', label: 'Boş bardak kütlesi', min: 10, max: 40, step: 5, default: 20, unit: 'g' },
       { id: 'cupAreaCm2', label: 'Bardak taban alanı', min: 20, max: 40, step: 5, default: 25, unit: 'cm²' }
@@ -469,7 +469,7 @@ export const GRADE9_SUPPORT_SIMS = [
       return {
         metrics: [
           { label: 'Kaldırma (F_k)', value: fmt(fkN, 2), unit: 'N' },
-          { label: 'Toplam Ağırlık', value: fmt(fkN, 2), unit: `N (${fmt(mTotalG, 0)} g)` },
+          { label: 'Toplam Ağırlık', value: fmt(fkN, 2), unit: 'N' },
           { label: 'Toplam taşan su', value: fmt(spilled, 0), unit: 'cm³' },
           { label: 'Batma Derinliği', value: fmt(hSubCm, 1), unit: 'cm' }
         ],
@@ -1185,9 +1185,9 @@ export const GRADE9_SUPPORT_SIMS = [
       explanation: 'Alınan yol skaler toplam (40 + 30 = 70 m), yer değiştirme ise başlangıçtan bitişe Pisagor uzaklığıdır (√(40²+30²) = 50 m).'
     },
     steps: [
-      'Önce yalnızca doğu yönünde ilerleyin; alınan yolun yer değiştirmeye eşit olduğunu görün.',
-      'Kuzeye doğru ikinci adımı ekleyin; kesikli yeşil okun (yer değiştirme) toplam yoldan kısa olduğunu karşılaştırın.',
-      '“Başlangıca Dön” ön ayarını seçin; alınan yol sıfırdan büyükken yer değiştirmenin 0 m olduğunu doğrulayın.'
+      'Tahmin Et: Doğu ve ardından kuzeye yürüyüp başlangıç noktasına geri döndüğünde alınan yol ile yer değiştirme eşit olur mu?',
+      'Gözle: Önce yalnızca doğu adımını, sonra kuzey adımını ekle; ardından “Başlangıca Dön” ön ayarını seçip alınan yol ile yeşil yer değiştirme okunu karşılaştır.',
+      'Açıkla: Alınan yolun skaler toplam, yer değiştirmenin ise ilk ve son konum arasındaki yönlü vektör olması nedeniyle neden farklı sonuç verdiğini açıkla.'
     ],
     legend: [
       { color: '#38bdf8', label: 'Alınan Yol' },
@@ -1624,9 +1624,9 @@ export const GRADE9_SUPPORT_SIMS = [
       explanation: 'ΔT = Q/(m·c) bağıntısına göre aynı Q ve m değerlerinde öz ısısı (c) küçük olan demir çok daha fazla ısınır.'
     },
     steps: [
-      'Aynı miktarda ısı (Q) verildiğinde su ve yağ/demir kaplarındaki termometreleri karşılaştırın.',
-      'Öz ısısı küçük olan maddenin aynı ısıda çok daha hızlı ısındığını gözlemleyin.',
-      'Kütleyi iki katına çıkararak sıcaklık artışının (ΔT) yarıya düştüğünü doğrulayın.'
+      'Tahmin Et: Eşit kütleli su ve yağ/demir kaplarına aynı miktarda ısı verildiğinde hangi kabın sıcaklığı daha fazla artar?',
+      'Gözle: Verilen ısıyı (Q) artırıp her iki termometredeki sıcaklık değişimini karşılaştır; ardından kütleyi iki katına çıkararak ΔT değişimini kaydet.',
+      'Açıkla: Öz ısısı küçük olan maddenin aynı ısıda neden daha fazla ısındığını ve kütlenin sıcaklık artışı üzerindeki ters orantılı etkisini açıkla.'
     ],
     legend: [
       { color: '#38bdf8', label: 'Su (c = 4186 J/kg·K)' },

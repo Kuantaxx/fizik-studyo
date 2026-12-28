@@ -4,17 +4,18 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <meta name="color-scheme" content="dark light" />
-  <meta name="theme-color" content="#0f6b63" />
+  <meta name="theme-color" content="#f5f7f9" />
   <meta name="description" content="9, 10, 11 ve 12. sınıf MEB TYMM fizik deneyleri, etkileşimli ölçümler, Deneyap Atölyesi, akıllı tahta ve çevrimdışı kullanım." />
   <meta property="og:type" content="website" />
   <meta property="og:locale" content="tr_TR" />
-  <meta property="og:title" content="Fizik Laboratuvarı — 9–12. Sınıf Fizik Deneyleri" />
+  <meta property="og:title" content="Fizik Atlası — 9–12. Sınıf Fizik Deneyleri" />
   <meta property="og:description" content="MEB TYMM 9–12. sınıf fizik simülasyonları, Deneyap Atölyesi ve Türkçe sesli deney rehberi." />
   <meta property="og:image" content="assets/og-preview.png" />
-  <meta name="twitter:card" content="summary" />
-  <meta name="twitter:title" content="Fizik Laboratuvarı" />
-  <meta name="twitter:description" content="9–12. sınıf MEB fizik kazanımları için deneyler." />
-  <title>Fizik Laboratuvarı — 9–12. Sınıf Fizik Deneyleri</title>
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="Fizik Atlası — 193 Etkileşimli 2B/3B Deney" />
+  <meta name="twitter:description" content="9–12. sınıf MEB TYMM fizik simülasyonları, 3B Fizik Şehri, Bilim İnsanları ve Bilim Eserleri Müzeleri ile Deneyap Atölyesi." />
+  <meta name="twitter:image" content="assets/og-preview.png" />
+  <title>Fizik Atlası — 9–12. Sınıf Fizik Deneyleri</title>
   <script>
     try {
       var st = localStorage.getItem('tymm_theme');
@@ -23,7 +24,7 @@
       if (isDark) {
         document.documentElement.dataset.theme = 'midnight';
         var tc = document.querySelector('meta[name="theme-color"]');
-        if (tc) tc.setAttribute('content', '#0a0f18');
+        if (tc) tc.setAttribute('content', '#11161F');
       }
     } catch (_) {}
     if (location.protocol !== 'file:') {
@@ -36,15 +37,19 @@
   <link rel="icon" href="favicon.ico" sizes="any" />
   <link rel="icon" href="assets/icon_app.svg" type="image/svg+xml" />
   <link rel="apple-touch-icon" href="assets/apple-touch-icon.png" />
-  <link rel="stylesheet" href="css/studio.css?v=9.46.201" />
-  <link rel="stylesheet" href="css/catalog.css?v=9.46.201" />
-  <link rel="stylesheet" href="css/studio-responsive.css?v=9.46.201" />
-  <link rel="stylesheet" href="css/home-tf7.css?v=9.46.201" />
-  <link rel="stylesheet" href="css/home-optik.css?v=9.46.201" />
-  <link rel="stylesheet" href="css/studio-presentation.css?v=9.46.201" />
-  <link rel="stylesheet" href="css/studio-experiment.css?v=9.46.201" />
-  <link rel="stylesheet" href="css/workspace-tf7.css?v=9.46.201" />
-  <link rel="stylesheet" href="css/workspace-precision.css?v=9.46.201" />
+  <link rel="stylesheet" href="css/studio.css?v=9.46.236" />
+  <link rel="stylesheet" href="css/catalog.css?v=9.46.236" />
+  <link rel="stylesheet" href="css/studio-responsive.css?v=9.46.236" />
+  <link rel="stylesheet" href="css/home-tf7.css?v=9.46.236" />
+  <link rel="stylesheet" href="css/home-optik.css?v=9.46.236" />
+  <link rel="stylesheet" href="css/student-home.css?v=9.46.236" />
+  <link rel="stylesheet" href="css/zirve-shell.css?v=9.46.236" />
+  <link rel="preload" as="style" href="css/zirve.css?v=9.46.236" id="zirveStyles" />
+  <link rel="stylesheet" href="css/studio-presentation.css?v=9.46.236" />
+  <link rel="stylesheet" href="css/studio-experiment.css?v=9.46.236" />
+  <link rel="stylesheet" href="css/workspace-tf7.css?v=9.46.236" />
+  <link rel="stylesheet" href="css/workspace-precision.css?v=9.46.236" />
+  <link rel="stylesheet" href="css/zirve-workspace.css?v=9.46.236" />
   <script>
     // Compatibility shims for older classroom browsers (Safari 14/iPadOS 14).
     if (!Object.hasOwn) {
@@ -170,6 +175,7 @@
           <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true">
             <line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="15" y2="18"/>
           </svg>
+          <img id="activeCover" alt="" width="54" height="36" decoding="async" />
           <span id="activeCodePill" class="code-badge">FİZ.9.2.4</span>
           <span id="activeTitlePill" class="sim-name">Deney yükleniyor</span>
           <svg class="chevron-ico" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true">
@@ -231,12 +237,14 @@
           <button type="button" class="tb-icon-btn ws-theme-opt" data-theme-mode="sepia" aria-pressed="false"><span class="ws-theme-swatch" data-theme-mode="sepia" aria-hidden="true"></span><span>Sepya</span></button>
           <button type="button" class="tb-icon-btn ws-theme-opt" data-theme-mode="projector" aria-pressed="false"><span class="ws-theme-swatch" data-theme-mode="projector" aria-hidden="true"></span><span>Projeksiyon</span></button>
           <button type="button" class="tb-icon-btn ws-theme-opt" data-theme-mode="chalkboard" aria-pressed="false"><span class="ws-theme-swatch" data-theme-mode="chalkboard" aria-hidden="true"></span><span>Kara Tahta</span></button>
-          <button type="button" class="tb-icon-btn ws-theme-opt" data-theme-mode="blueprint" aria-pressed="false"><span class="ws-theme-swatch" data-theme-mode="blueprint" aria-hidden="true"></span><span>Blueprint</span></button>
-          <button type="button" class="tb-icon-btn ws-theme-opt" data-theme-mode="monochrome-pure" aria-pressed="false"><span class="ws-theme-swatch" data-theme-mode="monochrome-pure" aria-hidden="true"></span><span>Monokrom</span></button>
+          <button type="button" class="tb-icon-btn ws-theme-opt" data-theme-mode="blueprint" aria-pressed="false"><span class="ws-theme-swatch" data-theme-mode="blueprint" aria-hidden="true"></span><span>Teknik Çizim</span></button>
+          <button type="button" class="tb-icon-btn ws-theme-opt" data-theme-mode="monochrome-pure" aria-pressed="false"><span class="ws-theme-swatch" data-theme-mode="monochrome-pure" aria-hidden="true"></span><span>Siyah-Beyaz</span></button>
           <button type="button" class="tb-icon-btn ws-theme-opt" data-theme-mode="midnight" aria-pressed="false"><span class="ws-theme-swatch" data-theme-mode="midnight" aria-hidden="true"></span><span>Koyu</span></button>
           <span class="sim-menu-heading">Erişilebilirlik</span>
           <button type="button" id="btnToggleHighContrast" class="tb-icon-btn ws-hc-opt" data-toggle-high-contrast="true" aria-pressed="false" title="Aktif renk modundan bağımsız WCAG AAA yüksek kontrast katmanı" aria-label="Yüksek Kontrast Katmanını Aç veya Kapat"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor"/></svg><span>Yüksek kontrast (AAA)</span></button>
           <button type="button" id="btnToggleColorblind" class="tb-icon-btn" aria-pressed="false" title="Renk Körü Dostu Yüksek Kontrast Palet (Okabe-Ito)" aria-label="Renk Körü Dostu Paleti Aç veya Kapat"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg><span>Renk körü dostu palet</span></button>
+          <span class="sim-menu-heading">Dil / Language</span>
+          <button type="button" id="btnToggleUiLang" class="tb-icon-btn" aria-pressed="false" title="Arayüz Dilini Değiştir (Türkçe / English)" aria-label="Arayüz Dili: Türkçe veya İngilizce"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg><span>Dil: Türkçe (English UI)</span></button>
         </div>
       </details>
       <details class="sim-menu" id="teacherToolsMenu">
@@ -294,7 +302,7 @@
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/>
             </svg>
-            <span>AR ile masaya yerleştir</span>
+            <span>Artırılmış Gerçeklik (AR)</span>
           </button>
           <label class="sim-menu-field" hidden>Renk modu
             <select id="themeSelect" class="tb-select" aria-label="Renk Modu">
@@ -303,8 +311,8 @@
               <option value="sepia">Sepya</option>
               <option value="projector">Projeksiyon</option>
               <option value="chalkboard">Kara Tahta</option>
-              <option value="blueprint">Blueprint</option>
-              <option value="monochrome-pure">Monokrom</option>
+              <option value="blueprint">Teknik Çizim</option>
+              <option value="monochrome-pure">Siyah-Beyaz</option>
               <option value="midnight">Koyu</option>
             </select>
           </label>
@@ -352,13 +360,6 @@
             <span>Birim çevirici</span>
           </button>
 
-          <span class="sim-menu-heading">Öğretim</span>
-          <button type="button" id="btnOpenSandbox" class="tb-icon-btn" title="Deneyap Atölyesi" aria-label="Deneyap Atölyesi">
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <path d="M10 2v7.31"/><path d="M14 9.3V1.99"/><path d="M8.5 2h7"/><path d="M14 9.3a6.5 6.5 0 1 1-4 0"/><path d="M5.52 16h12.96"/>
-            </svg>
-            <span>Deneyap Atölyesi</span>
-          </button>
           <button type="button" id="btnOpenSocratic" class="tb-icon-btn tb-socratic-btn" title="Sokratik Rehber, Görevler ve Kavram Testi">
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <circle cx="12" cy="8" r="6"/><path d="M15.477 12.89L17 22l-5-3-5 3 1.523-9.11"/>
@@ -366,32 +367,42 @@
             <span id="socraticBadgeCount" class="tb-badge-dot hidden" aria-hidden="true">0</span>
             <span>Görevler ve testler</span>
           </button>
-          <button type="button" id="btnOpenConceptMap" class="tb-icon-btn" title="9→12 Kavram Haritası" aria-label="9-12 Kavram Haritasını Aç">
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <circle cx="5" cy="6" r="3"/><circle cx="19" cy="6" r="3"/><circle cx="12" cy="18" r="3"/><line x1="7.5" y1="7.5" x2="10.5" y2="15.5"/><line x1="16.5" y1="7.5" x2="13.5" y2="15.5"/>
-            </svg>
-            <span>9→12 Kavram haritası</span>
-          </button>
-          <button type="button" id="btnOpenChallenges" class="tb-icon-btn" title="Bozuk Düzeneği Tamir Et, Günlük Bulmaca ve Sertifika">
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/>
-            </svg>
-            <span>Tamir görevleri &amp; sertifika</span>
-          </button>
 
-          <span class="sim-menu-heading">Ölçüm &amp; Analiz</span>
-          <button type="button" id="btnOpenLiveSensors" class="tb-icon-btn" title="Canlı Mikrofon Spektrumu ve Telefon İvmeölçer Köprüsü">
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/>
-            </svg>
-            <span>Mikrofon &amp; sensör köprüsü</span>
-          </button>
-          <button type="button" id="btnOpenVideoTracker" class="tb-icon-btn" title="Gerçek Video Üzerinde Hareket ve Grafik Analizi">
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <rect x="2" y="2" width="20" height="20" rx="2.18" ry="2.18"/><line x1="7" y1="2" x2="7" y2="22"/><line x1="17" y1="2" x2="17" y2="22"/><line x1="2" y1="12" x2="22" y2="12"/>
-            </svg>
-            <span>Video hareket analizi</span>
-          </button>
+          <details class="sim-menu-sub" id="moreModulesMenu">
+            <summary>Diğer Modüller</summary>
+            <div class="sim-menu-sub-list">
+              <button type="button" id="btnOpenSandbox" class="tb-icon-btn" title="Deneyap Atölyesi" aria-label="Deneyap Atölyesi">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M10 2v7.31"/><path d="M14 9.3V1.99"/><path d="M8.5 2h7"/><path d="M14 9.3a6.5 6.5 0 1 1-4 0"/><path d="M5.52 16h12.96"/>
+                </svg>
+                <span>Deneyap Atölyesi</span>
+              </button>
+              <button type="button" id="btnOpenConceptMap" class="tb-icon-btn" title="9→12 Kavram Haritası" aria-label="9-12 Kavram Haritasını Aç">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <circle cx="5" cy="6" r="3"/><circle cx="19" cy="6" r="3"/><circle cx="12" cy="18" r="3"/><line x1="7.5" y1="7.5" x2="10.5" y2="15.5"/><line x1="16.5" y1="7.5" x2="13.5" y2="15.5"/>
+                </svg>
+                <span>9→12 Kavram haritası</span>
+              </button>
+              <button type="button" id="btnOpenChallenges" class="tb-icon-btn" title="Bozuk Düzeneği Tamir Et, Günlük Bulmaca ve Sertifika">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/>
+                </svg>
+                <span>Tamir görevleri &amp; sertifika</span>
+              </button>
+              <button type="button" id="btnOpenLiveSensors" class="tb-icon-btn" title="Canlı Mikrofon Spektrumu ve Telefon İvmeölçer Köprüsü">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/>
+                </svg>
+                <span>Mikrofon &amp; sensör köprüsü</span>
+              </button>
+              <button type="button" id="btnOpenVideoTracker" class="tb-icon-btn" title="Gerçek Video Üzerinde Hareket ve Grafik Analizi">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <rect x="2" y="2" width="20" height="20" rx="2.18" ry="2.18"/><line x1="7" y1="2" x2="7" y2="22"/><line x1="17" y1="2" x2="17" y2="22"/><line x1="2" y1="12" x2="22" y2="12"/>
+                </svg>
+                <span>Video hareket analizi</span>
+              </button>
+            </div>
+          </details>
 
           <span class="sim-menu-heading">Ses</span>
           <button type="button" id="btnToggleAudio" class="tb-icon-btn" aria-pressed="false" title="Ses [S]" aria-keyshortcuts="S">
@@ -591,19 +602,19 @@
     <button type="button" id="btnDrawClose" class="t-btn primary">Bitir</button>
   </div>
 
-  <!-- SMARTBOARD CLASSROOM POE QUIZ OVERLAY -->
-  <div id="presentationQuizOverlay" class="hidden" role="dialog" aria-modal="true" aria-labelledby="pQuizTitle" style="position:fixed;inset:0;z-index:1250;background:rgba(9,13,24,0.82);backdrop-filter:blur(8px);display:flex;align-items:center;justify-content:center;padding:24px;">
-    <div style="max-width:860px;width:100%;background:var(--surface-elevated,#111827);color:var(--text-primary,#f8fafc);border:1px solid var(--border-subtle,rgba(148,163,184,0.28));border-radius:20px;padding:28px 32px;box-shadow:0 24px 64px rgba(0,0,0,0.45);">
-      <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:14px;">
-        <span id="pQuizTitle" style="font-size:0.9rem;font-weight:700;letter-spacing:0.06em;text-transform:uppercase;color:#38bdf8;">Sınıf Tahmin Sorusu (POE)</span>
-        <button type="button" id="btnPQuizClose" class="t-btn">Kapat [Esc]</button>
+  <!-- SMARTBOARD CLASSROOM TGA QUIZ OVERLAY -->
+  <div id="presentationQuizOverlay" class="pquiz-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="pQuizTitle">
+    <div class="pquiz-card">
+      <div class="pquiz-head">
+        <span id="pQuizTitle" class="pquiz-title">Sınıf Tahmin Sorusu (TGA)</span>
+        <button type="button" id="btnPQuizClose" class="t-btn" aria-keyshortcuts="Escape">Kapat [Esc]</button>
       </div>
-      <p id="pQuizQuestion" style="font-size:1.38rem;line-height:1.45;font-weight:700;margin:0 0 20px;"></p>
-      <div id="pQuizOptions" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:12px;margin-bottom:20px;"></div>
-      <div id="pQuizExplain" class="hidden" style="padding:14px 18px;border-radius:12px;background:rgba(16,185,129,0.14);border:1px solid rgba(16,185,129,0.45);font-size:1.05rem;line-height:1.5;margin-bottom:18px;"></div>
-      <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;">
-        <span style="font-size:0.92rem;opacity:0.78;">Önce sınıftan tahmin alın, ardından doğru cevabı açın.</span>
-        <button type="button" id="btnPQuizReveal" class="t-btn primary" style="font-size:1rem;padding:10px 20px;">Doğru Cevabı Aç</button>
+      <p id="pQuizQuestion" class="pquiz-question"></p>
+      <div id="pQuizOptions" class="pquiz-options"></div>
+      <div id="pQuizExplain" class="pquiz-explain hidden"></div>
+      <div class="pquiz-foot">
+        <span class="pquiz-hint">Önce sınıftan tahmin alın, ardından doğru cevabı açın.</span>
+        <button type="button" id="btnPQuizReveal" class="t-btn primary pquiz-reveal-btn">Doğru Cevabı Aç</button>
       </div>
     </div>
   </div>
@@ -666,6 +677,7 @@
   <aside id="controlCard" class="inspector-panel is-graph-collapsed" aria-label="Kontroller ve Grafik">
     <div class="inspector-head">
       <div class="inspector-head-title">
+        <svg class="zirve-panel-icon" aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M3 6h3m6 0h9M3 17h10m6 0h2"/><circle cx="9" cy="6" r="3"/><circle cx="16" cy="17" r="3"/></svg>
         <span id="inspectorPaneLabel" class="inspector-label">Ayarlar</span>
         <span id="skillBadge" class="skill-tag hidden"></span>
         <span id="enrichmentBadge" class="skill-tag enrichment-tag hidden"></span>
@@ -700,8 +712,8 @@
             <button type="button" id="btnExportGraphPng" class="ghost-graph-btn" title="Canlı grafiği PNG olarak indir" aria-label="Canlı grafiği PNG olarak indir">PNG</button>
             <button type="button" id="btnGhostGraph" class="ghost-graph-btn" aria-pressed="false" title="Mevcut eğriyi hayalet referans olarak sabitle">Sabitle</button>
             <div class="graph-mode-seg" role="group" aria-label="Grafik Modu">
-              <button type="button" class="gmode-btn active" data-gmode="model" aria-pressed="true">Model</button>
-              <button type="button" class="gmode-btn" data-gmode="time" aria-pressed="false">Zaman (t)</button>
+              <button type="button" class="gmode-btn active" data-gmode="model" aria-pressed="true" title="Kuramsal (Teorik) Fizik Eğrisi">Kuramsal</button>
+              <button type="button" class="gmode-btn" data-gmode="time" aria-pressed="false" title="Zamana Bağlı Canlı Ölçüm Grafiği">Zaman (t)</button>
             </div>
           </div>
         </div>
@@ -761,7 +773,7 @@
   <footer class="transport-bar" aria-label="Deney kontrolleri">
     <button type="button" id="btnPlayPause" class="t-btn primary" title="Başlat / Duraklat [Boşluk]">
       <span id="playPauseIcon" class="btn-svg-wrap" aria-hidden="true">
-        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><polygon points="6 4 20 12 6 20 6 4"/></svg>
+        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="6 4 20 12 6 20 6 4"/></svg>
       </span>
       <span id="playPauseLabel">Başlat</span>
     </button>
@@ -953,17 +965,18 @@
       <div><small id="modeGrade"></small><h2 id="modeExperiment">Çalışma modu seçimi</h2></div>
       <button type="button" class="mode-close" aria-label="Kapat">×</button>
     </div>
+    <p id="modeStarter" hidden></p>
     <p id="modeQuestion">Nasıl çalışmak istersin?</p>
     <div class="mode-options" role="group" aria-labelledby="modeQuestion">
       <button type="button" data-choose="simulation" autofocus>
         <img data-fallback="assets/lab/mode-simulation.webp" alt="" width="1104" height="480">
-        <strong>Simülasyon Modu</strong>
+        <strong>Kendim deneyeyim</strong>
         <span>Ayarları değiştir, deneyi gözlemle ve kendi ölçümlerini yap.</span>
         <b aria-hidden="true">→</b>
       </button>
       <button type="button" data-choose="task">
         <img data-fallback="assets/lab/mode-task.webp" alt="" width="1104" height="480">
-        <strong>Görev Modu</strong>
+        <strong>Adım adım ilerleyeyim</strong>
         <span id="modeTaskHint"></span>
         <b aria-hidden="true">→</b>
       </button>
@@ -1046,6 +1059,7 @@
         </div>
       </div>
       <div class="guide-foot">
+        <label class="guide-check"><input type="checkbox" id="guideOnLaunch">Deney açarken yönergeyi göster</label>
         <div class="guide-actions">
           <button type="button" id="btnGuideEnter" class="t-btn">Hazırla</button>
           <button type="button" id="btnGuideStart" class="t-btn primary">Deneyi Başlat</button>
@@ -1135,7 +1149,7 @@
 
     if (location.protocol === 'file:') {
       const s = document.createElement('script');
-      s.src = 'vendor/app-bundle.js?v=9.46.201';
+      s.src = 'vendor/app-bundle.js?v=9.46.236';
       s.onerror = () => {
         showStartupNotice(
           'Uygulama paketi yüklenemedi. Finder’da Fizik-Stüdyo.command dosyasını çift tıklayarak yerel sunucuyla açabilirsiniz.',
@@ -1144,14 +1158,14 @@
       };
       document.body.appendChild(s);
     } else {
-      import('./vendor/esm/app.js?v=9.46.201')
-        .catch(() => import('./src/core/app.js?v=9.46.201'))
+      import('./vendor/esm/app.js?v=9.46.236')
+        .catch(() => import('./src/core/app.js?v=9.46.236'))
         .catch((error) => {
           console.error('Fizik Laboratuvarı başlatılamadı', error);
           showStartupNotice('Uygulama dosyaları yüklenemedi. Sayfayı yeniden yükleyin.', 'Yeniden yükle', location.href);
         });
     }
   </script>
-  <script src="src/core/workspace_precision.js?v=9.46.201" defer></script>
+  <script src="src/core/workspace_precision.js?v=9.46.236" defer></script>
 </body>
 </html>

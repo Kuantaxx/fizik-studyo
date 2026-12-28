@@ -1,0 +1,359 @@
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Fizik Stüdyo — Tüm 2B Anasayfa Tasarımları (31 Prototip)</title>
+  <style>
+    :root {
+      --bg: #0b0f17;
+      --panel: #121826;
+      --panel-2: #182032;
+      --border: rgba(148, 163, 184, 0.16);
+      --text: #e2e8f0;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --accent-soft: rgba(56, 189, 248, 0.14);
+      --ok: #34d399;
+      --amber: #fbbf24;
+      --violet: #a78bfa;
+    }
+    * { box-sizing: border-box; }
+    html, body { height: 100%; margin: 0; background: var(--bg); color: var(--text); font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif; }
+    .app { display: grid; grid-template-columns: 300px 1fr; height: 100vh; overflow: hidden; }
+    .sidebar { background: var(--panel); border-right: 1px solid var(--border); display: flex; flex-direction: column; min-height: 0; }
+    .side-head { padding: 14px 14px 10px; border-bottom: 1px solid var(--border); }
+    .brand { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 10px; }
+    .brand h1 { font-size: 14px; font-weight: 700; margin: 0; letter-spacing: 0.01em; }
+    .count-badge { font-size: 11px; font-weight: 600; padding: 2px 8px; border-radius: 999px; background: var(--accent-soft); color: var(--accent); }
+    .search { width: 100%; padding: 8px 10px; border-radius: 8px; border: 1px solid var(--border); background: var(--bg); color: var(--text); font-size: 12.5px; outline: none; }
+    .search:focus { border-color: var(--accent); }
+    .filters { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 8px; }
+    .chip { border: 1px solid var(--border); background: transparent; color: var(--muted); font-size: 11px; font-weight: 600; padding: 4px 8px; border-radius: 6px; cursor: pointer; }
+    .chip:hover { color: var(--text); border-color: rgba(148,163,184,0.35); }
+    .chip.active { background: var(--accent-soft); color: var(--accent); border-color: rgba(56,189,248,0.45); }
+    .list { overflow-y: auto; padding: 8px 10px 16px; flex: 1; }
+    .group-title { font-size: 10.5px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); padding: 10px 6px 5px; display: flex; justify-content: space-between; }
+    .item { width: 100%; text-align: left; border: 1px solid transparent; background: transparent; color: var(--text); padding: 8px 10px; border-radius: 8px; cursor: pointer; display: flex; align-items: center; gap: 9px; margin-bottom: 3px; }
+    .item:hover { background: rgba(148,163,184,0.08); }
+    .item.active { background: var(--accent-soft); border-color: rgba(56,189,248,0.45); }
+    .dot { width: 8px; height: 8px; border-radius: 50%; flex: 0 0 auto; }
+    .dot.g0 { background: var(--ok); }
+    .dot.g1 { background: var(--accent); }
+    .dot.g2 { background: var(--amber); }
+    .dot.g3 { background: var(--violet); }
+    .item-meta { min-width: 0; flex: 1; }
+    .item-name { font-size: 12.5px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .item-path { font-size: 10.5px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+    .item-num { font-size: 10.5px; color: var(--muted); font-family: ui-monospace, monospace; }
+
+    .main { display: flex; flex-direction: column; min-width: 0; min-height: 0; background: #070a10; }
+    .toolbar { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 14px; background: var(--panel); border-bottom: 1px solid var(--border); flex-wrap: wrap; }
+    .cur-info { min-width: 0; }
+    .cur-title { font-size: 13.5px; font-weight: 700; display: flex; align-items: center; gap: 8px; }
+    .cur-sub { font-size: 11px; color: var(--muted); font-family: ui-monospace, monospace; }
+    .actions { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+    .btn { border: 1px solid var(--border); background: var(--panel-2); color: var(--text); font-size: 11.5px; font-weight: 600; padding: 6px 10px; border-radius: 7px; cursor: pointer; text-decoration: none; display: inline-flex; align-items: center; gap: 5px; }
+    .btn:hover { border-color: rgba(148,163,184,0.45); }
+    .btn.active { background: var(--accent-soft); color: var(--accent); border-color: rgba(56,189,248,0.5); }
+    .btn.primary { background: var(--accent); color: #06131f; border-color: var(--accent); }
+    .sep { width: 1px; height: 20px; background: var(--border); margin: 0 2px; }
+
+    .stage { flex: 1; min-height: 0; position: relative; display: flex; align-items: stretch; justify-content: center; overflow: auto; padding: 0; }
+    .stage.framed { padding: 16px; background: radial-gradient(circle at top, #131c2e 0%, #070a10 70%); }
+    iframe.preview { border: 0; background: #fff; width: 100%; height: 100%; display: block; }
+    .stage.framed iframe.preview { border-radius: 12px; box-shadow: 0 20px 60px rgba(0,0,0,0.55); border: 1px solid var(--border); }
+
+    .grid-view { display: none; width: 100%; height: 100%; overflow-y: auto; padding: 18px; }
+    .grid-view.open { display: block; }
+    .cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(270px, 1fr)); gap: 14px; }
+    .card { background: var(--panel); border: 1px solid var(--border); border-radius: 12px; overflow: hidden; display: flex; flex-direction: column; transition: border-color .15s, transform .15s; }
+    .card:hover { border-color: rgba(56,189,248,0.55); transform: translateY(-2px); }
+    .card-thumb { height: 148px; background: #0d1320; position: relative; overflow: hidden; border-bottom: 1px solid var(--border); cursor: pointer; }
+    .card-thumb iframe { width: 1280px; height: 740px; border: 0; transform: scale(0.22); transform-origin: top left; pointer-events: none; background: #fff; }
+    .card-body { padding: 11px 12px; display: flex; flex-direction: column; gap: 6px; }
+    .card-top { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+    .card-tag { font-size: 10px; font-weight: 700; padding: 2px 7px; border-radius: 999px; background: rgba(148,163,184,0.12); color: var(--muted); }
+    .card-tag.g0 { background: rgba(52,211,153,0.14); color: var(--ok); }
+    .card-tag.g1 { background: rgba(56,189,248,0.14); color: var(--accent); }
+    .card-tag.g2 { background: rgba(251,191,36,0.14); color: var(--amber); }
+    .card-tag.g3 { background: rgba(167,139,250,0.14); color: var(--violet); }
+    .card-title { font-size: 13.5px; font-weight: 700; }
+    .card-path { font-size: 10.5px; color: var(--muted); font-family: ui-monospace, monospace; word-break: break-all; }
+    .card-foot { display: flex; gap: 6px; margin-top: 4px; }
+    .card-foot .btn { flex: 1; justify-content: center; padding: 5px 8px; font-size: 11px; }
+
+    @media (max-width: 860px) {
+      .app { grid-template-columns: 1fr; grid-template-rows: auto 1fr; }
+      .sidebar { max-height: 36vh; border-right: 0; border-bottom: 1px solid var(--border); }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <aside class="sidebar">
+      <div class="side-head">
+        <div class="brand">
+          <h1>2B Anasayfa Galerisi</h1>
+          <span class="count-badge" id="visibleCount">31 tasarım</span>
+        </div>
+        <input class="search" id="searchInput" type="search" placeholder="Tasarım ara (ör. kanat, amiral, spektrum...)">
+        <div class="filters" id="filterBar">
+          <button class="chip active" data-group="all">Tümü (31)</button>
+          <button class="chip" data-group="amiral">Yeni (2)</button>
+          <button class="chip" data-group="imza">İmza 2B (3)</button>
+          <button class="chip" data-group="dunya">Dünya Ekolleri (5)</button>
+          <button class="chip" data-group="home-2d">Home 2D (5)</button>
+          <button class="chip" data-group="alternatif">Alternatif (9)</button>
+          <button class="chip" data-group="elit-2d">Elit 2B (7)</button>
+        </div>
+      </div>
+      <div class="list" id="designList"></div>
+    </aside>
+
+    <main class="main">
+      <header class="toolbar">
+        <div class="cur-info">
+          <div class="cur-title">
+            <span id="curTitle">Laboratuvar Konsolu</span>
+          </div>
+          <div class="cur-sub" id="curPath">home-2d/01-laboratuvar-konsolu.html</div>
+        </div>
+        <div class="actions">
+          <button class="btn" id="prevBtn" title="Önceki (←)">← Önceki</button>
+          <button class="btn" id="nextBtn" title="Sonraki (→)">Sonraki →</button>
+          <span class="sep"></span>
+          <button class="btn active" data-vp="desktop">Masaüstü</button>
+          <button class="btn" data-vp="tablet">Tablet</button>
+          <button class="btn" data-vp="mobile">Mobil</button>
+          <span class="sep"></span>
+          <button class="btn" id="gridBtn">Izgara Görünümü</button>
+          <a class="btn primary" id="openNewBtn" href="./home-2d/01-laboratuvar-konsolu.html" target="_blank" rel="noopener">Yeni Sekme ↗</a>
+        </div>
+      </header>
+
+      <section class="stage" id="stage">
+        <iframe class="preview" id="previewFrame" src="./home-2d/01-laboratuvar-konsolu.html" title="Tasarım Önizleme"></iframe>
+      </section>
+
+      <section class="grid-view" id="gridView">
+        <div class="cards" id="gridCards"></div>
+      </section>
+    </main>
+  </div>
+
+  <script>
+    const DESIGNS = [
+      // Yeni: tamamen farklı tek ekran optik kanat stüdyosu
+      { id: 'kanat', group: 'amiral', groupLabel: 'Tamamen Farklı', dot: 'g0', name: 'Optik Kanat Stüdyosu (100vh)', path: 'tamamen-farkli-test/index.html' },
+      { id: 'amiral', group: 'amiral', groupLabel: 'Amiral 2B', dot: 'g0', name: 'Optik Galeri · Amiral 2B', path: 'amiral-2b/index.html' },
+
+      // İmza 2B: şablon dışı 3 özgün konsept (imza-2b)
+      { id: 'i1', group: 'imza', groupLabel: 'İmza 2B', dot: 'g0', name: 'Spektrum Işık', path: 'imza-2b/01-spektrum-isik.html' },
+      { id: 'i2', group: 'imza', groupLabel: 'İmza 2B', dot: 'g0', name: 'Gözlemevi', path: 'imza-2b/02-gozlemevi.html' },
+      { id: 'i3', group: 'imza', groupLabel: 'İmza 2B', dot: 'g0', name: 'Kinetik Poster', path: 'imza-2b/03-kinetik-poster.html' },
+
+      // 0. Dünya Ekolleri 5 yeni canlı konsept (dunya-ekolleri)
+      { id: 'd1', group: 'dunya', groupLabel: 'Dünya Ekolleri', dot: 'g0', name: '1 · İsviçre Bilim Atlası', path: 'dunya-ekolleri/01-isvicre-bilim-atlasi.html' },
+      { id: 'd2', group: 'dunya', groupLabel: 'Dünya Ekolleri', dot: 'g0', name: '2 · Atölye & Karatahta', path: 'dunya-ekolleri/02-atolye-karatahta.html' },
+      { id: 'd3', group: 'dunya', groupLabel: 'Dünya Ekolleri', dot: 'g0', name: '3 · Bölünmüş Karargâh v2', path: 'dunya-ekolleri/03-bolunmus-karargah-v2.html' },
+      { id: 'd4', group: 'dunya', groupLabel: 'Dünya Ekolleri', dot: 'g0', name: '4 · Merak Kartları Bento', path: 'dunya-ekolleri/04-merak-kartlari-bento.html' },
+      { id: 'd5', group: 'dunya', groupLabel: 'Dünya Ekolleri', dot: 'g0', name: '5 · Föy & Laboratuvar Dizini', path: 'dunya-ekolleri/05-foy-laboratuvar-dizini.html' },
+
+      // 1. Home 2D serisi (5 tasarım)
+      { id: 'h1', group: 'home-2d', groupLabel: 'Home 2D', dot: 'g1', name: 'Laboratuvar Konsolu', path: 'home-2d/01-laboratuvar-konsolu.html' },
+      { id: 'h2', group: 'home-2d', groupLabel: 'Home 2D', dot: 'g1', name: 'Spektrum Atlas', path: 'home-2d/02-spektrum-atlas.html' },
+      { id: 'h3', group: 'home-2d', groupLabel: 'Home 2D', dot: 'g1', name: 'Bauhaus Fizik Zine', path: 'home-2d/03-bauhaus-poster.html' },
+      { id: 'h4', group: 'home-2d', groupLabel: 'Home 2D', dot: 'g1', name: 'Prizma Galeri', path: 'home-2d/04-prizma-galeri.html' },
+      { id: 'h5', group: 'home-2d', groupLabel: 'Home 2D', dot: 'g1', name: 'Bilim Almanağı', path: 'home-2d/05-bilim-almanagi.html' },
+
+      // 2. Alternatif Anasayfa serisi (9 tasarım)
+      { id: 'a1', group: 'alternatif', groupLabel: 'Alternatif', dot: 'g2', name: 'Kara Tahta Kulübü', path: 'alternatif-anasayfa/01-kara-tahta-kulubu/index.html' },
+      { id: 'a2', group: 'alternatif', groupLabel: 'Alternatif', dot: 'g2', name: 'Atölye Tezgâhı', path: 'alternatif-anasayfa/02-atolye-tezgahi/index.html' },
+      { id: 'a3', group: 'alternatif', groupLabel: 'Alternatif', dot: 'g2', name: 'Frekans 9–12', path: 'alternatif-anasayfa/03-frekans/index.html' },
+      { id: 'a4', group: 'alternatif', groupLabel: 'Alternatif', dot: 'g2', name: 'Sefer Tahtası', path: 'alternatif-anasayfa/04-sefer-tahtasi/index.html' },
+      { id: 'a5', group: 'alternatif', groupLabel: 'Alternatif', dot: 'g2', name: 'Fizik Defterim', path: 'alternatif-anasayfa/05-fizik-defterim/index.html' },
+      { id: 'a6', group: 'alternatif', groupLabel: 'Alternatif', dot: 'g2', name: 'Deney Destesi', path: 'alternatif-anasayfa/06-deney-destesi/index.html' },
+      { id: 'a7', group: 'alternatif', groupLabel: 'Alternatif · Cilt 2', dot: 'g2', name: 'Komut', path: 'alternatif-anasayfa/cilt-2/01-komut/index.html' },
+      { id: 'a8', group: 'alternatif', groupLabel: 'Alternatif · Cilt 2', dot: 'g2', name: 'Yörünge', path: 'alternatif-anasayfa/cilt-2/02-yorunge/index.html' },
+      { id: 'a9', group: 'alternatif', groupLabel: 'Alternatif · Cilt 2', dot: 'g2', name: 'İki Taraf', path: 'alternatif-anasayfa/cilt-2/03-iki-taraf/index.html' },
+
+      // 3. Elit 2B serisi (7 tasarım)
+      { id: 'e1', group: 'elit-2d', groupLabel: 'Elit 2B', dot: 'g3', name: 'Fizik Salonu', path: 'elit-2d/01-kutuphane-salon/index.html' },
+      { id: 'e2', group: 'elit-2d', groupLabel: 'Elit 2B', dot: 'g3', name: 'Optik Tezgâh', path: 'elit-2d/01-optik-tezgah/index.html' },
+      { id: 'e3', group: 'elit-2d', groupLabel: 'Elit 2B', dot: 'g3', name: 'Optik Cam', path: 'elit-2d/02-cam-mercek/index.html' },
+      { id: 'e4', group: 'elit-2d', groupLabel: 'Elit 2B', dot: 'g3', name: 'Dalga Havuzu', path: 'elit-2d/02-dalga-havuzu/index.html' },
+      { id: 'e5', group: 'elit-2d', groupLabel: 'Elit 2B', dot: 'g3', name: 'Hareket Atlası', path: 'elit-2d/03-atlas-tipografi/index.html' },
+      { id: 'e6', group: 'elit-2d', groupLabel: 'Elit 2B', dot: 'g3', name: 'Gözlemevi Sahnesi', path: 'elit-2d/03-gozlemevi-sahne/index.html' },
+      { id: 'e7', group: 'elit-2d', groupLabel: 'Elit 2B · Sentez', dot: 'g3', name: '2B Anasayfa Sentez Tasarımı', path: 'elit-2d/final-sentez/index.html' }
+    ];
+
+    const GROUPS = [
+      { key: 'amiral', label: 'Yeni Nesil (2 · Doğrulanmış)' },
+      { key: 'imza', label: 'İmza 2B (3 · Şablon Dışı)' },
+      { key: 'dunya', label: 'Dünya Ekolleri (5)' },
+      { key: 'home-2d', label: 'Home 2D (5)' },
+      { key: 'alternatif', label: 'Alternatif Anasayfa (9)' },
+      { key: 'elit-2d', label: 'Elit 2B (7)' }
+    ];
+
+    let activeGroup = 'all';
+    let query = '';
+    let selectedId = DESIGNS[0].id;
+    let isGrid = false;
+
+    const listEl = document.getElementById('designList');
+    const visibleCountEl = document.getElementById('visibleCount');
+    const previewFrame = document.getElementById('previewFrame');
+    const stageEl = document.getElementById('stage');
+    const gridViewEl = document.getElementById('gridView');
+    const gridCardsEl = document.getElementById('gridCards');
+    const curTitleEl = document.getElementById('curTitle');
+    const curPathEl = document.getElementById('curPath');
+    const openNewBtn = document.getElementById('openNewBtn');
+    const gridBtn = document.getElementById('gridBtn');
+
+    function getFiltered() {
+      const q = query.trim().toLocaleLowerCase('tr');
+      return DESIGNS.filter(d => {
+        if (activeGroup !== 'all' && d.group !== activeGroup) return false;
+        if (!q) return true;
+        return d.name.toLocaleLowerCase('tr').includes(q) || d.path.toLocaleLowerCase('tr').includes(q) || d.groupLabel.toLocaleLowerCase('tr').includes(q);
+      });
+    }
+
+    function selectDesign(id, closeGrid = true) {
+      const d = DESIGNS.find(x => x.id === id) || DESIGNS[0];
+      selectedId = d.id;
+      curTitleEl.textContent = d.name;
+      curPathEl.textContent = d.path;
+      const href = './' + d.path;
+      previewFrame.src = href;
+      openNewBtn.href = href;
+      if (closeGrid && isGrid) toggleGrid(false);
+      renderList();
+      try { history.replaceState(null, '', '#' + d.id); } catch {}
+    }
+
+    function renderList() {
+      const items = getFiltered();
+      visibleCountEl.textContent = `${items.length} tasarım`;
+      listEl.innerHTML = '';
+      for (const g of GROUPS) {
+        const gItems = items.filter(x => x.group === g.key);
+        if (!gItems.length) continue;
+        const head = document.createElement('div');
+        head.className = 'group-title';
+        head.innerHTML = `<span>${g.label}</span><span>${gItems.length}</span>`;
+        listEl.appendChild(head);
+        for (const d of gItems) {
+          const idx = DESIGNS.indexOf(d) + 1;
+          const btn = document.createElement('button');
+          btn.className = 'item' + (d.id === selectedId ? ' active' : '');
+          btn.innerHTML = `
+            <span class="dot ${d.dot}"></span>
+            <span class="item-meta">
+              <div class="item-name">${d.name}</div>
+              <div class="item-path">${d.path}</div>
+            </span>
+            <span class="item-num">${String(idx).padStart(2, '0')}</span>
+          `;
+          btn.addEventListener('click', () => selectDesign(d.id, true));
+          listEl.appendChild(btn);
+        }
+      }
+      if (isGrid) renderGrid();
+    }
+
+    function renderGrid() {
+      const items = getFiltered();
+      gridCardsEl.innerHTML = '';
+      for (const d of items) {
+        const card = document.createElement('article');
+        card.className = 'card';
+        const href = './' + d.path;
+        card.innerHTML = `
+          <div class="card-thumb" title="Tam ekran önizle">
+            <iframe loading="lazy" src="${href}" tabindex="-1"></iframe>
+          </div>
+          <div class="card-body">
+            <div class="card-top">
+              <span class="card-tag ${d.dot}">${d.groupLabel}</span>
+            </div>
+            <div class="card-title">${d.name}</div>
+            <div class="card-path">${d.path}</div>
+            <div class="card-foot">
+              <button class="btn open-here">Önizle</button>
+              <a class="btn" href="${href}" target="_blank" rel="noopener">Yeni Sekme ↗</a>
+            </div>
+          </div>
+        `;
+        card.querySelector('.card-thumb').addEventListener('click', () => selectDesign(d.id, true));
+        card.querySelector('.open-here').addEventListener('click', () => selectDesign(d.id, true));
+        gridCardsEl.appendChild(card);
+      }
+    }
+
+    function toggleGrid(force) {
+      isGrid = typeof force === 'boolean' ? force : !isGrid;
+      gridBtn.classList.toggle('active', isGrid);
+      stageEl.style.display = isGrid ? 'none' : 'flex';
+      gridViewEl.classList.toggle('open', isGrid);
+      if (isGrid) renderGrid();
+    }
+
+    document.getElementById('filterBar').addEventListener('click', (e) => {
+      const btn = e.target.closest('.chip');
+      if (!btn) return;
+      activeGroup = btn.dataset.group;
+      document.querySelectorAll('.chip').forEach(c => c.classList.toggle('active', c === btn));
+      renderList();
+    });
+
+    document.getElementById('searchInput').addEventListener('input', (e) => {
+      query = e.target.value;
+      renderList();
+    });
+
+    function step(delta) {
+      const items = getFiltered();
+      if (!items.length) return;
+      const idx = items.findIndex(x => x.id === selectedId);
+      const next = items[(idx + delta + items.length) % items.length];
+      selectDesign(next.id, false);
+    }
+    document.getElementById('prevBtn').addEventListener('click', () => step(-1));
+    document.getElementById('nextBtn').addEventListener('click', () => step(1));
+    gridBtn.addEventListener('click', () => toggleGrid());
+
+    document.querySelectorAll('[data-vp]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('[data-vp]').forEach(b => b.classList.toggle('active', b === btn));
+        const vp = btn.dataset.vp;
+        if (vp === 'desktop') {
+          stageEl.classList.remove('framed');
+          previewFrame.style.width = '100%';
+          previewFrame.style.height = '100%';
+        } else if (vp === 'tablet') {
+          stageEl.classList.add('framed');
+          previewFrame.style.width = '768px';
+          previewFrame.style.height = '100%';
+        } else {
+          stageEl.classList.add('framed');
+          previewFrame.style.width = '390px';
+          previewFrame.style.height = '100%';
+        }
+      });
+    });
+
+    window.addEventListener('keydown', (e) => {
+      if (document.activeElement.tagName === 'INPUT') return;
+      if (e.key === 'ArrowLeft') step(-1);
+      if (e.key === 'ArrowRight') step(1);
+    });
+
+    const hashId = location.hash.replace('#', '');
+    selectDesign(DESIGNS.some(d => d.id === hashId) ? hashId : DESIGNS[0].id, false);
+  </script>
+</body>
+</html>

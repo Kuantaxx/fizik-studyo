@@ -3043,7 +3043,7 @@ body.inspector-closed .stage-touch-controls {
 
 .guide-sheet {
   --guide-gutter: clamp(16px, 2.5vw, 28px);
-  width: min(1320px, 100%);
+  width: min(1440px, 100%);
   max-height: calc(100dvh - 24px);
   border-radius: var(--r-xl);
   background: var(--bg-surface);
@@ -5165,3 +5165,16 @@ body[data-view-mode="2d"] .study-reading { display: none; }
 .ctrl-val[role="button"]:hover { background: rgba(127,127,127,.14); }
 .ctrl-val[role="button"]:focus-visible, .touch-chip-body:focus-visible { outline: 2px solid #4c8dff; outline-offset: 2px; }
 .ctrl-val-edit { font: inherit; font-variant-numeric: tabular-nums; padding: 0 4px; border-radius: 6px; border: 1px solid #4c8dff; background: transparent; color: inherit; }
+
+/* Çevrimdışı Matematik Dizgi (Vektör Oku, Kesir, Karekök, Denklem Çipi) */
+.math-vec { position: relative; display: inline-block; padding-top: 0.14em; }
+.math-vec::before { content: '→'; position: absolute; top: -0.52em; left: 50%; transform: translateX(-50%); font-size: 0.62em; line-height: 1; font-style: normal; }
+.math-eq-group { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
+.math-eq-chip { display: inline-flex; align-items: center; flex-wrap: wrap; gap: 2px; padding: 2px 7px; border-radius: 4px; background: var(--tf7-panel2, rgba(127, 127, 127, 0.08)); border: 1px solid var(--border-strong, rgba(127, 127, 127, 0.28)); }
+.math-frac { display: inline-flex; flex-direction: column; align-items: center; vertical-align: middle; margin: 0 0.22em; line-height: 1.1; font-size: 0.9em; }
+.math-frac-compact { font-size: 0.76em; margin: 0 0.14em; line-height: 1.02; }
+.math-num { padding: 0 3px 1px; border-bottom: 1.25px solid currentColor; text-align: center; }
+.math-den { padding: 1px 3px 0; text-align: center; }
+.math-sqrt { display: inline-flex; align-items: stretch; vertical-align: middle; margin: 0 0.14em; }
+.math-sqrt-sign { font-size: 1.15em; line-height: 1; padding-right: 1px; display: inline-flex; align-items: flex-end; }
+.math-radicand { border-top: 1.3px solid currentColor; padding: 1px 3px 0 2px; line-height: 1.2; display: inline-flex; align-items: center; }

@@ -5,7 +5,7 @@ import * as studioArt from './studio_illustration.js';
  *  - FİZ.12.2.2-bhh       : ★ Basit Harmonik Hareket (BHH) ve Faz Çemberi (Fen Lisesi)
  *  - FİZ.12.4.2-compton   : ★ Compton Saçılması ve de Broglie Madde Dalgaları (Fen Lisesi)
  */
-import { clamp, fmt } from '../core/math.js';
+import { CONST, clamp, fmt } from '../core/math.js';
 import { PALETTE } from '../core/canvas2d.js';
 import {
   drawArrowPx,
@@ -519,11 +519,20 @@ export const G12_EXPANSION_SIMS = [
     init(state) {
       state.animT = 0;
       state.liftPhase = 0;
+      state._lastMachine = state.machine;
     },
     update(state, dt) {
       const dts = clamp(dt, 0, 0.05);
-      state.animT = (state.animT || 0) + dts;
-      state.liftPhase = 0.5 * (1 - Math.cos(state.animT * 1.4));
+      if (state._lastMachine !== state.machine) {
+        state._lastMachine = state.machine;
+        state.animT = 0;
+        state.liftPhase = 0;
+      }
+      if ((state.liftPhase || 0) < 1) {
+        state.animT = (state.animT || 0) + dts;
+        // Quasi-static constant-speed lift from h = 0 to h = 1.0 m, then stops at top
+        state.liftPhase = clamp((state.liftPhase || 0) + dts / 2.6, 0, 1);
+      }
     },
     render2D(lab, state) {
       const ctx = lab.ctx;
@@ -738,8 +747,8 @@ export const G12_EXPANSION_SIMS = [
         drawMetalRect(ctx, leftX - 8, topY + 12, 16, 10, { tone: 'brass', dir: 'h', radius: 2 });
         drawBrassPin(ctx, leftX, topY + 17, 3.0, 'steel');
 
-        // Two supporting vertical braided rope strands (T = P/2 each)
-        const pullAttachY = clamp(movY - rPul - 24 - lift * (travel * 0.65), bayY + 76, movY - rPul - 10);
+        // Two supporting vertical braided rope strands (T = P/2 each, s = 2h)
+        const pullAttachY = clamp(movY - rPul - 20 - lift * travel, bayY + 56, movY - rPul - 10);
         drawBraidedRope(ctx, [[leftX, topY + 21], [leftX, movY]], 3.0);
         drawBraidedRope(ctx, [[rightX, movY], [rightX, pullAttachY]], 3.0);
 
@@ -771,7 +780,7 @@ export const G12_EXPANSION_SIMS = [
         const rigX = gx0 + gantryW * 0.40;
         const rPulley = clamp(usableH * 0.088, 16, 22);
         const upperY = topY + 14 + rPulley;
-        const travel = clamp(usableH * 0.16, 24, 46);
+        const travel = clamp(usableH * 0.085, 13, 22);
         const lowerY = upperY + clamp(usableH * 0.42, 74, 118) - lift * travel;
         const loadTopY = lowerY + rPulley + 14;
         const ropes = Math.max(2, Math.round(mc.idealMA));
@@ -811,7 +820,9 @@ export const G12_EXPANSION_SIMS = [
         const guideX = rigX + rPulley * 2.55;
         drawMetalRect(ctx, guideX - 7, topY + 11, 14, rPulley * 0.85, { tone: 'dark', dir: 'h', radius: 2.5 });
         drawBraidedRope(ctx, [[rigX, upperY - rPulley + 1], [guideX, upperY - rPulley + 1]], 2.7);
-        const pullTopY = upperY + 18 + lift * (travel * 0.85);
+        const maxPull = Math.max(travel * 1.6, benchY - upperY - 96);
+        const pullTravel = Math.min(maxPull, travel * mc.idealMA);
+        const pullTopY = upperY + 14 + lift * pullTravel;
         drawBraidedRope(ctx, [[guideX + rPulley * 0.72, upperY], [guideX + rPulley * 0.72, pullTopY]], 2.8);
         drawPulleyWheel(ctx, guideX, upperY, rPulley * 0.72, lift * 6.2);
 
@@ -928,10 +939,10 @@ export const G12_EXPANSION_SIMS = [
         const by = benchY - rampH * uPos;
         const towX = bx + Math.cos(ang) * 24 - Math.sin(ang) * 21;
         const towY = by - Math.sin(ang) * 24 - Math.cos(ang) * 21;
-        drawBraidedRope(ctx, [[towX, towY], [pulX, pulY - 9], [pulX + 10, pulY], [pulX + 10, pulY + 24 + (1 - lift) * 18]], 2.7);
+        drawBraidedRope(ctx, [[towX, towY], [pulX, pulY - 9], [pulX + 10, pulY], [pulX + 10, pulY + 14 + lift * 24]], 2.7);
         drawPulleyWheel(ctx, pulX, pulY, 11, lift * 6);
 
-        const dynoTopY = pulY + 24 + (1 - lift) * 18;
+        const dynoTopY = pulY + 14 + lift * 24;
         const dEnd = drawSpringDynamometer(ctx, pulX + 10, dynoTopY, Math.min(44, Math.max(30, benchY - dynoTopY - 30)), 0, mc.F / 120, dark);
         drawArrowPx(ctx, pulX + 10, dEnd.endY - 2, pulX + 10, Math.min(benchY - 4, dEnd.endY + 20), '#34d399', 2.8, 7.5);
 
@@ -1056,7 +1067,7 @@ export const G12_EXPANSION_SIMS = [
         const capstanY = nutTopY - 34 - liftPx;
         const leverR = clamp(54 + mc.idealMA * 14, 68, Math.min(126, bayW * 0.34));
         const pitchPx = clamp(15 - mc.idealMA * 1.5, 7, 13);
-        const spin = t * 2.3;
+        const spin = lift * Math.PI * 4;
 
         drawContactShadow(ctx, scX, benchY + 1, 56, 6, 0.36);
         drawMetalRect(ctx, scX - 50, benchY - 9, 100, 10, { tone: 'dark', radius: 3 });
@@ -1281,11 +1292,11 @@ export const G12_EXPANSION_SIMS = [
         ctx.strokeStyle = '#38bdf8';
         ctx.lineWidth = 2.2;
         ctx.setLineDash([7, 7]);
-        ctx.lineDashOffset = -(t * 42);
+        ctx.lineDashOffset = lift * 96;
         ctx.beginPath();
         ctx.moveTo(t1x, t1y); ctx.lineTo(t2x, t2y);
         ctx.stroke();
-        ctx.lineDashOffset = t * 42;
+        ctx.lineDashOffset = -(lift * 96);
         ctx.beginPath();
         ctx.moveTo(b1x, b1y); ctx.lineTo(b2x, b2y);
         ctx.stroke();
@@ -1680,8 +1691,8 @@ export const G12_EXPANSION_SIMS = [
       const lam0 = Number(state.lambda0Pm) || 50;
       const dLam = lamC * (1 - Math.cos(thRad));
       const lamPrime = lam0 + dLam;
-      const E0keV = 1239.84 / lam0;
-      const E1keV = 1239.84 / lamPrime;
+      const E0keV = CONST.hc_eVnm / lam0;
+      const E1keV = CONST.hc_eVnm / lamPrime;
       const KeKeV = Math.max(0, E0keV - E1keV);
       const V = Math.max(10, Number(state.accVolt) || 250);
       const lamDB_pm = 1226.4 / Math.sqrt(V);

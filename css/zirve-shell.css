@@ -1,0 +1,121 @@
+@font-face {
+  font-family: 'Archivo';
+  font-weight: 100 900;
+  font-display: swap;
+  src: url('../vendor/fonts/archivo-latin-standard-normal.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'Archivo';
+  font-weight: 100 900;
+  font-display: swap;
+  src: url('../vendor/fonts/archivo-latin-ext-standard-normal.woff2') format('woff2');
+  unicode-range:
+    U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF,
+    U+1E00-1E9F, U+1EF2-1EFF;
+}
+#homeView:has(#homeShowcaseRoot[data-zirve]) {
+  background: #080d14;
+  scrollbar-color: #495568 #080d14;
+  overscroll-behavior: contain;
+}
+#homeView:has(#homeShowcaseRoot[data-dialog]) {
+  overflow: hidden;
+}
+@keyframes zirve-out {
+  to {
+    opacity: 0;
+    transform: translateY(-6px);
+  }
+}
+@keyframes zirve-in {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+}
+@keyframes zirve-clear {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes zirve-dim {
+  to {
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  html:has(body.home-open #homeShowcaseRoot[data-zirve])::view-transition-group(cover) {
+    animation-duration: 0.68s;
+    animation-timing-function: cubic-bezier(0.24, 0.64, 0.19, 1);
+  }
+  html:has(body.home-open #homeShowcaseRoot[data-zirve])::view-transition-image-pair(cover) {
+    overflow: clip;
+    isolation: isolate;
+  }
+  html:has(body.home-open #homeShowcaseRoot[data-zirve])::view-transition-old(cover),
+  html:has(body.home-open #homeShowcaseRoot[data-zirve])::view-transition-new(cover) {
+    height: 100%;
+    width: 100%;
+    object-fit: cover;
+    object-position: 70% 37%;
+    animation-duration: 0.57s;
+  }
+  html:has(body.home-open #homeShowcaseRoot[data-zirve])::view-transition-old(root) {
+    animation: zirve-dim 0.28s ease-in both;
+  }
+  html:has(body.home-open #homeShowcaseRoot[data-zirve])::view-transition-new(root) {
+    animation: zirve-clear 0.42s 0.095s ease-out both;
+  }
+  html:has(body.home-open #homeShowcaseRoot[data-zirve])::view-transition-group(header) {
+    z-index: 4;
+  }
+  html:has(body.home-open #homeShowcaseRoot[data-zirve])::view-transition-group(cover) {
+    z-index: 1;
+  }
+  html:has(body.home-open #homeShowcaseRoot[data-zirve])::view-transition-group(root) {
+    z-index: 0;
+  }
+  html:has(body.home-open #homeShowcaseRoot[data-zirve])::view-transition-old(root),
+  html:has(body.home-open #homeShowcaseRoot[data-zirve])::view-transition-new(root) {
+    mix-blend-mode: plus-lighter;
+  }
+  html:has(body.home-open #homeShowcaseRoot[data-zirve])::view-transition-group(lead),
+  html:has(body.home-open #homeShowcaseRoot[data-zirve])::view-transition-group(note),
+  html:has(body.home-open #homeShowcaseRoot[data-zirve])::view-transition-group(turn),
+  html:has(body.home-open #homeShowcaseRoot[data-zirve])::view-transition-group(rail),
+  html:has(body.home-open #homeShowcaseRoot[data-zirve])::view-transition-group(headline),
+  html:has(body.home-open #homeShowcaseRoot[data-zirve])::view-transition-group(steps),
+  html:has(body.home-open #homeShowcaseRoot[data-zirve])::view-transition-group(collection) {
+    z-index: 3;
+    animation-duration: 0.58s;
+    animation-timing-function: cubic-bezier(0.21, 0.73, 0.18, 1);
+  }
+  html:has(body.home-open #homeShowcaseRoot[data-zirve])::view-transition-new(lead),
+  html:has(body.home-open #homeShowcaseRoot[data-zirve])::view-transition-new(note),
+  html:has(body.home-open #homeShowcaseRoot[data-zirve])::view-transition-new(turn),
+  html:has(body.home-open #homeShowcaseRoot[data-zirve])::view-transition-new(rail),
+  html:has(body.home-open #homeShowcaseRoot[data-zirve])::view-transition-new(headline),
+  html:has(body.home-open #homeShowcaseRoot[data-zirve])::view-transition-new(steps),
+  html:has(body.home-open #homeShowcaseRoot[data-zirve])::view-transition-new(collection) {
+    animation: zirve-in 0.41s cubic-bezier(0.21, 0.73, 0.18, 1) 0.17s both;
+  }
+  html:has(body.home-open #homeShowcaseRoot[data-zirve])::view-transition-old(lead),
+  html:has(body.home-open #homeShowcaseRoot[data-zirve])::view-transition-old(note),
+  html:has(body.home-open #homeShowcaseRoot[data-zirve])::view-transition-old(turn),
+  html:has(body.home-open #homeShowcaseRoot[data-zirve])::view-transition-old(rail),
+  html:has(body.home-open #homeShowcaseRoot[data-zirve])::view-transition-old(headline),
+  html:has(body.home-open #homeShowcaseRoot[data-zirve])::view-transition-old(steps),
+  html:has(body.home-open #homeShowcaseRoot[data-zirve])::view-transition-old(collection) {
+    animation: zirve-out 0.18s ease-in both;
+  }
+  html:has(body.home-open #homeShowcaseRoot[data-zirve])::view-transition-old(root),
+  html:has(body.home-open #homeShowcaseRoot[data-zirve])::view-transition-new(root) {
+    animation-duration: 0.48s;
+    animation-delay: 0s;
+  }
+  html:has(body.home-open #homeShowcaseRoot[data-zirve])::view-transition-old(cover),
+  html:has(body.home-open #homeShowcaseRoot[data-zirve])::view-transition-new(cover) {
+    animation-timing-function: ease-in-out;
+    object-position: 70% 15%;
+  }
+}

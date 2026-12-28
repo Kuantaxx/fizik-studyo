@@ -1,6 +1,6 @@
 {
-  "name": "TYMM Sanal Fizik Laboratuarı",
-  "short_name": "TYMM Fizik",
+  "name": "Fizik Atlası — TYMM Sanal Fizik Laboratuvarı",
+  "short_name": "Fizik Atlası",
   "description": "9, 10, 11 ve 12. sınıf MEB TYMM fizik kazanımları için etkileşimli 2B/3B deneyler, serbest laboratuvar, akıllı tahta ve çevrimdışı kullanım.",
   "lang": "tr-TR",
   "start_url": "./index.html",

@@ -11,7 +11,7 @@ import { solveIceWaterEquilibrium } from './ice_water.js';
 import { dispersionCauchyIndex } from '../sims/grade11/extra_tymm_b.js';
 import { isControlVisible } from '../sims/index.js';
 import { evalBallastAt, solveWallThermal } from '../sims/grade9/enrichment_tymm.js';
-import { formatMathHTML, drawRichCtxText } from './canvas2d.js';
+import { formatMathHTML, formatFormulaDisplayHTML, drawRichCtxText } from './canvas2d.js';
 import { captureFocusOpener, focusDialogInitial, restoreFocusOpener, trapDialogTabKey } from './dialog_focus.js';
 
 import {
@@ -318,17 +318,92 @@ function ensureStyles() {
       color: var(--tf7-ink, #15171A);
     }
     .tf7-fs-formula-box {
-      padding: 6px 8px;
+      padding: 8px 10px;
       border-radius: var(--tf7-r, 4px);
       background: var(--tf7-panel, #F3F1EB);
       border-left: 3px solid var(--tf7-orange, #0F6B63);
       font-family: var(--tf7-mono, 'Space Mono', monospace);
-      font-size: 12px;
+      font-variant-numeric: tabular-nums;
+      font-size: 12.5px;
       font-weight: 700;
       color: var(--tf7-ink, #15171A);
       margin-bottom: 6px;
-      line-height: 1.45;
+      line-height: 1.65;
       word-break: break-word;
+    }
+    .math-eq-group {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px 10px;
+    }
+    .math-eq-chip {
+      display: inline-flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 2px;
+      padding: 2px 7px;
+      border-radius: 4px;
+      background: var(--tf7-panel2, rgba(21, 23, 26, 0.05));
+      border: 1px solid var(--tf7-seam, #CFCAC0);
+    }
+    .math-frac {
+      display: inline-flex;
+      flex-direction: column;
+      align-items: center;
+      vertical-align: middle;
+      margin: 0 0.22em;
+      line-height: 1.1;
+      font-size: 0.9em;
+    }
+    .math-frac-compact {
+      font-size: 0.76em;
+      margin: 0 0.14em;
+      line-height: 1.02;
+    }
+    .math-num {
+      padding: 0 3px 1px;
+      border-bottom: 1.25px solid currentColor;
+      text-align: center;
+    }
+    .math-den {
+      padding: 1px 3px 0;
+      text-align: center;
+    }
+    .math-sqrt {
+      display: inline-flex;
+      align-items: stretch;
+      vertical-align: middle;
+      margin: 0 0.14em;
+    }
+    .math-sqrt-sign {
+      font-size: 1.15em;
+      line-height: 1;
+      padding-right: 1px;
+      display: inline-flex;
+      align-items: flex-end;
+    }
+    .math-radicand {
+      border-top: 1.3px solid currentColor;
+      padding: 1px 3px 0 2px;
+      line-height: 1.2;
+      display: inline-flex;
+      align-items: center;
+    }
+    .math-vec {
+      position: relative;
+      display: inline-block;
+      padding-top: 0.14em;
+    }
+    .math-vec::before {
+      content: '→';
+      position: absolute;
+      top: -0.52em;
+      left: 50%;
+      transform: translateX(-50%);
+      font-size: 0.62em;
+      line-height: 1;
+      font-style: normal;
     }
     .tf7-fs-note {
       font-size: 11.5px;
@@ -343,12 +418,12 @@ function ensureStyles() {
       gap: 5px;
     }
     .tf7-fs-step-line {
-      padding: 5px 7px;
+      padding: 6px 8px;
       border-radius: 3px;
       background: var(--tf7-panel, #F3F1EB);
       border: 1px solid var(--tf7-seam, #CFCAC0);
       font-size: 12px;
-      line-height: 1.45;
+      line-height: 1.6;
       color: var(--tf7-ink2, #32373D);
     }
     .tf7-fs-step-label {
@@ -356,12 +431,15 @@ function ensureStyles() {
       font-size: 10.5px;
       font-weight: 700;
       color: var(--tf7-mut, #50565E);
-      margin-bottom: 1px;
+      margin-bottom: 2px;
     }
     .tf7-fs-step-math {
+      display: block;
       font-family: var(--tf7-mono, 'Space Mono', monospace);
+      font-variant-numeric: tabular-nums;
       font-size: 11.5px;
       color: var(--tf7-ink, #15171A);
+      line-height: 1.65;
       word-break: break-word;
     }
     .tf7-fs-results {
@@ -912,11 +990,22 @@ export function buildPhysicsSolution(sim, state, measure) {
     const r = numCtrl(state, 'r', 2.4);
     const omega = numCtrl(state, 'omega', 2);
     const m = numCtrl(state, 'm', 1.5);
-    const isCut = Number(state?.cut) === 1;
+    const isCutMode = state?.activeScreen === 'cut' || Number(state?.cut) === 1;
+    const isCut = isCutMode && Number(state?.cut) === 1;
     const v = omega * r;
     const ac = isCut ? 0 : omega * omega * r;
     const Fc = isCut ? 0 : m * ac;
     const T = omega > 0 ? (2 * Math.PI) / omega : Infinity;
+    if (!isCutMode) {
+      return {
+        formula: 'v = ω·r = 2π·r / T   |   r ⊥ v (90°)   |   |v| = sabit',
+        note: 'Düzgün çembersel hareket yapan tüm cisimlerde yörünge yarıçapı sabit, çizgisel hız vektörü her noktada yörüngeye teğet ve yarıçapa diktir.',
+        steps: [
+          { label: 'Yörünge Çevresi ve Periyot', math: `2π·r = 2π × ${fmt(r)} = ${fmt(2 * Math.PI * r)} m  |  T = 2π / ${fmt(omega)} = ${fmt(T)} s` },
+          { label: 'Çizgisel Sürat (Sabit Büyüklük, Değişen Yön)', math: `v = ω·r = ${fmt(omega)} × ${fmt(r)} = ${fmt(v)} m/s` }
+        ]
+      };
+    }
     return {
       formula: isCut
         ? 'İp Kesildi: F_net = 0   |   a_m = 0   |   v = ω·r (Teğet sabit hız)'
@@ -937,6 +1026,24 @@ export function buildPhysicsSolution(sim, state, measure) {
   }
 
   if (code === 'FİZ.11.1.10') {
+    if (state?.activeScreen !== 'banked') {
+      const r = numCtrl(state, 'rModel', 1.5);
+      const T = numCtrl(state, 'period', 2.0);
+      const m = numCtrl(state, 'mass', 2.0);
+      const f = 1 / Math.max(0.1, T);
+      const omega = (2 * Math.PI) / Math.max(0.1, T);
+      const v = omega * r;
+      const ac = omega * omega * r;
+      const Fm = m * ac;
+      return {
+        formula: 'f = 1/T  |  ω = 2π/T  |  v = ω·r = 2πr/T  |  a_m = v²/r = ω²·r  |  F_m = m·a_m',
+        steps: [
+          { label: 'Frekans ve Açısal Hız', math: `f = 1 / ${fmt(T)} = ${fmt(f)} Hz  |  ω = 2π / ${fmt(T)} = ${fmt(omega)} rad/s` },
+          { label: 'Çizgisel Sürat ve Merkezcil İvme', math: `v = ${fmt(omega)} × ${fmt(r)} = ${fmt(v)} m/s  |  a_m = (${fmt(v)})² / ${fmt(r)} = ${fmt(ac)} m/s²` },
+          { label: 'Merkezcil Kuvvet', math: `F_m = ${fmt(m)} × ${fmt(ac)} = ${fmt(Fm)} N` }
+        ]
+      };
+    }
     const theta = numCtrl(state, 'theta', 25);
     const r = numCtrl(state, 'r', 40);
     const v = numCtrl(state, 'v', 13.5);
@@ -1222,13 +1329,13 @@ export function buildPhysicsSolution(sim, state, measure) {
     }
     const alt = numCtrl(state, 'altitude', 0);
     const rho = numCtrl(state, 'fluidRho', 13600);
-    const pAtm = 101325 * Math.pow(Math.max(0.1, 1 - 2.25577e-5 * alt), 5.25588);
-    const hVert = pAtm / (rho * g0);
+    const pAtm = CONST.P_atm * Math.exp(-alt / 8400);
+    const hVert = 0.76 * (pAtm / CONST.P_atm) * (CONST.rho_hg / rho);
     return {
-      formula: 'P_0 = ρ·g·h_dikey   ⇒   h_dikey = P_0 / (ρ·g)',
+      formula: 'P_0 = ρ·g·h_dikey   ⇒   h_dikey = P_0 / (ρ·g)   (1 atm = 76 cm Hg)',
       steps: [
         { label: 'Rakıma Bağlı Açık Hava Basıncı', math: `h_rakım = ${fmt(alt, 0)} m  ⇒  P₀ ≈ ${fmt(pAtm / 1000)} kPa` },
-        { label: 'Dikey Sıvı Yüksekliği (Eğimden Bağımsız)', math: `h = ${fmt(pAtm, 0)} / (${fmt(rho, 0)}×${fmt(g0)}) = ${fmt(hVert * 100)} cm` }
+        { label: 'Dikey Sıvı Yüksekliği (Eğimden Bağımsız)', math: `h = 76 cm × (P₀ / P_atm) × (13600 / ${fmt(rho, 0)}) = ${fmt(hVert * 100)} cm` }
       ]
     };
   }
@@ -1281,18 +1388,20 @@ export function buildPhysicsSolution(sim, state, measure) {
   if (code === 'FİZ.9.3.7' || code === 'FİZ.9.3.7-kanat') {
     if (code === 'FİZ.9.3.7-kanat') {
       const rho = numCtrl(state, 'rhoAir', 1.2);
+      const vAir = numCtrl(state, 'vAir', 42);
       const { isRoof, vTop, vBot, deltaP: dP, fLift } = airfoilFlow(state);
       const fLiftKN = fLift / 1000;
+      const vRef = isRoof ? vAir : vBot;
       return {
         formula: isRoof
-          ? 'P_iç − P_üst = ½·ρ·(v_üst² − 0²)   |   F_kaldırma = ΔP·A (A = 10 m²)'
+          ? 'P_iç − P_üst = ½·ρ·(v_üst² − v_rüzgâr²)   |   F_kaldırma = ΔP·A (A = 10 m²)'
           : 'P_alt − P_üst = ½·ρ·(v_üst² − v_alt²)   |   F_kaldırma = ΔP·A (A = 12 m²)',
         note: isRoof
-          ? 'Fırtınada çatı sahnesinde evin içindeki durgun havanın hızı v_alt = 0 m/s alınır.'
+          ? 'Fırtınada evin içindeki durgun hava açık hava basıncına (P_∞) yakındır; çatı üzerindeki basınç farkı ΔP = ½·ρ·(v_üst² − v_rüzgâr²) ile bulunur.'
           : undefined,
         steps: [
-          { label: 'Yüzey Hava Hızları', math: `v_üst = ${fmt(vTop, 1)} m/s  |  v_alt = ${fmt(vBot, 1)} m/s` },
-          { label: 'Bernoulli Basınç Farkı ve Kaldırma Kuvveti', math: `ΔP = ½ × ${fmt(rho)} × (${fmt(vTop, 1)}² − ${fmt(vBot, 1)}²) = ${fmt(dP, 0)} Pa  ⇒  F = ${fmt(fLiftKN)} kN` }
+          { label: 'Yüzey Hava Hızları', math: isRoof ? `v_üst = ${fmt(vTop, 1)} m/s  |  v_rüzgâr = ${fmt(vAir, 1)} m/s` : `v_üst = ${fmt(vTop, 1)} m/s  |  v_alt = ${fmt(vBot, 1)} m/s` },
+          { label: 'Bernoulli Basınç Farkı ve Kaldırma Kuvveti', math: `ΔP = ½ × ${fmt(rho)} × (${fmt(vTop, 1)}² − ${fmt(vRef, 1)}²) = ${fmt(dP, 0)} Pa  ⇒  F = ${fmt(fLiftKN)} kN` }
         ]
       };
     }
@@ -3009,7 +3118,11 @@ export function buildPhysicsSolution(sim, state, measure) {
   }
 
   if (code === 'FİZ.12.3.7') {
-    const [signal, frequency, wavelength, echo, ionizing] = (measure ?? sim.measure(state)).metrics;
+    const metrics = (measure?.metrics ? measure : sim.measure(state))?.metrics || [];
+    const [signal, frequency, wavelength, echo, ionizing] = metrics;
+    if (!signal || !frequency || !wavelength || !echo || !ionizing) {
+      return { formula: 'v = λ·f   |   Elektromanyetik dalgalar boşlukta ışık hızıyla yayılır.', steps: [] };
+    }
     const steps = [{
       label: signal.value,
       math: `f = ${frequency.value} ${frequency.unit}` + (wavelength.unit ? `  |  λ ≈ ${wavelength.value} ${wavelength.unit}` : '  |  Yakın alan modeli')
@@ -3065,12 +3178,12 @@ export function buildPhysicsSolution(sim, state, measure) {
 
   if (code === 'FİZ.12.4.8') {
     const isFission = state?.reaction !== 'fusion';
-    const rod = numCtrl(state, 'controlRod', 69.4);
-    const tempMK = numCtrl(state, 'tempMK', 140);
+    const rod = numCtrl(state, 'controlRod', 62.5);
+    const tempMK = numCtrl(state, 'tempMK', 150);
     return {
       formula: 'ΔE = Δm · c²   (1 u · c² ≈ 931.5 MeV)',
       steps: [
-        { label: isFission ? 'Fisyon (U-235 → Ba-141 + Kr-92 + 3n)' : 'Füzyon (D + T → He-4 + n)', math: isFission ? `Δm ≈ 0.215 u  ⇒  ΔE ≈ 200 MeV  |  Çubuk: %${fmt(rod, 1)}` : `Δm ≈ 0.0189 u  ⇒  ΔE ≈ 17.6 MeV  |  Plazma: ${fmt(tempMK, 0)} MK` },
+        { label: isFission ? 'Fisyon (U-235 + n → Ba-141 + Kr-92 + 3n)' : 'Füzyon (D + T → He-4 + n)', math: isFission ? `Δm ≈ 0.215 u  ⇒  ΔE ≈ 200 MeV  |  Çubuk: %${fmt(rod, 1)}` : `Δm ≈ 0.0189 u  ⇒  ΔE ≈ 17.6 MeV  |  Plazma: ${fmt(tempMK, 0)} MK` },
         { label: 'Canlı Durum', math: (measure?.metrics || []).slice(0, 2).map((x) => `${x.label}: ${x.value} ${x.unit}`).join('  |  ') }
       ]
     };
@@ -3608,7 +3721,7 @@ export function createFormulaSolverPanel({ getActiveSim, getSimState, onAnnounce
     const stepsHtml = (sol.steps || []).map((st) => `
       <div class="tf7-fs-step-line">
         <span class="tf7-fs-step-label">${formatMathHTML(st.label)}</span>
-        <span class="tf7-fs-step-math">${formatMathHTML(st.math)}</span>
+        <span class="tf7-fs-step-math">${formatFormulaDisplayHTML(st.math)}</span>
       </div>
     `).join('');
 
@@ -3630,7 +3743,7 @@ export function createFormulaSolverPanel({ getActiveSim, getSimState, onAnnounce
 
         <section class="tf7-fs-sec">
           <div class="tf7-fs-sec-head"><span class="tf7-fs-step-num">2</span> Bağıntı ve Ara İşlemler</div>
-          <div class="tf7-fs-formula-box">${formatMathHTML(sol.formula || '')}</div>
+          <div class="tf7-fs-formula-box">${formatFormulaDisplayHTML(sol.formula || '')}</div>
           ${sol.note ? `<div class="tf7-fs-note">${formatMathHTML(sol.note)}</div>` : ''}
           <div class="tf7-fs-steps">${stepsHtml}</div>
         </section>
@@ -4122,7 +4235,7 @@ export function createParamSweepModal({
     const fitBarHtml = fit
       ? `
         <div class="tf7-ps-fit-bar">
-          <span class="tf7-ps-fit-eq">${formatMathHTML(formatFitEquation(fit))}</span>
+          <span class="tf7-ps-fit-eq">${formatFormulaDisplayHTML(formatFitEquation(fit))}</span>
           <span class="tf7-ps-fit-r2">R<sup>2</sup> = ${Number.isFinite(fit.r2) ? fit.r2.toFixed(4) : '—'}</span>
         </div>
       `

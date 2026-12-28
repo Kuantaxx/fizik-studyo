@@ -6,66 +6,7 @@ import { drawSimSprite } from '../realistic_sprites.js';
 
 
 function drawProtractorArc(lab, wx, wy, rWorld, startRad, endRad, label, color = PALETTE.amber) {
-  const ctx = lab.ctx;
-  const p = lab.toScreen(wx, wy);
-  const r = rWorld * lab.scale;
-  const minA = Math.min(startRad, endRad);
-  const maxA = Math.max(startRad, endRad);
-
-  ctx.save();
-  // Translucent brass/glass protractor quadrant backdrop (0° to 90°)
-  ctx.fillStyle = lab.isDark ? 'rgba(245, 158, 11, 0.08)' : 'rgba(217, 119, 6, 0.09)';
-  ctx.beginPath();
-  ctx.moveTo(p.x, p.y);
-  ctx.arc(p.x, p.y, r, 0, -Math.PI * 0.5, true);
-  ctx.closePath();
-  ctx.fill();
-
-  // Outer brass protractor rim
-  ctx.strokeStyle = lab.isDark ? 'rgba(251, 191, 36, 0.35)' : 'rgba(180, 83, 9, 0.38)';
-  ctx.lineWidth = 1.4;
-  ctx.beginPath();
-  ctx.arc(p.x, p.y, r, 0, -Math.PI * 0.5, true);
-  ctx.stroke();
-
-  // Graduated degree ticks every 5° (major every 15°)
-  for (let d = 0; d <= 90; d += 5) {
-    const a = deg2rad(d);
-    const major = d % 15 === 0;
-    const rIn = r - (major ? 8 : 4.5);
-    ctx.strokeStyle = major
-      ? (lab.isDark ? 'rgba(253, 224, 71, 0.55)' : 'rgba(146, 64, 14, 0.55)')
-      : (lab.isDark ? 'rgba(253, 224, 71, 0.25)' : 'rgba(146, 64, 14, 0.28)');
-    ctx.lineWidth = major ? 1.3 : 0.9;
-    ctx.beginPath();
-    ctx.moveTo(p.x + Math.cos(a) * rIn, p.y - Math.sin(a) * rIn);
-    ctx.lineTo(p.x + Math.cos(a) * r, p.y - Math.sin(a) * r);
-    ctx.stroke();
-  }
-
-  // Highlighted angle wedge
-  ctx.fillStyle = color;
-  ctx.globalAlpha = 0.20;
-  ctx.beginPath();
-  ctx.moveTo(p.x, p.y);
-  ctx.arc(p.x, p.y, r, -minA, -maxA, true);
-  ctx.closePath();
-  ctx.fill();
-
-  // Crisp active arc stroke
-  ctx.globalAlpha = 0.95;
-  ctx.strokeStyle = color;
-  ctx.lineWidth = 2.4;
-  ctx.beginPath();
-  ctx.arc(p.x, p.y, r, -minA, -maxA, true);
-  ctx.stroke();
-  ctx.restore();
-
-  if (label) {
-    const mid = (startRad + endRad) * 0.5;
-    const lr = rWorld + 0.38;
-    lab.queueLabel(label, wx + Math.cos(mid) * lr, wy + Math.sin(mid) * lr, { color });
-  }
+  lab.drawProtractorArc(wx, wy, rWorld, startRad, endRad, label, color);
 }
 
 function drawMachinedCannon(lab, wx, wy, angleRad, barrelLenPx, muzzleFlash = 0) {
@@ -208,63 +149,7 @@ function drawMachinedCannon(lab, wx, wy, angleRad, barrelLenPx, muzzleFlash = 0)
 }
 
 function drawTargetBullseye(lab, wx, wy, hitPulse = 0) {
-  const ctx = lab.ctx;
-  const p = lab.toScreen(wx, wy);
-
-  ctx.save();
-  ctx.translate(p.x, p.y);
-
-  // Hit glow pulse when projectile lands
-  if (hitPulse > 0.02) {
-    const gR = 26 + hitPulse * 14;
-    const g = ctx.createRadialGradient(0, -2, 2, 0, -2, gR);
-    g.addColorStop(0, `rgba(16, 185, 129, ${0.55 * hitPulse})`);
-    g.addColorStop(1, 'rgba(16, 185, 129, 0)');
-    ctx.fillStyle = g;
-    ctx.beginPath();
-    ctx.arc(0, -2, gR, 0, Math.PI * 2);
-    ctx.fill();
-  }
-
-  // Steel base plate flush on bench
-  ctx.fillStyle = '#334155';
-  ctx.strokeStyle = '#94a3b8';
-  ctx.lineWidth = 1.2;
-  ctx.beginPath();
-  ctx.roundRect(-18, -3, 36, 5, 2);
-  ctx.fill();
-  ctx.stroke();
-
-  // Concentric horizontal perspective bullseye pad
-  const rings = [
-    { rx: 16, ry: 5.5, color: '#ef4444' },
-    { rx: 11.5, ry: 4.0, color: '#f8fafc' },
-    { rx: 7.0, ry: 2.6, color: '#ef4444' },
-    { rx: 3.0, ry: 1.2, color: '#facc15' }
-  ];
-  rings.forEach((rg) => {
-    ctx.fillStyle = rg.color;
-    ctx.beginPath();
-    ctx.ellipse(0, -2.5, rg.rx, rg.ry, 0, 0, Math.PI * 2);
-    ctx.fill();
-  });
-
-  // Small upright target flag pin at back edge
-  ctx.strokeStyle = '#cbd5e1';
-  ctx.lineWidth = 1.6;
-  ctx.beginPath();
-  ctx.moveTo(0, -3);
-  ctx.lineTo(0, -18);
-  ctx.stroke();
-
-  ctx.fillStyle = PALETTE.emerald;
-  ctx.beginPath();
-  ctx.moveTo(0, -18);
-  ctx.lineTo(12, -14);
-  ctx.lineTo(0, -10);
-  ctx.closePath();
-  ctx.fill();
-  ctx.restore();
+  lab.drawTargetBullseye(wx, wy, hitPulse);
 }
 
 export const GRADE11_PROJECTILES = [
@@ -345,7 +230,7 @@ export const GRADE11_PROJECTILES = [
       // Keep the same velocity scale throughout the fall, including just before impact.
       const impactSpeed = Math.sqrt(st.v0 ** 2 + 2 * g * st.h0);
       const vScale = topH / Math.max(95, 4 * impactSpeed);
-      lab.setView(0, topH * .38, worldW, 'm', topH * 1.4);
+      lab.setView(0, topH * .38, worldW, 'm', topH * 1.22);
       lab.drawStudioBay({ mode: 'mechanics' });
 
       const ctx = lab.ctx;
@@ -778,7 +663,7 @@ export const GRADE11_PROJECTILES = [
         'İkisinin de yere çarpma momentumu eşittir.'
       ],
       correct: 1,
-      explanation: 'Aynı yükseklik ve gezegende önce hava, sonra vakum için iki cismin varış sürelerini karşılaştır.'
+      explanation: 'Hava direnci olmadığında her iki cisme etki eden tek kuvvet ağırlıktır; a = mg/m = g olduğu için kütle sadeleşir ve ikisi de aynı ivmeyle düşerek tabana aynı anda ulaşır.'
     },
     init(st) {
       st.tLocal = 0;
@@ -1086,7 +971,10 @@ export const GRADE11_PROJECTILES = [
       }
       ctx.save();
       ctx.translate(pF.x, pF.y);
-      ctx.rotate(isVac ? -0.35 : -0.35 + Math.cos(t * 3.6) * 0.34);
+      const featherAngle = yFeather <= 0.30
+        ? -0.06
+        : (isVac ? -0.35 : -0.35 + Math.cos(t * 3.6) * 0.34);
+      ctx.rotate(featherAngle);
       const featherDrawn = drawSimSprite(ctx, 'bird_feather', 0, 0, {
         targetW: 52,
         maxH: 20,
@@ -1215,6 +1103,7 @@ export const GRADE11_PROJECTILES = [
     mode: '2d',
     supports3D: true,
     title: 'İki Boyutta Sabit İvmeli Hareket: Eğik İlk Hız',
+    keywords: 'eğik atış tepe noktasında hız menzil parabol',
     skill: 'FBAB9 • Matematiksel Modelleme',
     outcome: 'Yalnızca yer çekimi etkisiyle gerçekleşen iki boyutlu hareketin yatay ve düşey bileşenlerini karşılaştırır.',
     context: 'Balistik fırlatıcı, su fıskiyeleri ve spor toplarının havadaki parabolik yörüngesi.',

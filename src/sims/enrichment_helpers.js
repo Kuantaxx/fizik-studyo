@@ -1016,8 +1016,31 @@ export function drawWirePath(lab, pts, color = null, width = 2.8) {
   ctx.restore();
 }
 
+const RES_BAND_PALETTE = [
+  '#1e293b', '#7c2d12', '#dc2626', '#ea580c', '#eab308',
+  '#16a34a', '#2563eb', '#7c3aed', '#64748b', '#f8fafc'
+];
+
+function resistorBandColors(ohmVal) {
+  if (!Number.isFinite(ohmVal) || ohmVal <= 0) {
+    return ['#7c2d12', '#1e293b', '#dc2626', '#d97706'];
+  }
+  if (ohmVal < 10) {
+    const tenths = Math.max(1, Math.round(ohmVal * 10));
+    const d1 = Math.floor(tenths / 10);
+    const d2 = tenths % 10;
+    return [RES_BAND_PALETTE[d1 % 10], RES_BAND_PALETTE[d2 % 10], '#d97706', '#d97706'];
+  }
+  const rInt = Math.max(10, Math.round(ohmVal));
+  const str = String(rInt);
+  const d1 = Number(str[0]) || 1;
+  const d2 = Number(str[1]) || 0;
+  const mult = Math.max(0, str.length - 2);
+  return [RES_BAND_PALETTE[d1 % 10], RES_BAND_PALETTE[d2 % 10], RES_BAND_PALETTE[mult % 10], '#d97706'];
+}
+
 export function drawResistorSymbol(lab, x1, y1, x2, y2, label, opts = {}) {
-  const { color = PALETTE.amber, peaks = 6, ampPx = 7.8, labelSide = 1, tempFrac = 0 } = opts;
+  const { color = PALETTE.amber, ampPx = 7.8, labelSide = 1, tempFrac = 0, ohmVal = null, variable = false } = opts;
   const ctx = lab.ctx;
   const dark = lab.isDark;
   const p1 = lab.toScreen(x1, y1);
@@ -1028,120 +1051,141 @@ export function drawResistorSymbol(lab, x1, y1, x2, y2, label, opts = {}) {
   const len = Math.hypot(dx, dy);
   if (len < 6) return;
   const ang = Math.atan2(dy, dx);
-  const bodyLen = Math.min(len * 0.64, 70);
-  const bodyH = (ampPx + 2.4) * 2;
+  const bodyLen = Math.min(len * 0.68, 76);
+  const bodyH = clamp((ampPx + 2.6) * 2, 16, 25);
   const lead = (len - bodyLen) * 0.5;
-  const capW = Math.min(9.5, bodyLen * 0.17);
+  const capW = Math.min(12, bodyLen * 0.20);
+  const bands = resistorBandColors(ohmVal);
 
   ctx.save();
   ctx.translate(p1.x, p1.y);
   ctx.rotate(ang);
 
+  // Warm infrared Joule heat glow halo
   if (tempFrac > 0.04) {
     const t = clamp(tempFrac, 0, 1);
-    const hg = ctx.createRadialGradient(len * 0.5, 0, bodyH * 0.2, len * 0.5, 0, bodyLen * 0.72);
-    hg.addColorStop(0, `rgba(249, 115, 22, ${0.44 * t})`);
-    hg.addColorStop(0.55, `rgba(239, 68, 68, ${0.18 * t})`);
+    const hg = ctx.createRadialGradient(len * 0.5, 0, bodyH * 0.2, len * 0.5, 0, bodyLen * 0.78);
+    hg.addColorStop(0, `rgba(249, 115, 22, ${0.52 * t})`);
+    hg.addColorStop(0.55, `rgba(239, 68, 68, ${0.22 * t})`);
     hg.addColorStop(1, 'rgba(239, 68, 68, 0)');
     ctx.fillStyle = hg;
     ctx.beginPath();
-    ctx.arc(len * 0.5, 0, bodyLen * 0.72, 0, Math.PI * 2);
+    ctx.arc(len * 0.5, 0, bodyLen * 0.78, 0, Math.PI * 2);
     ctx.fill();
   }
 
-  // Metallic leads with shadow and specular sheen
+  // Tinned metallic axial lead wires with shadow and specular sheen
   ctx.lineCap = 'round';
   ctx.strokeStyle = dark ? 'rgba(2, 6, 23, 0.45)' : 'rgba(15, 23, 42, 0.18)';
   ctx.lineWidth = 4.2;
   ctx.beginPath();
   ctx.moveTo(0, 1.4);
-  ctx.lineTo(lead, 1.4);
-  ctx.moveTo(lead + bodyLen, 1.4);
+  ctx.lineTo(lead + 2, 1.4);
+  ctx.moveTo(lead + bodyLen - 2, 1.4);
   ctx.lineTo(len, 1.4);
   ctx.stroke();
 
-  ctx.strokeStyle = dark ? '#cbd5e1' : '#475569';
+  ctx.strokeStyle = dark ? '#cbd5e1' : '#64748b';
   ctx.lineWidth = 2.8;
   ctx.beginPath();
   ctx.moveTo(0, 0);
-  ctx.lineTo(lead, 0);
-  ctx.moveTo(lead + bodyLen, 0);
+  ctx.lineTo(lead + 2, 0);
+  ctx.moveTo(lead + bodyLen - 2, 0);
   ctx.lineTo(len, 0);
   ctx.stroke();
 
-  ctx.strokeStyle = 'rgba(255, 255, 255, 0.48)';
+  ctx.strokeStyle = 'rgba(255, 255, 255, 0.52)';
   ctx.lineWidth = 0.9;
   ctx.beginPath();
   ctx.moveTo(1, -0.6);
-  ctx.lineTo(lead, -0.6);
-  ctx.moveTo(lead + bodyLen, -0.6);
+  ctx.lineTo(lead + 1, -0.6);
+  ctx.moveTo(lead + bodyLen - 1, -0.6);
   ctx.lineTo(len - 1, -0.6);
   ctx.stroke();
 
-  // Underside contact shadow
-  rrect(ctx, lead, -bodyH * 0.5 + 2.6, bodyLen, bodyH, 5.5);
+  // Underside contact shadow for ceramic dog-bone body
   ctx.fillStyle = dark ? 'rgba(2, 6, 23, 0.48)' : 'rgba(15, 23, 42, 0.22)';
+  rrect(ctx, lead, -bodyH * 0.5 + 2.6, capW, bodyH, 5);
+  ctx.fill();
+  rrect(ctx, lead + bodyLen - capW, -bodyH * 0.5 + 2.6, capW, bodyH, 5);
+  ctx.fill();
+  rrect(ctx, lead + capW * 0.7, -bodyH * 0.41 + 2.6, bodyLen - capW * 1.4, bodyH * 0.82, 3);
   ctx.fill();
 
-  // Cylindrical shaded ceramic body
-  const bg = ctx.createLinearGradient(0, -bodyH * 0.5, 0, bodyH * 0.5);
-  if (dark) {
-    bg.addColorStop(0, '#475569');
-    bg.addColorStop(0.26, '#334155');
-    bg.addColorStop(0.66, '#1e293b');
-    bg.addColorStop(1, '#0f172a');
-  } else {
-    bg.addColorStop(0, '#fffbeb');
-    bg.addColorStop(0.28, '#fef3c7');
-    bg.addColorStop(0.72, '#e7cfa1');
-    bg.addColorStop(1, '#b69560');
-  }
-  rrect(ctx, lead, -bodyH * 0.5, bodyLen, bodyH, 5.5);
-  ctx.fillStyle = bg;
+  // Authentic tan/beige ceramic axial resistor body (warms toward orange-red under Joule heating)
+  const cerGrad = ctx.createLinearGradient(0, -bodyH * 0.5, 0, bodyH * 0.5);
+  const hot = tempFrac > 0.4;
+  cerGrad.addColorStop(0, hot ? '#fed7aa' : '#fef3c7');
+  cerGrad.addColorStop(0.28, hot ? '#fdba74' : '#e7d5b5');
+  cerGrad.addColorStop(0.75, hot ? '#c2410c' : '#b89f78');
+  cerGrad.addColorStop(1, '#785a32');
+
+  // Dog-bone silhouette: narrower central barrel + bulged ceramic end-caps
+  const barrelX = lead + capW * 0.72;
+  const barrelW = Math.max(8, bodyLen - capW * 1.44);
+  const barrelH = bodyH * 0.82;
+  ctx.fillStyle = cerGrad;
+  rrect(ctx, barrelX, -barrelH * 0.5, barrelW, barrelH, 3);
+  ctx.fill();
+  rrect(ctx, lead, -bodyH * 0.5, capW, bodyH, 5);
+  ctx.fill();
+  rrect(ctx, lead + bodyLen - capW, -bodyH * 0.5, capW, bodyH, 5);
   ctx.fill();
 
-  // Machined metallic end-caps clipped cleanly
+  // 4 IEC color-code bands across the ceramic barrel
+  const bandW = Math.max(3.0, barrelW * 0.115);
+  const bandPositions = [0.14, 0.34, 0.54, 0.78];
   ctx.save();
+  rrect(ctx, barrelX, -barrelH * 0.5, barrelW, barrelH, 3);
   ctx.clip();
-  const capG = ctx.createLinearGradient(0, -bodyH * 0.5, 0, bodyH * 0.5);
-  capG.addColorStop(0, '#f1f5f9');
-  capG.addColorStop(0.32, '#94a3b8');
-  capG.addColorStop(0.8, '#475569');
-  capG.addColorStop(1, '#cbd5e1');
-  ctx.fillStyle = capG;
-  ctx.fillRect(lead, -bodyH * 0.5, capW, bodyH);
-  ctx.fillRect(lead + bodyLen - capW, -bodyH * 0.5, capW, bodyH);
-
-  // Subtle accent color collar strips inside end caps
-  ctx.fillStyle = rgbaFromHex(color, 0.72, color);
-  ctx.fillRect(lead + capW, -bodyH * 0.5, 2.8, bodyH);
-  ctx.fillRect(lead + bodyLen - capW - 2.8, -bodyH * 0.5, 2.8, bodyH);
-
-  // Inner ceramic zigzag trace
-  const innerL = lead + capW + 4.5;
-  const innerW = Math.max(8, bodyLen - (capW + 4.5) * 2);
-  const seg = innerW / (peaks + 1);
-  ctx.strokeStyle = toneColor(color, dark);
-  ctx.lineWidth = 1.65;
-  ctx.lineJoin = 'round';
-  ctx.beginPath();
-  ctx.moveTo(innerL, 0);
-  for (let i = 1; i <= peaks; i++) {
-    ctx.lineTo(innerL + seg * i, i % 2 === 1 ? -ampPx * 0.54 : ampPx * 0.54);
+  for (let bi = 0; bi < 4; bi++) {
+    const bx = barrelX + barrelW * bandPositions[bi];
+    ctx.fillStyle = bands[bi];
+    ctx.fillRect(bx, -barrelH * 0.5, bandW, barrelH);
   }
-  ctx.lineTo(innerL + innerW, 0);
-  ctx.stroke();
-
-  // Cylindrical specular sheen strip across whole resistor
-  ctx.fillStyle = dark ? 'rgba(255, 255, 255, 0.14)' : 'rgba(255, 255, 255, 0.42)';
-  ctx.fillRect(lead, -bodyH * 0.38, bodyLen, bodyH * 0.22);
+  // Cylindrical glossy highlight along upper ridge
+  ctx.fillStyle = 'rgba(255, 255, 255, 0.34)';
+  ctx.fillRect(barrelX, -barrelH * 0.38, barrelW, barrelH * 0.22);
   ctx.restore();
 
-  // Crisp perimeter border
-  rrect(ctx, lead, -bodyH * 0.5, bodyLen, bodyH, 5.5);
-  ctx.strokeStyle = dark ? rgbaFromHex(color, 0.88, color) : mixHex(color, [15, 23, 42], 0.22);
-  ctx.lineWidth = 1.65;
+  // Specular highlights on bulged end-caps
+  ctx.fillStyle = 'rgba(255, 255, 255, 0.34)';
+  rrect(ctx, lead + 1.5, -bodyH * 0.38, capW - 3, bodyH * 0.22, 2);
+  ctx.fill();
+  rrect(ctx, lead + bodyLen - capW + 1.5, -bodyH * 0.38, capW - 3, bodyH * 0.22, 2);
+  ctx.fill();
+
+  // Crisp ceramic contour strokes
+  ctx.strokeStyle = dark ? 'rgba(15, 23, 42, 0.82)' : 'rgba(120, 90, 50, 0.72)';
+  ctx.lineWidth = 1.25;
+  rrect(ctx, barrelX, -barrelH * 0.5, barrelW, barrelH, 3);
   ctx.stroke();
+  rrect(ctx, lead, -bodyH * 0.5, capW, bodyH, 5);
+  ctx.stroke();
+  rrect(ctx, lead + bodyLen - capW, -bodyH * 0.5, capW, bodyH, 5);
+  ctx.stroke();
+
+  // Optional diagonal rheostat / variable-resistor arrow
+  if (variable) {
+    const ax1 = len * 0.5 - bodyLen * 0.36;
+    const ay1 = bodyH * 0.78;
+    const ax2 = len * 0.5 + bodyLen * 0.36;
+    const ay2 = -bodyH * 0.78;
+    const aAng = Math.atan2(ay2 - ay1, ax2 - ax1);
+    ctx.strokeStyle = dark ? '#34d399' : '#047857';
+    ctx.fillStyle = dark ? '#34d399' : '#047857';
+    ctx.lineWidth = 2.0;
+    ctx.beginPath();
+    ctx.moveTo(ax1, ay1);
+    ctx.lineTo(ax2, ay2);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(ax2, ay2);
+    ctx.lineTo(ax2 - Math.cos(aAng - 0.45) * 7, ay2 - Math.sin(aAng - 0.45) * 7);
+    ctx.lineTo(ax2 - Math.cos(aAng + 0.45) * 7, ay2 - Math.sin(aAng + 0.45) * 7);
+    ctx.closePath();
+    ctx.fill();
+  }
   ctx.restore();
 
   if (label) {

@@ -217,14 +217,13 @@ export const GRADE9_CALIPER_MICROMETER = [
     guide: [
       'Kumpas modunda 0.05 mm duyarlılığı seç ve Büyüteç Penceresinde verniyer sıfır çizgisinin solunda kalan ana skala tam sayısını oku.',
       'Alt verniyer ölçeğinde ana skala çizgisiyle tam hizalanan (yeşil okla gösterilen) çakışan çizgiyi say ve 0.05 mm ile çarp.',
-      'Duyarlılığı 0.02 mm yapıp aynı nesneyi tekrar ölç: ölçüm hatasının (kuantizasyon farkının) nasıl küçüldüğünü karşılaştır.',
+      'Aynı nesneyi 0,02 mm duyarlılıkla tekrar ölç. İki ölçümün gerçek boyuttan mutlak farklarını karşılaştır. Daha küçük bölme her örnekte daha küçük hata verir mi?',
       'Mikrometre moduna geç: sabit kovan üzerindeki 0.5 mm yarım bölmeleri ve tamburdaki 0.01 mm çizgilerini toplayarak yüksek hassasiyetli okumayı doğrula.'
     ],
     steps: [
-      'Kumpas modunda 0.05 mm duyarlılığı seç ve Büyüteç Penceresinde verniyer sıfır çizgisinin solunda kalan ana skala tam sayısını oku.',
-      'Alt verniyer ölçeğinde ana skala çizgisiyle tam hizalanan (yeşil okla gösterilen) çakışan çizgiyi say ve 0.05 mm ile çarp.',
-      'Duyarlılığı 0.02 mm yapıp aynı nesneyi tekrar ölç: ölçüm hatasının (kuantizasyon farkının) nasıl küçüldüğünü karşılaştır.',
-      'Mikrometre moduna geç: sabit kovan üzerindeki 0.5 mm yarım bölmeleri ve tamburdaki 0.01 mm çizgilerini toplayarak yüksek hassasiyetli okumayı doğrula.'
+      'Tahmin Et: Aynı cismin uzunluğunu 0,05 mm kumpas, 0,02 mm kumpas ve 0,01 mm mikrometre ile ölçtüğünde ölçüm duyarlılığı ve hata payı nasıl değişir?',
+      'Gözle: Kumpas modunda ana skala tam sayısını ve yeşil okla çakışan verniyer çizgisini oku; ardından mikrometre moduna geçip 0,5 mm kovan çizgisi ile 0,01 mm tambur değerini topla.',
+      'Açıkla: Daha küçük bölme aralığının ölçüm hassasiyetini nasıl artırdığını ve her iki alette sıfır/çakışma okuma kuralını açıkla.'
     ],
     misconception: 'Kumpas okurken yalnızca verniyer sıfırının karşısındaki yaklaşık yerin yeterli olduğu veya mikrometrede sabit kovanın altındaki 0.5 mm çizgilerinin toplanmayacağı sanılır. Oysa verniyerde tam çakışan çizgi ondalık kısmı, mikrometrede ise 0.5 mm alt çizgisi yarım milimetre katkısını verir.',
     boundary: 'Sıcaklık genleşmesi, çene sıkma basıncı kaynaklı esneme ve sıfır hatası ihmal edilmiştir; okuma aletin teorik çözünürlüğüne yuvarlanır.',

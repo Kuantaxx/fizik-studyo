@@ -113,7 +113,7 @@ export function createGrade12Rig3D(sim) {
         const makeMassHanger = (colHex) => {
           const grp = new THREE.Group();
           const stirrup = new THREE.Mesh(vp.track(new THREE.BoxGeometry(0.18, 0.18, 0.40)), pbrMat(vp, 'brass'));
-          stirrup.position.y = 0;
+          grp.userData.stirrup = stirrup;
           const rod = new THREE.Mesh(vp.track(new THREE.CylinderGeometry(0.020, 0.020, 0.46, 12)), pbrMat(vp, 'steel'));
           rod.position.y = -0.32;
           addCalibratedMass(vp, grp, 0, -0.82, 0, 0.46, 0.36, 0.46, colHex);
@@ -212,11 +212,20 @@ export function createGrade12Rig3D(sim) {
           const N1 = M * CONST.g - N2;
 
           ctx.m1.visible = true;
-          ctx.m1.position.set(bx1, 0, 0);
-          ctx.m2.position.set(bx2, 0, 0);
           ctx.m2.rotation.z = 0;
           ctx.m1.scale.setScalar(clamp(0.76 + m1 * 0.025, 0.76, 1.28));
           ctx.m2.scale.setScalar(clamp(0.76 + m2 * 0.025, 0.76, 1.28));
+          // Separate nearby hangers in depth without moving the load along the beam.
+          const clearance = 0.23 * (ctx.m1.scale.x + ctx.m2.scale.x) + 0.02;
+          const dz = Math.abs(bx2 - bx1) < clearance ? clearance / 2 : 0;
+          ctx.m1.position.set(bx1, 0, dz);
+          ctx.m2.position.set(bx2, 0, -dz);
+          for (const hanger of [ctx.m1, ctx.m2]) {
+            const offset = hanger.position.z / hanger.scale.z;
+            const bracket = hanger.userData.stirrup;
+            bracket.position.z = -offset / 2;
+            bracket.scale.z = 1 + Math.abs(offset) / 0.40;
+          }
           ctx.comMarker.position.set(xcm3D, 0.0, 0.24);
           ctx.beamGroup.rotation.z = 0;
           if (ctx.arrN1 && ctx.arrN2) {

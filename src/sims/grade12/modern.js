@@ -61,7 +61,14 @@ function photoelectricReading(state) {
   const metal = METALS[state.metal] || METALS.Na;
   const ePhoton = CONST.hc_eVnm / state.lambda;
   const ekMax = Math.max(0, ePhoton - metal.W0);
-  const collectedFraction = ekMax > 0 ? clamp(1 + state.voltage / ekMax, 0, 1) : 0;
+  let collectedFraction = 0;
+  if (ekMax > 0 && state.voltage > -ekMax) {
+    // Deneysel fotoelektrik I–V eğrisi: V = −V_k'de 0, V = 0'da %65, V > 0'da doyuma yükselir
+    const zeroFrac = 0.65;
+    collectedFraction = state.voltage <= 0
+      ? zeroFrac * clamp(1 + state.voltage / ekMax, 0, 1)
+      : clamp(zeroFrac + (1 - zeroFrac) * (1 - Math.exp(-state.voltage / 1.0)), 0, 1);
+  }
   const currentMA = 12 * state.intensity / 100 * collectedFraction;
   return { metal, ePhoton, ekMax, currentMA };
 }
@@ -160,7 +167,7 @@ export const GRADE12_MODERN = [
     },
     render2D(lab, state) {
       const compact = lab.width < 650 && lab.height >= lab.width * 0.65;
-      lab.setView(0, compact ? -0.34 : -0.05, compact ? 9.5 : 12.6, '', compact ? 10.65 : 7.4);
+      lab.setView(0, compact ? -0.34 : -0.05, compact ? 8.5 : 12.6, '', compact ? 10.65 : 7.4);
       lab.drawStudioBay({ mode: 'modern' });
       const ctx = lab.ctx;
       const c = lab.colors;
@@ -856,12 +863,12 @@ export const GRADE12_MODERN = [
       addSolid(vp.track(new THREE.BoxGeometry(0.06, 0.06, 0.96)), darkMat, 0.25, 2.34, -0.48);
 
       const display = addInstrumentDisplay(vp, vp.simRoot, [0.25, 2.96, 0], 2.75);
+      const _simPtLight = new THREE.PointLight(0xa78bfa, 0.9, 10);
+      _simPtLight.position.set(1.8, 2.8, 2.4);
+      vp.simRoot.add(_simPtLight);
       const ctx3D = { stand, casing, flange, specPost, specBarrel, core, coreMat, beam, beamMat, beamOuterMat, pyroNeedle: pyroGauge?.needle, display };
       this._ctx3D = ctx3D;
       return ctx3D;
-    const _simPtLight = new THREE.PointLight(0xa78bfa, 0.9, 10);
-    _simPtLight.position.set(1.8, 2.8, 2.4);
-    vp.simRoot.add(_simPtLight);
     },
     update3D(vp, ctx3D, state) {
       if (!ctx3D?.coreMat) return;
@@ -1096,7 +1103,9 @@ export const GRADE12_MODERN = [
       if (state.electrons.length > 96) state.electrons.splice(0, state.electrons.length - 96);
     },
     render2D(lab, state) {
-      lab.setView(0, -0.22, 10.8);
+      // The lamp housing and gauge have a minimum size in screen pixels.
+      const stageHeight = lab.height - lab.insets.top - lab.insets.bottom;
+      lab.setView(0, 0, 8, '', stageHeight < 340 ? 7.45 : 6.95);
       lab.drawStudioBay({ mode: 'modern' });
       const ctx = lab.ctx;
       const c = lab.colors;
@@ -1488,7 +1497,7 @@ export const GRADE12_MODERN = [
           doorShouldOpen,
           currentMA,
           powerMW: doorShouldOpen ? 45 : 4,
-          status: doorShouldOpen ? 'Algılayıcı zayıf · Açma komutu' : 'Işın algılandı · Kapama komutu'
+          status: doorShouldOpen ? 'Işın kesildi (Açık)' : 'Işın algılandı (Kapalı)'
         };
       }
       if (state.uygulama === 'gunes') {
@@ -1833,7 +1842,7 @@ export const GRADE12_MODERN = [
         const poleBase = lab.toScreen(1.4, -2.65);
         const poleTop = lab.toScreen(1.4, 2.15);
         const armTip = lab.toScreen(0.15, 2.15);
-        studioArt.landscape(ctx,0,poleTop.y,lab.width,poleBase.y-poleTop.y,Number(state.isikSiddeti)<40,.32);
+        studioArt.landscape(ctx,0,0,lab.width,poleBase.y,Number(state.isikSiddeti)<40,.32);
         studioArt.surface(ctx,'asphalt',0,poleBase.y,lab.width,18,.45);
         ctx.save();
         studioArt.luminaire(ctx,poleBase,poleTop,armTip,info.lampOn);

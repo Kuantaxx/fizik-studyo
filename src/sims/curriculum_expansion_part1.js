@@ -205,7 +205,7 @@ export const G9_EXPANSION_SIMS = [
         visibleWhen: st => st.mode !== 'su',
         options: Object.entries(METALS_EXP).map(([value, m]) => ({ value, label: m.name }))
       },
-      { id: 'targetT', label: 'Hedef Sıcaklık', min: -6, max: 220, step: 2, default: 120, unit: '°C' },
+      { id: 'targetT', label: 'Hedef Sıcaklık', min: -6, max: 220, maxFor: st => st.mode === 'su' ? 20 : 220, step: 2, default: 120, unit: '°C' },
       { id: 'lengthM', label: 'İlk Uzunluk', min: 0.5, max: 2.0, step: 0.1, default: 1.0, unit: 'm', visibleWhen: st => st.mode === 'cubuk' }
     ],
     presets: [
@@ -221,12 +221,14 @@ export const G9_EXPANSION_SIMS = [
     },
     init(state) {
       state.animT = 0;
-      state.curT = effectiveTargetT(state);
+      state.targetT = effectiveTargetT(state);
+      state.curT = state.targetT;
       const mat = METALS_EXP[state.material] || METALS_EXP.aluminyum;
       state.ballY = gravesandeState(mat, state.curT).passes ? 1.0 : 0.0;
     },
     onControlChange(state) {
-      state.curT = effectiveTargetT(state);
+      state.targetT = effectiveTargetT(state);
+      state.curT = state.targetT;
       const mat = METALS_EXP[state.material] || METALS_EXP.aluminyum;
       state.ballY = gravesandeState(mat, state.curT).passes ? 1.0 : 0.0;
     },
@@ -503,7 +505,6 @@ export const G9_EXPANSION_SIMS = [
         ctx.lineTo(lakeX + lakeW, lakeY + skyH);
         ctx.closePath(); ctx.fill();
 
-        studioArt.landscape(ctx,lakeX,lakeY,lakeW,skyH,true,.86);
         // Kar yağışı (T <= 0)
         if (airT <= 0) {
           ctx.fillStyle = 'rgba(241, 245, 249, 0.85)';
@@ -788,7 +789,6 @@ export const G10_EXPANSION_SIMS = [
 
       // Ultra gerçekçi otoyol (ambulans) veya yüksek irtifa atmosfer (jet) sahnesi
       drawDopplerEnvironment(ctx, arenaX, arenaY, arenaW, arenaH, cy, vehicleKind, isSupersonic, true, t);
-      if(vehicleKind==='jet')studioArt.landscape(ctx,arenaX,arenaY,arenaW,arenaH,true,.38);
 
       // Yatay akustik eksen
       ctx.strokeStyle = 'rgba(148,163,184,0.22)';
@@ -1784,10 +1784,10 @@ export const G11_EXPANSION_SIMS = [
       const frac = state.swMode === 'desarj'
         ? Math.exp(-tCur / tauS)
         : (1 - Math.exp(-tCur / tauS));
-      const vLive = info.V * (state.swMode === 'desarj' ? frac : 1);
-      const qLive = info.Q_nC * (state.swMode === 'desarj' ? frac : 1);
-      const eLive = info.E_kVm * (state.swMode === 'desarj' ? frac : 1);
-      const uLive = info.U_nJ * (state.swMode === 'desarj' ? frac * frac : 1);
+      const vLive = info.V * frac;
+      const qLive = info.Q_nC * frac;
+      const eLive = info.E_kVm * frac;
+      const uLive = info.U_nJ * frac * frac;
       return {
         metrics: [
           { label: 'Sığa (C)', value: fmt(info.C_pF, 1), unit: 'pF' },
@@ -1842,7 +1842,7 @@ export const G11_EXPANSION_SIMS = [
       { color: PALETTE.emerald, label: 'Hız Vektörü (v)' }
     ],
     controls: [
-      { id: 'semiMajorAU', label: 'Yarı Büyük Eksen', min: 0.5, max: 3.0, step: 0.1, default: 1.4, unit: 'AU' },
+      { id: 'semiMajorAU', label: 'Yarı Büyük Eksen', min: 0.5, max: 4.0, step: 0.1, default: 1.4, unit: 'AU' },
       { id: 'ecc', label: 'Dışmerkezlik', min: 0.0, max: 0.70, step: 0.05, default: 0.45, unit: '' },
       {
         id: 'gokcismi',
@@ -1925,7 +1925,7 @@ export const G11_EXPANSION_SIMS = [
 
       const cx = obsX + obsW * 0.48;
       const cy = obsY + obsH * 0.52;
-      const aPx = Math.min(obsW * 0.38, obsH * 0.40) * (0.58 + 0.14 * a);
+      const aPx = Math.min(obsW * 0.38, obsH * 0.40) * (0.58 + 0.105 * a);
       const bPx = aPx * Math.sqrt(1 - e * e);
       const starX = cx + aPx * e;
 
@@ -2031,9 +2031,9 @@ export const G11_EXPANSION_SIMS = [
           xLabel: 'a (AU)',
           yLabel: 'T (yıl)',
           xMin: 0.5,
-          xMax: 3.0,
+          xMax: 4.0,
           yMin: 0,
-          yMax: 5.5,
+          yMax: 8.4,
           color: PALETTE.amber,
           curveFn: x => Math.pow(Math.max(0.2, x), 1.5),
           point: { x: a, y: T }

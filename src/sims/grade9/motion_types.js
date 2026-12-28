@@ -28,7 +28,7 @@ export const LUNAPARK_OBJECTS = [
     label: 'Teleferik Kabini',
     short: 'Teleferik',
     answer: 'otele',
-    trait: 'Yönü değişmeden hat boyunca yer değiştirir',
+    trait: 'Doğrultu koruyarak ilerler',
     hint: 'Kabinin üst ve alt noktaları birbirine paralel ve eşit düz yollar izliyor.'
   },
   {

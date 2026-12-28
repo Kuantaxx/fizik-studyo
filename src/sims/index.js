@@ -126,15 +126,8 @@ export function evidenceQuestion(sim) {
 }
 
 export function curriculumLabel(sim) {
-  if (sim.enrichmentOnly) return `${curriculumCode(sim)} · Derinleşme`;
-  if (sim.supportOnly) return `${curriculumCode(sim)} · Destekleme`;
   if (sim.supplementary) return 'Ek deney';
-  const base = curriculumCodes(sim).join(' / ');
-  if (sim.outcomeCode && sim.code.includes('-')) {
-    const suffix = sim.code.slice(sim.code.indexOf('-') + 1);
-    return `${base} (${suffix})`;
-  }
-  return base;
+  return curriculumCodes(sim).join(' / ');
 }
 
 export function enrichmentBadgeText(sim, { compact = false } = {}) {
@@ -159,39 +152,85 @@ export function supportBadgeText(sim, { compact = false } = {}) {
 }
 
 const TYMM_CLEAN_TITLES = {
+  'FİZ.9.1.1': 'Fizik ve Diğer Disiplinler',
   'FİZ.9.1.1-yontem': 'Bilimsel Yöntem ve Kontrollü Deney',
+  'FİZ.9.1.2': 'Fiziğin Alt Dalları',
+  'FİZ.9.2.1-kumpas': 'Kumpas ve Mikrometre',
+  'FİZ.9.2.4': 'Vektör Toplama ve Bileşenler',
+  'FİZ.9.2.6': 'Hareket Kavramları',
   'FİZ.9.3.2-uboru': 'U-Borusu ve Sıvı Basıncı',
+  'FİZ.9.3.3': 'Sıvı Basıncı ve Pascal İlkesi',
+  'FİZ.9.3.5': 'Kaldırma Kuvveti',
   'FİZ.9.3.5-tasirma': 'Taşırma Kabı ve Kaldırma Kuvveti',
+  'FİZ.9.3.5-zengin': 'Denizaltı ve Hava Kesesi Dengesi',
+  'FİZ.9.3.6': 'Kaldırma ve Sıvı Basınç Kuvveti',
+  'FİZ.9.3.7': 'Akışkanlarda Sürat ve Basınç',
   'FİZ.9.3.7-kanat': 'Kanat ve Çatıda Bernoulli İlkesi',
+  'FİZ.9.3.7-destek': 'İki Kâğıt Arasında Bernoulli',
+  'FİZ.9.4.1-genlesme': 'Isıl Genleşme ve Suyun Anomalisi',
+  'FİZ.9.4.2-zengin': 'Termometre Ölçeklendirme',
   'FİZ.9.4.4-buzsu': 'Buz–Su Karışımında Isıl Denge',
+  'FİZ.9.4.6': 'Katılarda Isı İletim Hızı',
+  'FİZ.9.4.6-zengin': 'Çok Katmanlı Isı Yalıtımı',
+  'FİZ.10.1.1': 'Sabit Hızlı Hareket',
   'FİZ.10.1.2': 'İvme ve Hız Değişimi',
-  'FİZ.10.1.3': 'Yatay Doğrultuda Sabit İvmeli Hareket Grafikleri',
+  'FİZ.10.1.3': 'Sabit İvmeli Hareket Grafikleri',
+  'FİZ.10.1.3-zengin': 'Çoklu Hareketli Grafikleri',
+  'FİZ.10.2.1-destek': 'İş ve Kinetik Enerji',
+  'FİZ.10.2.5': 'Enerji Kaynakları',
+  'FİZ.10.3.2-destek': 'Ohm Yasası Devresi',
+  'FİZ.10.3.4': 'Seri, Paralel ve Birleşik Dirençler',
   'FİZ.10.3.4-lamba': 'Lamba Parlaklığı ve Elektriksel Güç',
-  'FİZ.10.3.4-olcum': 'Ampermetre ve Voltmetre Bağlantısı',
+  'FİZ.10.3.4-olcum': 'Ampermetre ve Voltmetre',
+  'FİZ.10.3.4-zengin': 'Wheatstone Köprüsü',
+  'FİZ.10.3.4-destek': 'Seri ve Paralel Devre',
+  'FİZ.10.3.5': 'Seri ve Paralel Üreteçler',
+  'FİZ.10.4.1-zengin': 'Sarkaç ve Yay Periyodu',
+  'FİZ.10.4.2-destek': 'Dalga Boyu ve Genlik',
+  'FİZ.10.4.4-ortam': 'Ses ve Işığın Yayılması',
   'FİZ.10.4.6-ses': 'Ses Dalgaları ve Rezonans',
   'FİZ.11.1.1': 'Serbest Düşme',
   'FİZ.11.1.1-vakum': 'Vakumda Serbest Düşme',
-  'FİZ.11.1.2': 'Yer Çekimi İvmesi Ölçümü',
-  'FİZ.11.1.2-dusey': 'Düşey Doğrultuda Serbest Düşme ve İlk Hız',
-  'FİZ.11.1.3': 'İki Boyutta Sabit İvmeli Hareket: Yatay İlk Hız',
-  'FİZ.11.1.3-egik': 'İki Boyutta Sabit İvmeli Hareket: Eğik İlk Hız',
+  'FİZ.11.1.2': 'Yer Çekimi İvmesi',
+  'FİZ.11.1.2-dusey': 'Düşey Serbest Düşme',
+  'FİZ.11.1.2-zengin': 'Gezegenlerde Çekim İvmesi',
+  'FİZ.11.1.2-destek': 'Serbest Düşme Grafikleri',
+  'FİZ.11.1.3': 'İki Boyutta Hareket: Yatay',
+  'FİZ.11.1.3-egik': 'İki Boyutta Hareket: Eğik',
+  'FİZ.11.1.3-zengin': 'Hareketli Referansta Düşme',
   'FİZ.11.1.5-asansor': 'Asansörde Dinamometre',
   'FİZ.11.1.6': 'Statik ve Kinetik Sürtünme',
-  'FİZ.11.1.7': 'Sürtünme Kuvveti ve Temas Alanı',
+  'FİZ.11.1.7': 'Sürtünme ve Temas Alanı',
   'FİZ.11.1.10-yatay': 'Yatay Viraj',
+  'FİZ.11.1.10-zengin': 'Sürtünmeli Eğimli Viraj',
   'FİZ.11.1.9-konik': 'Konik Sarkaç',
   'FİZ.11.1.9-silindir': 'Döner Silindir',
+  'FİZ.11.2.1-elektroskop': 'Elektriklenme ve Elektroskop',
+  'FİZ.11.2.4-zengin': 'Manyetik Maddeler',
+  'FİZ.11.2.7': 'Elektromıknatıslar',
   'FİZ.11.2.8-paralel': 'Paralel Teller Arası Manyetik Kuvvet',
   'FİZ.11.2.11-ray': 'Manyetik Alanda Kayan Çubuk',
-  'FİZ.11.2.13-iletim': 'Elektrik İletim Hattı ve Transformatör',
+  'FİZ.11.2.13-iletim': 'Elektrik İletim Hattı',
   'FİZ.11.3.3': 'Küresel Aynalarda Özel Işınlar',
   'FİZ.11.3.4': 'Küresel Aynalarda Odak ve Görüntü',
-  'FİZ.11.3.8': 'Prizmalar ve Birleşik Sistemlerde Işın Yolu',
+  'FİZ.11.3.5-zengin': 'Yanal Kayma ve Refraktometre',
+  'FİZ.11.3.8': 'Prizmalarda Işın Yolu',
   'FİZ.11.3.9': 'Merceklerde Odak ve Görüntü',
-  'FİZ.11.3.10': 'Merceklerde Görüntü ve Büyüteç',
+  'FİZ.11.3.10': 'Mercekler ve Büyüteç',
   'FİZ.11.3.10-goz': 'Göz Kusurları ve Mercekler',
-  'FİZ.12.2.1': 'Yay Sabiti Deneyi',
-  'FİZ.12.2.2': 'Yay Sabiti ve Geri Çağırıcı Kuvvet'
+  'FİZ.12.1.3-zengin': 'Balistik Sarkaç',
+  'FİZ.12.1.4-zengin': 'Su Roketi',
+  'FİZ.12.2.1': 'Yay Sabiti',
+  'FİZ.12.2.1-destek': 'Yay Kuvveti ve Uzama',
+  'FİZ.12.2.2': 'Yay Sabiti ve Geri Çağırıcı Kuvvet',
+  'FİZ.12.2.2-zengin': 'Seri ve Paralel Yaylar',
+  'FİZ.12.2.6-zengin': 'Elektrikli ve Benzinli Araç Verimi',
+  'FİZ.12.3.3': 'Çift Yarıkta Girişim',
+  'FİZ.12.3.4': 'Tek Yarıkta Kırınım',
+  'FİZ.12.3.5-zengin': 'Işığın Polarizasyonu',
+  'FİZ.12.4.2-compton': 'Compton ve de Broglie',
+  'FİZ.12.4.2-destek': 'Fotoelektrik Eşik Enerjisi',
+  'FİZ.12.4.3': 'Fotosel ve Fotodiyot'
 };
 
 // Minimum logical width of workbenches with fixed-size readouts or scales.

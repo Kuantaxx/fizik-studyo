@@ -317,8 +317,8 @@ export const GRADE12_SUPPORT_SIMS = [
       const b = sampleBounds(curveFn, 1, 5, [0, tNet]);
       return {
         metrics: [
-          { label: 'Sol Tork (τ₁)', value: fmt(tLeft, 1), unit: 'N·m (+)' },
-          { label: 'Sağ Tork (τ₂)', value: fmt(tRight, 1), unit: 'N·m (−)' },
+          { label: 'Sol Tork (τ₁)', value: `+${fmt(tLeft, 1)}`, unit: 'N·m' },
+          { label: 'Sağ Tork (τ₂)', value: `−${fmt(tRight, 1)}`, unit: 'N·m' },
           { label: 'Net Tork (τ_net)', value: fmt(tNet, 1), unit: 'N·m' },
           { label: 'Durum', value: balanced ? 'DENGEDE' : tNet > 0 ? 'SOLA DÖNER' : 'SAĞA DÖNER', unit: '' }
         ],
@@ -540,7 +540,7 @@ export const GRADE12_SUPPORT_SIMS = [
           { value: 'stiff', label: 'Sert Yay' }
         ]
       },
-      { id: 'rowIdx', label: 'Tablo ölçüm satırı', min: 1, max: 5, step: 1, default: 3, unit: '. satır' },
+      { id: 'rowIdx', integer: true, label: 'Tablo ölçüm satırı', min: 1, max: 5, step: 1, default: 3, unit: '. satır' },
       { id: 'extraLoadN', label: 'İnce ek kuvvet', min: 0, max: 10, step: 1, default: 0, unit: 'N' }
     ],
     presets: [
@@ -1294,7 +1294,7 @@ export const GRADE12_SUPPORT_SIMS = [
     controls: [
       { id: 'coins', label: 'Ödeme', min: 50, max: 600, step: 25, default: 375, unit: 'kr' },
       { id: 'billKurus', label: 'Min. fatura', min: 150, max: 400, step: 25, default: 250, unit: 'kr' },
-      { id: 'photonCount', label: 'Foton / kişi sayısı', min: 1, max: 5, step: 1, default: 3, unit: 'adet' }
+      { id: 'photonCount', integer: true, label: 'Foton / kişi sayısı', min: 1, max: 5, step: 1, default: 3, unit: 'adet' }
     ],
     presets: [
       { label: 'Yetersiz Bakiye', values: { coins: 200, billKurus: 250, photonCount: 5 } },
@@ -1334,10 +1334,10 @@ export const GRADE12_SUPPORT_SIMS = [
       const relCurrent = unlocked ? (nPh / 5) * 100 : 0;
       return {
         metrics: [
-          { label: 'Para Üstü / E_k', value: fmt(eK, 2), unit: `eV (${fmt(eK * 100, 0)} kr)` },
-          { label: 'Foton / Ödeme', value: fmt(eF, 2), unit: `eV (${fmt(coins, 0)} kr)` },
-          { label: 'Eşik / Fatura', value: fmt(e0, 2), unit: `eV (${fmt(bill, 0)} kr)` },
-          { label: 'Kopan Elektron', value: String(ejected), unit: `adet · fotoakım %${fmt(relCurrent, 0)}` },
+          { label: 'Para Üstü / E_k', value: fmt(eK, 2), unit: 'eV' },
+          { label: 'Foton / Ödeme', value: fmt(eF, 2), unit: 'eV' },
+          { label: 'Eşik / Fatura', value: fmt(e0, 2), unit: 'eV' },
+          { label: 'Kopan Elektron', value: String(ejected), unit: 'adet' },
           { label: 'Göreli Elektron Hızı', value: fmt(relSpeed, 2), unit: 'br' }
         ],
         headers: ['Ödeme (kr / eV)', 'Min. Fatura (kr / eV)', 'Foton Sayısı', 'Durum', 'E_k (eV)', 'Elektron'],
@@ -1807,54 +1807,32 @@ export const GRADE12_SUPPORT_SIMS = [
 
       const wireTopR = conducting ? '#22c55e' : (dark ? '#64748b' : '#475569');
       const wireRet = conducting ? (dark ? '#38bdf8' : '#0284c7') : (dark ? '#64748b' : '#475569');
+      const batWPos = lab.toWorld(cxL, bMidY);
+      const batHalfW = clamp((batH * 0.5) / lab.scale, 0.48, 0.72);
+      const lampWPos = lab.toWorld(cxR, bMidY);
+      const rBulbW = clamp(lampR / lab.scale, 0.28, 0.38);
+      const bulbCenterY = lampWPos.y + rBulbW * 0.56;
+      const bulbSockY = bulbCenterY - 1.42 * rBulbW;
+      const bulbSockL = lampWPos.x - 0.82 * rBulbW;
+      const bulbSockR = lampWPos.x + 0.82 * rBulbW;
+      const topYW = lab.toWorld(cxR, cyT).y;
+      const botYW = lab.toWorld(cxR, cyB).y;
 
-      drawWirePath(lab, [toW(cxL, bMidY - batH * 0.5 - 4), toW(cxL, cyT), toW(dMidX - dHalf, cyT)], '#ef4444', 3.0);
-      drawWirePath(lab, [toW(dMidX + dHalf, cyT), toW(cxR, cyT), toW(cxR, bMidY - lampR)], wireTopR, 3.0);
-      drawWirePath(lab, [toW(cxR, bMidY + lampR), toW(cxR, cyB), toW(dMidX + rHalf, cyB)], wireRet, 3.0);
-      drawWirePath(lab, [toW(dMidX - rHalf, cyB), toW(cxL, cyB), toW(cxL, bMidY + batH * 0.5)], wireRet, 3.0);
+      drawWirePath(lab, [[batWPos.x, batWPos.y + batHalfW], toW(cxL, cyT), toW(dMidX - dHalf, cyT)], '#ef4444', 3.0);
+      drawWirePath(lab, [toW(dMidX + dHalf, cyT), [bulbSockL, topYW], [bulbSockL, bulbSockY]], wireTopR, 3.0);
+      drawWirePath(lab, [[bulbSockR, bulbSockY], [bulbSockR, botYW], toW(dMidX + rHalf, cyB)], wireRet, 3.0);
+      drawWirePath(lab, [toW(dMidX - rHalf, cyB), toW(cxL, cyB), [batWPos.x, batWPos.y - batHalfW]], wireRet, 3.0);
 
       if (conducting) {
         const chevSpd = clamp(0.45 + iMa * 0.045, 0.45, 3.0);
-        lab.drawCurrentChevrons([toW(cxL, bMidY - batH * 0.5 - 6), toW(cxL, cyT), toW(dMidX - dHalf - 4, cyT)], chevSpd, '#fde047', t);
-        lab.drawCurrentChevrons([toW(dMidX + dHalf + 4, cyT), toW(cxR, cyT), toW(cxR, bMidY - lampR - 4)], chevSpd, '#fde047', t);
-        lab.drawCurrentChevrons([toW(cxR, bMidY + lampR + 4), toW(cxR, cyB), toW(dMidX + rHalf + 4, cyB)], chevSpd, '#fde047', t);
-        lab.drawCurrentChevrons([toW(dMidX - rHalf - 4, cyB), toW(cxL, cyB), toW(cxL, bMidY + batH * 0.5 + 4)], chevSpd, '#fde047', t);
+        lab.drawCurrentChevrons([[batWPos.x, batWPos.y + batHalfW + 0.06], toW(cxL, cyT), toW(dMidX - dHalf - 4, cyT)], chevSpd, '#fde047', t);
+        lab.drawCurrentChevrons([toW(dMidX + dHalf + 4, cyT), [bulbSockL, topYW], [bulbSockL, bulbSockY + 0.06]], chevSpd, '#fde047', t);
+        lab.drawCurrentChevrons([[bulbSockR, bulbSockY - 0.06], [bulbSockR, botYW], toW(dMidX + rHalf + 4, cyB)], chevSpd, '#fde047', t);
+        lab.drawCurrentChevrons([toW(dMidX - rHalf - 4, cyB), toW(cxL, cyB), [batWPos.x, batWPos.y - batHalfW - 0.06]], chevSpd, '#fde047', t);
       }
 
-      // Vertical cylindrical DC battery on left rail
-      const batTop = bMidY - batH * 0.5;
-      const capH = batH * 0.34;
-      const bodyG = ctx.createLinearGradient(cxL - batW * 0.5, 0, cxL + batW * 0.5, 0);
-      bodyG.addColorStop(0, '#334155');
-      bodyG.addColorStop(0.32, '#94a3b8');
-      bodyG.addColorStop(0.68, '#1e293b');
-      bodyG.addColorStop(1, '#0f172a');
-      ctx.fillStyle = bodyG;
-      rrect(ctx, cxL - batW * 0.5, batTop + capH - 2, batW, batH - capH + 2, 3.5);
-      ctx.fill();
-      const topCapG = ctx.createLinearGradient(cxL - batW * 0.5, 0, cxL + batW * 0.5, 0);
-      topCapG.addColorStop(0, '#dc2626');
-      topCapG.addColorStop(0.35, '#f87171');
-      topCapG.addColorStop(1, '#7f1d1d');
-      ctx.fillStyle = topCapG;
-      rrect(ctx, cxL - batW * 0.5, batTop, batW, capH, 3);
-      ctx.fill();
-      ctx.strokeStyle = dark ? 'rgba(226,232,240,0.48)' : 'rgba(15,23,42,0.58)';
-      ctx.lineWidth = 1;
-      rrect(ctx, cxL - batW * 0.5, batTop, batW, batH, 3.5);
-      ctx.stroke();
-      ctx.fillStyle = '#eab308';
-      ctx.strokeStyle = '#713f12';
-      ctx.lineWidth = 0.8;
-      rrect(ctx, cxL - batW * 0.25, batTop - 4.5, batW * 0.5, 4.5, 1.5);
-      ctx.fill();
-      ctx.stroke();
-      richText(ctx, '+', cxL, batTop + capH * 0.52, `800 9.0px ${FONT_MONO}`, '#fef2f2');
-      richText(ctx, '−', cxL, batTop + batH - (batH - capH) * 0.44, `800 9.4px ${FONT_MONO}`, '#e2e8f0');
-      drawPill(ctx, cxL + (compact ? 32 : 40), bMidY, `${fmt(v, 1)} V`, '#ef4444', dark, { fontSize: compact ? 7.6 : 9.0, height: 17, padX: 6, mono: true });
-
-      // Interactive handle on battery to adjust voltage
-      const batWPos = lab.toWorld(cxL, bMidY);
+      // Unified studio cylindrical DC battery on left rail
+      lab.drawBattery(batWPos.x, batWPos.y, { voltage: v, label: `${fmt(v, 1)} V`, halfH: batHalfW });
       lab.registerHandle('voltage', batWPos.x, batWPos.y, (_wx, wy) => {
         const vNew = 3.0 + (wy - 1.4) * 1.6;
         st.voltage = clamp(Math.round(vNew * 5) / 5, 0, 6);
@@ -1968,42 +1946,14 @@ export const GRADE12_SUPPORT_SIMS = [
         conducting ? toneColor('#22c55e', dark) : toneColor('#ef4444', dark)
       );
 
-      // Shaded incandescent filament lamp on right rail
+      // Unified studio incandescent lamp seated in E27 brass-terminal socket on right rail
       const glow = conducting ? clamp(0.28 + iMa / 70, 0.28, 0.96) : 0;
-      if (glow > 0) {
-        const rg = ctx.createRadialGradient(cxR, bMidY, lampR * 0.3, cxR, bMidY, lampR * 2.15);
-        rg.addColorStop(0, rgbaFromHex('#fef08a', glow * 0.72));
-        rg.addColorStop(0.55, rgbaFromHex('#facc15', glow * 0.28));
-        rg.addColorStop(1, 'rgba(250,204,21,0)');
-        ctx.fillStyle = rg;
-        ctx.beginPath();
-        ctx.arc(cxR, bMidY, lampR * 2.15, 0, Math.PI * 2);
-        ctx.fill();
-      }
-      const bulbG = ctx.createRadialGradient(cxR - lampR * 0.3, bMidY - lampR * 0.3, 2, cxR, bMidY, lampR);
-      bulbG.addColorStop(0, conducting ? '#fef9c3' : (dark ? '#475569' : '#f8fafc'));
-      bulbG.addColorStop(1, conducting ? '#facc15' : (dark ? '#1e293b' : '#cbd5e1'));
-      ctx.fillStyle = bulbG;
-      ctx.strokeStyle = conducting ? '#ca8a04' : '#64748b';
-      ctx.lineWidth = 2.0;
-      ctx.beginPath();
-      ctx.arc(cxR, bMidY, lampR, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.stroke();
-      ctx.strokeStyle = conducting ? '#ffffff' : (dark ? '#64748b' : '#475569');
-      ctx.lineWidth = conducting ? 1.8 : 1.2;
-      ctx.beginPath();
-      ctx.moveTo(cxR, bMidY - lampR + 2);
-      ctx.lineTo(cxR - 5, bMidY - 5);
-      ctx.lineTo(cxR + 5, bMidY);
-      ctx.lineTo(cxR - 5, bMidY + 5);
-      ctx.lineTo(cxR, bMidY + lampR - 2);
-      ctx.stroke();
-      richText(ctx, conducting ? `${fmt(iMa, 1)} mA` : 'SÖNÜK', cxR - lampR - 6, bMidY, `700 ${compact ? 7.2 : 8.4}px ${FONT_MONO}`, conducting ? toneColor('#eab308', dark) : '#94a3b8', 'right');
+      lab.drawIncandescentBulb(lampWPos.x, bulbCenterY, rBulbW, glow, { label: '' });
+      richText(ctx, conducting ? `${fmt(iMa, 1)} mA` : 'SÖNÜK', cxR - lampR - 14, bMidY, `700 ${compact ? 7.2 : 8.4}px ${FONT_MONO}`, conducting ? toneColor('#eab308', dark) : '#94a3b8', 'right');
 
       const [wrL, wyB] = toW(dMidX - rHalf, cyB);
       const [wrR] = toW(dMidX + rHalf, cyB);
-      drawResistorSymbol(lab, wrL, wyB, wrR, wyB, '', { color: '#f59e0b', peaks: 5, ampPx: compact ? 5.8 : 7.6 });
+      drawResistorSymbol(lab, wrL, wyB, wrR, wyB, '', { color: '#f59e0b', ohmVal: res });
       richText(ctx, `R = ${fmt(res, 0)} Ω`, dMidX, cyB + (compact ? 11 : 14), `700 ${compact ? 7.3 : 8.5}px ${FONT_MONO}`, toneColor('#f59e0b', dark));
 
       drawBrassPin(ctx, cxL, cyT, 3.0, 'brass');

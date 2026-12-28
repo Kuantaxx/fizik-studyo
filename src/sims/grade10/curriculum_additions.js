@@ -8,6 +8,7 @@
 import { CONST, clamp, fmt } from '../../core/math.js';
 import { PALETTE, drawRichCtxText, measureRichText } from '../../core/canvas2d.js';
 import { drawSimSprite } from '../realistic_sprites.js';
+import { drawWirePath } from '../enrichment_helpers.js';
 
 const DEG2RAD = Math.PI / 180;
 
@@ -76,32 +77,7 @@ function drawBadge(ctx, x, y, text, color, isDark) {
 }
 
 function drawWire(lab, pts, color = null, width = 3.0) {
-  const ctx = lab.ctx;
-  const screenPts = pts.map(([wx, wy]) => lab.toScreen(wx, wy));
-  if (screenPts.length < 2) return;
-  const trace = (oy = 0) => {
-    ctx.beginPath();
-    screenPts.forEach((p, i) => {
-      if (i === 0) ctx.moveTo(p.x, p.y + oy);
-      else ctx.lineTo(p.x, p.y + oy);
-    });
-  };
-  ctx.save();
-  ctx.lineJoin = 'round';
-  ctx.lineCap = 'round';
-  trace(1.6);
-  ctx.strokeStyle = lab.isDark ? 'rgba(2, 6, 23, 0.44)' : 'rgba(15, 23, 42, 0.16)';
-  ctx.lineWidth = width + 1.6;
-  ctx.stroke();
-  trace(0);
-  ctx.strokeStyle = color || lab.colors.metal;
-  ctx.lineWidth = width;
-  ctx.stroke();
-  trace(-0.45);
-  ctx.strokeStyle = 'rgba(255, 255, 255, 0.28)';
-  ctx.lineWidth = Math.max(0.7, width * 0.26);
-  ctx.stroke();
-  ctx.restore();
+  drawWirePath(lab, pts, color, width);
 }
 
 /* ---------------------------------------------------------------------------

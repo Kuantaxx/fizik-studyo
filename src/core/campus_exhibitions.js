@@ -3345,7 +3345,7 @@ function applyHallAtmosphere(T, scene, expo, accentColor) {
   };
 }
 
-export function openCampusExhibition(exhibitionId, { onClose, onOpenSim, onOpenRelatedHall, relatedHallLabel = '👤 Bilim İnsanları Müzesi →', onOpenScientist, initialExhibit = 0 } = {}) {
+export function openCampusExhibition(exhibitionId, { onClose, onOpenSim, onOpenRelatedHall, relatedHallLabel = 'Bilim İnsanları Müzesi →', onOpenScientist, initialExhibit = 0 } = {}) {
   const expo = CAMPUS_EXHIBITIONS[exhibitionId];
   if (!expo) return false;
   ensureExhibitionStyles();
@@ -3399,10 +3399,10 @@ export function openCampusExhibition(exhibitionId, { onClose, onOpenSim, onOpenR
       </div>
       <div class="ce-top-actions">
         <div class="ce-progress-pill" data-ce-progress>Eser <strong>1 / ${expo.exhibits.length}</strong></div>
-        <button type="button" class="ce-tour-btn" id="ceTourBtn" aria-pressed="false" title="Eserler arasında sesli rehberli otomatik turu başlat (T)">🎧 Rehberli Tur</button>
+        <button type="button" class="ce-tour-btn" id="ceTourBtn" aria-pressed="false" title="Eserler arasında sesli rehberli otomatik turu başlat (T)"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-2px;margin-right:4px"><path d="M3 18v-6a9 9 0 0 1 18 0v6"/><path d="M21 19a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3zM3 19a2 2 0 0 0 2 2h1a2 2 0 0 0 2-2v-3a2 2 0 0 0-2-2H3z"/></svg>Rehberli Tur</button>
         <button type="button" class="ce-audio-btn" id="ceAudioBtn" aria-pressed="false" title="Ekin sesli rehberini başlat veya durdur (S)">
           <img src="assets/ekin_avatar.webp" alt="Ekin" width="30" height="30" />
-          <span data-ce-audio-lbl>🔊 Eseri Dinle</span>
+          <span data-ce-audio-lbl>Eseri Dinle</span>
         </button>
         ${onOpenRelatedHall ? `<button type="button" class="ce-tour-btn" id="ceRelatedHallBtn" title="İlgili sergi salonuna geç"></button>` : ''}
         <button type="button" class="ce-close" id="ceCloseBtn" aria-label="Kampüse dön">✕ Kampüse Dön</button>
@@ -3416,7 +3416,7 @@ export function openCampusExhibition(exhibitionId, { onClose, onOpenSim, onOpenR
           <span class="ce-pill ce-pill-muted" data-ce-tag></span>
         </div>
         <img data-ce-img src="" alt="" style="cursor:zoom-in;" />
-        <button type="button" class="ce-zoom-btn" id="ceZoomBtn" aria-label="Görseli tam ekran incele">🔍 Tam Ekran</button>
+        <button type="button" class="ce-zoom-btn" id="ceZoomBtn" aria-label="Görseli tam ekran incele"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-2px;margin-right:4px"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/><line x1="11" y1="8" x2="11" y2="14"/><line x1="8" y1="11" x2="14" y2="11"/></svg>Tam Ekran</button>
       </div>
       <div class="ce-placard-head">
         <h3 data-ce-title></h3>
@@ -3520,7 +3520,7 @@ export function openCampusExhibition(exhibitionId, { onClose, onOpenSim, onOpenR
     if (tourAdvanceTimer) { clearTimeout(tourAdvanceTimer); tourAdvanceTimer = 0; }
     tourBtn.classList.remove('is-active');
     tourBtn.setAttribute('aria-pressed', 'false');
-    tourBtn.textContent = '🎧 Rehberli Tur';
+    tourBtn.innerHTML = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-2px;margin-right:4px"><path d="M3 18v-6a9 9 0 0 1 18 0v6"/><path d="M21 19a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3zM3 19a2 2 0 0 0 2 2h1a2 2 0 0 0 2-2v-3a2 2 0 0 0-2-2H3z"/></svg>Rehberli Tur';
     if (!keepStatus && !isSpeaking) audioStatus.textContent = '';
   }
 
@@ -3536,13 +3536,13 @@ export function openCampusExhibition(exhibitionId, { onClose, onOpenSim, onOpenR
       isSpeaking = playing;
       audioBtn.classList.toggle('is-playing', playing);
       audioBtn.setAttribute('aria-pressed', String(playing));
-      audioLbl.textContent = state === 'loading' ? '⏳ Ses hazırlanıyor…' : playing ? '⏹ Anlatımı Durdur' : '🔊 Eseri Dinle';
+      audioLbl.textContent = state === 'loading' ? 'Ses hazırlanıyor…' : playing ? 'Anlatımı Durdur' : 'Eseri Dinle';
       if (state === 'playing') {
-        audioStatus.textContent = guidedTour ? '🎧 Rehberli tur · Ekin anlatıyor…' : '🎙️ Ekin sesli anlatıyor…';
+        audioStatus.textContent = guidedTour ? 'Rehberli tur · Ekin anlatıyor…' : 'Ekin sesli anlatıyor…';
       } else if (state === 'ended' && guidedTour) {
         const nextIdx = nextVisibleExhibit(1, false);
         if (nextIdx !== null && nextIdx > activeIdx) {
-          audioStatus.textContent = '🎧 Sonraki esere geçiliyor…';
+          audioStatus.textContent = 'Sonraki esere geçiliyor…';
           tourAdvanceTimer = setTimeout(() => {
             tourAdvanceTimer = 0;
             if (!guidedTour || !dlg.isConnected) return;

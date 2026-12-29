@@ -43,36 +43,9 @@ export function resolveDopplerVehicle(aracChoice, vSourceMs) {
 }
 
 /** Draws an atmospheric highway (ambulance) or high-altitude stratosphere (jet) backdrop. */
-export function drawDopplerEnvironment(ctx, x, y, w, h, cy, vehicleKind, isSupersonic, dark, t = 0) {
+export function drawDopplerEnvironment(ctx, x, y, w, h, cy, vehicleKind, _isSupersonic, dark, _t = 0) {
   if (vehicleKind === 'ambulans') {
-    // Dusk/evening acoustic highway test track
     const roadTop = cy + 16;
-    const skyGrad = ctx.createLinearGradient(0, y, 0, roadTop);
-    if (dark) {
-      skyGrad.addColorStop(0, '#040b18');
-      skyGrad.addColorStop(0.62, '#0c1d38');
-      skyGrad.addColorStop(1, '#162d4f');
-    } else {
-      skyGrad.addColorStop(0, '#38bdf8');
-      skyGrad.addColorStop(0.65, '#bae6fd');
-      skyGrad.addColorStop(1, '#e0f2fe');
-    }
-    ctx.fillStyle = skyGrad;
-    ctx.fillRect(x, y, w, Math.max(0, roadTop - y));
-
-    // Distant subtle horizon hills / skyline silhouette
-    ctx.fillStyle = dark ? 'rgba(15, 29, 52, 0.85)' : 'rgba(100, 149, 196, 0.35)';
-    ctx.beginPath();
-    ctx.moveTo(x, roadTop);
-    for (let px = 0; px <= w; px += 28) {
-      const hill = 6 + Math.sin(px * 0.018) * 5 + Math.cos(px * 0.041) * 3;
-      ctx.lineTo(x + px, roadTop - hill);
-    }
-    ctx.lineTo(x + w, roadTop);
-    ctx.closePath();
-    ctx.fill();
-
-    // Textured asphalt road surface
     const roadH = Math.max(24, y + h - roadTop);
     const roadGrad = ctx.createLinearGradient(0, roadTop, 0, roadTop + roadH);
     roadGrad.addColorStop(0, dark ? '#1e293b' : '#475569');
@@ -81,7 +54,6 @@ export function drawDopplerEnvironment(ctx, x, y, w, h, cy, vehicleKind, isSuper
     ctx.fillStyle = roadGrad;
     ctx.fillRect(x, roadTop, w, roadH);
 
-    // Road shoulder highlight line
     ctx.strokeStyle = dark ? 'rgba(148, 163, 184, 0.35)' : 'rgba(226, 232, 240, 0.55)';
     ctx.lineWidth = 1.5;
     ctx.beginPath();
@@ -89,7 +61,6 @@ export function drawDopplerEnvironment(ctx, x, y, w, h, cy, vehicleKind, isSuper
     ctx.lineTo(x + w, roadTop + 2);
     ctx.stroke();
 
-    // Dashed highway center markings
     const laneY = roadTop + Math.min(24, roadH * 0.36);
     ctx.strokeStyle = 'rgba(248, 250, 252, 0.32)';
     ctx.lineWidth = 2.2;
@@ -99,47 +70,6 @@ export function drawDopplerEnvironment(ctx, x, y, w, h, cy, vehicleKind, isSuper
     ctx.lineTo(x + w - 8, laneY);
     ctx.stroke();
     ctx.setLineDash([]);
-  } else {
-    // High-altitude stratospheric flight corridor
-    const skyGrad = ctx.createLinearGradient(0, y, 0, y + h);
-    if (dark) {
-      skyGrad.addColorStop(0, '#020612');
-      skyGrad.addColorStop(0.45, isSupersonic ? '#0f172a' : '#081832');
-      skyGrad.addColorStop(0.85, isSupersonic ? '#1b1429' : '#0c2344');
-      skyGrad.addColorStop(1, '#050d1c');
-    } else {
-      skyGrad.addColorStop(0, '#0369a1');
-      skyGrad.addColorStop(0.55, '#38bdf8');
-      skyGrad.addColorStop(1, '#bae6fd');
-    }
-    ctx.fillStyle = skyGrad;
-    ctx.fillRect(x, y, w, h);
-
-    // Soft high-altitude cirrus cloud wisps with subtle parallax drift
-    ctx.save();
-    for (let i = 0; i < 6; i++) {
-      const drift = ((t * (12 + i * 4)) % (w + 180));
-      const cx = x + w + 90 - drift;
-      const cyCloud = y + 26 + ((i * 53) % Math.max(40, h - 56));
-      const rx = 56 + (i % 3) * 28;
-      const ry = 8 + (i % 2) * 5;
-      const cg = ctx.createRadialGradient(cx, cyCloud, 2, cx, cyCloud, rx);
-      cg.addColorStop(0, dark ? 'rgba(186, 230, 253, 0.09)' : 'rgba(255, 255, 255, 0.36)');
-      cg.addColorStop(1, 'rgba(255, 255, 255, 0)');
-      ctx.fillStyle = cg;
-      ctx.beginPath();
-      ctx.ellipse(cx, cyCloud, rx, ry, 0, 0, Math.PI * 2);
-      ctx.fill();
-    }
-    ctx.restore();
-  }
-
-  // Subtle acoustic measurement grid overlay
-  ctx.strokeStyle = dark ? 'rgba(148,163,184,0.07)' : 'rgba(15,23,42,0.08)';
-  ctx.lineWidth = 1;
-  const gridStep = Math.max(40, Math.round(w / 12));
-  for (let gx = x + gridStep; gx < x + w; gx += gridStep) {
-    ctx.beginPath(); ctx.moveTo(gx, y); ctx.lineTo(gx, y + h); ctx.stroke();
   }
 }
 

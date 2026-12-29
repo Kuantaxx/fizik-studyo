@@ -5,7 +5,10 @@ const T=window.THREE,pi=Math.PI
 const rigs=[]
 export function rig(index,files){
  const i=index%2
- return rigs[i]??=Promise.all([fetch('./detail/pose'+i+'.json').then(r=>r.json()),files('pose'+i)])
+ return rigs[i]??=Promise.all([fetch('./detail/pose'+i+'.json').then(r=>{
+  if(!r.ok)throw new Error('Poz dosyası yüklenemedi ('+r.status+'): pose'+i)
+  return r.json()
+ }),files('pose'+i)])
  .then(([meta,data])=>({...meta,frames:new Float32Array(data),size:meta.bones*12}))
 }
 export function skin(mat,palette,key,face=-1){

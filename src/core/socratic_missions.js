@@ -1,6 +1,6 @@
 import { studySheet } from './study_sheet.js';
 import { CONST, craneLift } from './math.js';
-import { curriculumLabel, evidenceQuestion, isControlVisible } from '../sims/index.js';
+import { curriculumLabel, evidenceQuestion, isControlVisible } from '../sims/meta_helpers.js';
 import { formatMathHTML } from './canvas2d.js';
 
 /**

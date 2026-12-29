@@ -79,6 +79,12 @@ export function createMeasurementBook() {
     clear,
     retry,
     download,
+    annotate(record, text) {
+      if (!records.includes(record)) return false;
+      if (text.trim()) record.reflection = text;
+      else delete record.reflection;
+      return persist(notebook, records);
+    },
     saveNotes: () => persist(completed, notes)
   };
 }
@@ -99,6 +105,7 @@ export function renderBookList(list, code) {
       const head = document.createElement('strong');
       head.textContent = s?.name ?? r.title;
       item.append(head, document.createElement('br'), document.createTextNode(r.value ?? ''));
+      if (r.reflection) item.append(document.createElement('br'), document.createTextNode('Gözlemim · ' + r.reflection));
       return item;
     })
   );

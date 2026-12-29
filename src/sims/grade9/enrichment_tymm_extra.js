@@ -1166,9 +1166,9 @@ export const GRADE9_ENRICHMENT_EXTRA_SIMS = [
           ctx.moveTo(cx + glassW * 0.5, ty);
           ctx.lineTo(cx + glassW * 0.5 + (isFixed ? 10 : 6), ty);
           ctx.stroke();
-          if (tc === -40 || tc === 0 || tc === 100 || tc === 140) {
+          if ((tc === -40 || tc === 0 || tc === 100 || tc === 140) && (lab.width >= 440 || th.wx > -3.5)) {
             ctx.fillStyle = dark ? '#e2e8f0' : '#0f172a';
-            drawRichText(ctx, th.fmtTick(tc), cx + glassW * 0.5 + 13, ty, 9.5, '700', 'left');
+            drawRichText(ctx, th.fmtTick(tc), cx + glassW * 0.5 + (lab.width < 440 ? 9 : 13), ty, lab.width < 440 ? 8.8 : 9.5, '700', 'left');
           }
         }
 
@@ -1209,8 +1209,8 @@ export const GRADE9_ENRICHMENT_EXTRA_SIMS = [
       drawBore(pRef.x, 1.0, PALETTE.cyan);
       drawBore(pUser.x, tubeArea, PALETTE.red);
       lab.queueLabel('+10 °C Yükselme (ΔV Sabit)', compX, 2.45, { color: PALETTE.emerald, size: 11, bold: true });
-      lab.queueLabel('Ref: 1,0 mm²', compX - 1.2, -2.55, { color: PALETTE.cyan, plain: true, size: 10 });
-      lab.queueLabel(`A = ${fmt(tubeArea, 1)} mm²`, compX + 1.2, -2.55, { color: PALETTE.red, plain: true, size: 10 });
+      lab.queueLabel('Ref: 1,0 mm²', compX - 1.2, -2.55, { color: PALETTE.cyan, size: 10 });
+      lab.queueLabel(`A = ${fmt(tubeArea, 1)} mm²`, compX + 1.2, -2.55, { color: PALETTE.red, size: 10 });
     }
   },
 

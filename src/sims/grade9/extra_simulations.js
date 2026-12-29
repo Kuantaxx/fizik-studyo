@@ -253,18 +253,33 @@ export const GRADE9_EXTRA_SIMS = [
       ctx.fill();
       ctx.stroke();
 
-      // Brushed stainless backing rod & horizontal dual rubber-jaw clamps holding both arms
+      // Brushed stainless backing rod & horizontal dual rubber-jaw clamps with brass thumbscrews
       const pRodTop = S(0, topY + 1);
       const pRodBot = S(0, benchY);
-      ctx.fillStyle = isDark ? 'rgba(148, 163, 184, 0.22)' : 'rgba(100, 116, 139, 0.22)';
-      ctx.fillRect(pRodTop.x - 2.5, pRodTop.y, 5, pRodBot.y - pRodTop.y);
+      const rodGrad = ctx.createLinearGradient(pRodTop.x - 3, 0, pRodTop.x + 3, 0);
+      rodGrad.addColorStop(0, isDark ? '#475569' : '#64748b');
+      rodGrad.addColorStop(0.5, isDark ? '#cbd5e1' : '#e2e8f0');
+      rodGrad.addColorStop(1, isDark ? '#334155' : '#475569');
+      ctx.fillStyle = rodGrad;
+      ctx.fillRect(pRodTop.x - 3, pRodTop.y, 6, pRodBot.y - pRodTop.y);
       for (const cy of [16, 44]) {
         const cL = S(-armX - tubeR - 1.2, cy);
         const cR = S(armX + tubeR + 1.2, cy);
-        ctx.fillStyle = isDark ? 'rgba(148, 163, 184, 0.34)' : 'rgba(100, 116, 139, 0.32)';
-        ctx.fillRect(cL.x, cL.y - 1.5, cR.x - cL.x, 3);
-        ctx.fillStyle = isDark ? '#475569' : '#475569';
-        drawRoundedRect(ctx, pRodTop.x - 4, cL.y - 3.5, 8, 7, 1.5);
+        const clampGrad = ctx.createLinearGradient(0, cL.y - 2, 0, cL.y + 2);
+        clampGrad.addColorStop(0, isDark ? '#94a3b8' : '#cbd5e1');
+        clampGrad.addColorStop(1, isDark ? '#334155' : '#475569');
+        ctx.fillStyle = clampGrad;
+        ctx.fillRect(cL.x, cL.y - 2, cR.x - cL.x, 4);
+        ctx.fillStyle = isDark ? '#334155' : '#475569';
+        drawRoundedRect(ctx, pRodTop.x - 5, cL.y - 4.5, 10, 9, 2);
+        ctx.fill();
+        const knobGrad = ctx.createRadialGradient(pRodTop.x - 1, cL.y - 1, 0.5, pRodTop.x, cL.y, 3.6);
+        knobGrad.addColorStop(0, '#fef08a');
+        knobGrad.addColorStop(0.65, '#d97706');
+        knobGrad.addColorStop(1, '#78350f');
+        ctx.fillStyle = knobGrad;
+        ctx.beginPath();
+        ctx.arc(pRodTop.x, cL.y, 3.2, 0, Math.PI * 2);
         ctx.fill();
       }
 
@@ -318,7 +333,7 @@ export const GRADE9_EXTRA_SIMS = [
       // Glass tube interior background
       ctx.save();
       drawTubeClip();
-      ctx.fillStyle = isDark ? 'rgba(30, 41, 59, 0.55)' : 'rgba(241, 245, 249, 0.78)';
+      ctx.fillStyle = isDark ? 'rgba(30, 41, 59, 0.55)' : 'rgba(241, 245, 249, 0.58)';
       ctx.fill();
       ctx.clip();
 
@@ -1567,9 +1582,9 @@ export const GRADE9_EXTRA_SIMS = [
         ctx.stroke();
       }
       const maxCatchFillH = (bTop - bBot - 0.2) * 0.92;
-      ctx.fillStyle = isDark ? 'rgba(226, 232, 240, 0.72)' : 'rgba(15, 23, 42, 0.65)';
+      ctx.fillStyle = isDark ? 'rgba(226, 232, 240, 0.78)' : 'rgba(15, 23, 42, 0.72)';
       ctx.font = '600 9px "JetBrains Mono", ui-monospace, monospace';
-      ctx.textAlign = 'left';
+      ctx.textAlign = 'right';
       ctx.textBaseline = 'middle';
       for (let lit = 1; lit <= 3; lit++) {
         const pt = S(bCx + bW * 0.5, bBot + (lit / 3) * maxCatchFillH);
@@ -1577,7 +1592,7 @@ export const GRADE9_EXTRA_SIMS = [
         ctx.moveTo(pt.x - 8, pt.y);
         ctx.lineTo(pt.x - 2, pt.y);
         ctx.stroke();
-        ctx.fillText(`${lit}L`, pt.x + 4, pt.y);
+        ctx.fillText(`${lit}L`, pt.x - 10, pt.y);
       }
       ctx.fillStyle = isDark ? 'rgba(255, 255, 255, 0.08)' : 'rgba(255, 255, 255, 0.28)';
       ctx.fillRect(pVTR.x - 7, pVTR.y + 8, 3, Math.max(0, pVBR.y - pVTR.y - 16));
@@ -1846,17 +1861,7 @@ export const GRADE9_EXTRA_SIMS = [
       ctx.save();
       // Açık hava / rüzgâr tüneli gökyüzü katmanı
       {
-        const pSkyTL = S(-7.6, 4.9);
-        const pSkyBR = S(7.6, -4.4);
-        ctx.save();
-        ctx.globalAlpha = isDark ? 0.34 : 0.44;
-        drawSkyBackdrop(ctx, pSkyTL.x, pSkyTL.y, pSkyBR.x - pSkyTL.x, pSkyBR.y - pSkyTL.y, {
-          mode: isRoof && st.vAir > 22 ? 'storm' : 'daylight',
-          t: st.flowT || 0,
-          dark: isDark,
-          radius: 10
-        });
-        ctx.restore();
+        // Arka plan kaldırıldı (temiz stüdyo tuvali)
       }
 
       // Pressure color wash (Low pressure cool blue above, high pressure warm amber below)
@@ -2303,10 +2308,10 @@ export const GRADE9_EXTRA_SIMS = [
     probe: {
       question: 'Isıca yalıtılmış bir kapta 0 °C sıcaklıktaki suyun içine 0 °C sıcaklıktaki bir parça buz konulursa sistemde ne gerçekleşir?',
       options: [
-        'Buzun bir kısmı erir.',
-        'Suyun bir kısmı donar.',
+        'Buzun bir kısmı eriyerek suya karışır.',
+        'Suyun bir kısmı donarak buza dönüşür.',
         'Isı alışverişi olmaz, denge korunur.',
-        'Karışımın sıcaklığı düşer.'
+        'Karışımın sıcaklığı sıfırın altına iner.'
       ],
       correct: 2,
       explanation: 'Isı alışverişinin gerçekleşebilmesi için maddeler arasında sıcaklık farkı bulunması gerekir. Her iki madde de 0 °C sıcaklıkta olduğundan net ısı akışı gerçekleşmez ve hâl değişimi olmaz.'

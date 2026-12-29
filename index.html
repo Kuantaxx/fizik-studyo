@@ -2,6 +2,22 @@
 <html lang="tr" data-theme="okul-lab">
 <head>
   <meta charset="UTF-8" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-7B4Gb18FuzOnQ5u4fresQ3/4qAHjzRkJPusbDCU6iR0=' 'sha256-EFHKr1wzdk+Cl7Xf834emw4Y9SAc8tGfWk+v4SyXBbo=' 'sha256-uMOR++NmTKkiCKAQC7vVE15LUO6uJ6q7GbKozVfNYgE=' 'sha256-8bHZbfscVhXsJPYn8DuFogf7IqIU5h2rDM91CV10m2I='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob:; worker-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'" />
+  <base href="/" />
+  <script>
+    // The preload scanner needs the root before scripts run. Retain subfolder and file launches.
+    var appDirectory = new URL(location.href);
+    appDirectory.pathname = appDirectory.pathname.replace(/\/(?:9|10|11|12)-sinif\/.*$/, '/');
+    document.querySelector('base').href = new URL('.', appDirectory).href;
+    try {
+      var spaRedir = sessionStorage.getItem('tymm_spa_redirect');
+      if (spaRedir) {
+        sessionStorage.removeItem('tymm_spa_redirect');
+        history.replaceState(null, '', new URL(spaRedir, document.querySelector('base').href).href);
+      }
+    } catch (e) {}
+  </script>
+  <link rel="canonical" href="https://kuantaxx.github.io/fizik-studyo/" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <meta name="color-scheme" content="dark light" />
   <meta name="theme-color" content="#f5f7f9" />
@@ -34,22 +50,21 @@
       document.head.appendChild(ml);
     }
   </script>
-  <link rel="icon" href="favicon.ico" sizes="any" />
-  <link rel="icon" href="assets/icon_app.svg" type="image/svg+xml" />
-  <link rel="apple-touch-icon" href="assets/apple-touch-icon.png" />
-  <link rel="stylesheet" href="css/studio.css?v=9.46.236" />
-  <link rel="stylesheet" href="css/catalog.css?v=9.46.236" />
-  <link rel="stylesheet" href="css/studio-responsive.css?v=9.46.236" />
-  <link rel="stylesheet" href="css/home-tf7.css?v=9.46.236" />
-  <link rel="stylesheet" href="css/home-optik.css?v=9.46.236" />
-  <link rel="stylesheet" href="css/student-home.css?v=9.46.236" />
-  <link rel="stylesheet" href="css/zirve-shell.css?v=9.46.236" />
-  <link rel="preload" as="style" href="css/zirve.css?v=9.46.236" id="zirveStyles" />
-  <link rel="stylesheet" href="css/studio-presentation.css?v=9.46.236" />
-  <link rel="stylesheet" href="css/studio-experiment.css?v=9.46.236" />
-  <link rel="stylesheet" href="css/workspace-tf7.css?v=9.46.236" />
-  <link rel="stylesheet" href="css/workspace-precision.css?v=9.46.236" />
-  <link rel="stylesheet" href="css/zirve-workspace.css?v=9.46.236" />
+  <link rel="icon" href="favicon.ico?v=9.46.259" sizes="16x16 24x24 32x32 48x48 64x64 128x128 256x256" />
+  <link rel="icon" href="assets/icon_app.svg?v=9.46.259" sizes="any" type="image/svg+xml" />
+  <link rel="apple-touch-icon" href="assets/apple-touch-icon.png?v=9.46.259" />
+  <link rel="preload" as="font" type="font/woff2" href="vendor/fonts/archivo-latin-ext-standard-normal.woff2" crossorigin />
+  <link rel="preload" as="image" type="image/webp" href="assets/zirve/scope.webp" imagesrcset="assets/zirve/covers-800/scope.webp 800w, assets/zirve/scope.webp 1817w" imagesizes="(max-width: 760px) min(185vw, 970px), (max-aspect-ratio: 4/3) max(100vw, 142vh), 100vw" fetchpriority="high" />
+  <link rel="stylesheet" href="css/studio.css?v=9.46.259" />
+  <link rel="stylesheet" href="css/catalog.css?v=9.46.259" />
+  <link rel="stylesheet" href="css/studio-responsive.css?v=9.46.259" />
+  <link rel="stylesheet" href="css/zirve-shell.css?v=9.46.259" />
+  <link rel="preload" as="style" href="css/zirve.css?v=9.46.259" id="zirveStyles" />
+  <link rel="stylesheet" href="css/studio-presentation.css?v=9.46.259" />
+  <link rel="stylesheet" href="css/studio-experiment.css?v=9.46.259" />
+  <link rel="stylesheet" href="css/workspace-tf7.css?v=9.46.259" />
+  <link rel="stylesheet" href="css/workspace-precision.css?v=9.46.259" />
+  <link rel="stylesheet" href="css/zirve-workspace.css?v=9.46.259" />
   <script>
     // Compatibility shims for older classroom browsers (Safari 14/iPadOS 14).
     if (!Object.hasOwn) {
@@ -809,12 +824,22 @@
       <span id="timelineEventBadge" class="count-badge hidden">0</span>
     </button>
     <div id="legendDock" class="stage-legend" aria-label="Gösterge Açıklamaları"></div>
+    <div id="relatedSlot">
+      <button type="button" id="btnRelatedExperiments" aria-haspopup="dialog" aria-label="İlgili deneyler" title="İlgili deneyler">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="5" cy="12" r="2.5"/><circle cx="19" cy="5" r="2.5"/><circle cx="19" cy="19" r="2.5"/><path d="M7.5 12H9c4 0 2-7 6-7h1.5M9 12c4 0 2 7 6 7h1.5"/></svg>
+        <span class="related-label">İlgili deneyler</span><span class="related-number"></span><span class="related-topic"></span>
+      </button>
+    </div>
     <details class="sim-menu sim-menu-up" id="experimentToolsMenu">
       <summary aria-label="Diğer deney kontrolleri" title="Diğer deney kontrolleri">
         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/></svg>
       </summary>
       <div class="sim-menu-panel">
-        <div id="compactTransportTools" hidden></div>
+        <div id="compactTransportTools" hidden>
+          <button type="button" id="efCompactBtn" class="t-btn" aria-expanded="false" aria-controls="efCard">
+            <img width="26" height="26" alt="" src="assets/fiz-portrait.webp"> Ekin ve Fiz
+          </button>
+        </div>
         <button type="button" id="btnStep" class="t-btn" title="Tek Adım İlerle">Tek adım</button>
         <label class="sim-menu-field">Gözlemci Çerçevesi
           <select id="observerFrameSelect" class="tb-select">
@@ -854,6 +879,7 @@
         <option value="anadolu">Anadolu Lisesi (Ortak)</option>
         <option value="fen">Fen Lisesi (Ek Kapsam)</option>
         <option value="destek">Destek Deneyleri</option>
+        <option value="derin">Derinleşme Deneyleri</option>
         <option value="zengin">Zenginleştirme Deneyleri</option>
       </select>
     </div>
@@ -888,7 +914,7 @@
 
       <div class="modal-tabs" role="tablist" aria-label="Deney Defteri Sekmeleri">
         <button type="button" class="m-tab active" data-tab="tymm" role="tab" tabindex="0" aria-selected="true" aria-controls="tab-tymm">1. Süreç ve Bağlam</button>
-        <button type="button" class="m-tab" data-tab="data" role="tab" tabindex="-1" aria-selected="false" aria-controls="tab-data">2. Veri Tablosu</button>
+        <button type="button" class="m-tab" data-tab="data" role="tab" tabindex="-1" aria-selected="false" aria-controls="tab-data">2. Defterim</button>
         <button type="button" class="m-tab" data-tab="probe" role="tab" tabindex="-1" aria-selected="false" aria-controls="tab-probe">3. Kavram Yoklaması</button>
       </div>
 
@@ -924,6 +950,13 @@
           <button id="bookRetry" class="t-btn" type="button" hidden>Kaydı yeniden dene</button>
           <ol id="bookEntries"></ol>
         </details>
+        <section id="bookReflection" aria-label="Ekin ve Fiz ile ölçümlerim" hidden>
+          <div class="book-speaker"><img src="assets/ekin_avatar.webp" width="32" height="32" alt=""><div><b>Ekin</b><p id="bookQuestion"></p></div></div>
+          <div class="book-speaker"><img src="assets/fiz-portrait.webp" width="32" height="32" alt=""><div><b>Fiz</b><p id="bookCompare"></p></div></div>
+          <label for="bookObservation" id="bookReflectionPrompt">Hangi gözlem ilk tahminini değiştirdi?</label>
+          <textarea id="bookObservation" rows="2" maxlength="600" placeholder="İki ölçümde fark ettiğin değişimi yaz…"></textarea>
+          <small role="status" id="bookObservationStatus"></small>
+        </section>
         <div class="data-toolbar">
           <div class="measurement-table-label">
             <h3>Kaydedilen ölçümler</h3>
@@ -1149,7 +1182,7 @@
 
     if (location.protocol === 'file:') {
       const s = document.createElement('script');
-      s.src = 'vendor/app-bundle.js?v=9.46.236';
+      s.src = 'vendor/app-bundle.js?v=9.46.259';
       s.onerror = () => {
         showStartupNotice(
           'Uygulama paketi yüklenemedi. Finder’da Fizik-Stüdyo.command dosyasını çift tıklayarak yerel sunucuyla açabilirsiniz.',
@@ -1158,14 +1191,14 @@
       };
       document.body.appendChild(s);
     } else {
-      import('./vendor/esm/app.js?v=9.46.236')
-        .catch(() => import('./src/core/app.js?v=9.46.236'))
+      import('./vendor/esm/app.js?v=9.46.259')
+        .catch(() => import('./src/core/app.js?v=9.46.259'))
         .catch((error) => {
           console.error('Fizik Laboratuvarı başlatılamadı', error);
           showStartupNotice('Uygulama dosyaları yüklenemedi. Sayfayı yeniden yükleyin.', 'Yeniden yükle', location.href);
         });
     }
   </script>
-  <script src="src/core/workspace_precision.js?v=9.46.236" defer></script>
+  <script src="src/core/workspace_precision.js?v=9.46.259" defer></script>
 </body>
 </html>

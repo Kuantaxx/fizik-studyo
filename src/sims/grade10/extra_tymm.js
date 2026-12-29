@@ -976,9 +976,9 @@ export const GRADE10_EXTRA_TYMM = [
         ctx.fillRect(pTop.x - 2, gate.y - 4, gate.x - pTop.x - 6, 8);
         ctx.fillStyle = passed ? '#80dec9' : '#d0aa74';
         ctx.fillRect(pTop.x + 2, gate.y - 1, gate.x - pTop.x - 10, 2);
-        if (tw > 9) {
+        if (tw > 14) {
           ctx.font = '600 8px "JetBrains Mono", monospace';
-          ctx.fillText(String(index + 1), pTop.x + 2, gate.y - 6);
+          ctx.fillText(String(index + 1), pTop.x + 2, index === 3 ? gate.y - 14 : gate.y - 6);
         }
       }
 
@@ -1824,7 +1824,7 @@ export const GRADE10_EXTRA_TYMM = [
         type: 'select',
         default: 'led',
         options: [
-          { value: 'led', label: 'Işık Diyodu (%80)' },
+          { value: 'led', label: 'Işık Diyodu — LED (%35)' },
           { value: 'incandescent', label: 'Akkor Lamba (%10)' },
           { value: 'heater', label: 'Isıtıcı (%95)' }
         ]
@@ -1836,10 +1836,10 @@ export const GRADE10_EXTRA_TYMM = [
       { label: 'Güneş + Diyot', values: { source: 'solar', P_in: 800, loadType: 'led' } }
     ],
     probe: {
-      question: 'Giriş gücü 500 W olan bir sistemde %75 verimle elektrik üretilip %80 verimli bir ışık diyodu lambaya aktarılırsa, ışık gücü ve toplam ısı kaybı sırasıyla kaç W olur?',
-      options: ['300 W ışık, 200 W ısı', '375 W ışık, 125 W ısı', '400 W ışık, 100 W ısı', '250 W ışık, 250 W ısı'],
+      question: 'Giriş gücü 500 W olan bir sistemde %80 verimle elektrik üretilip %35 ışık etkinliğine sahip bir LED lambaya aktarılırsa, görünür ışık gücü ve toplam ısı kaybı sırasıyla kaç W olur?',
+      options: ['140 W ışık, 360 W ısı', '280 W ışık, 220 W ısı', '400 W ışık, 100 W ısı', '350 W ışık, 150 W ısı'],
       correct: 0,
-      explanation: 'Elektrik gücü P_el = 500·0,75 = 375 W. Işık diyodu gücü P_ışık = 375·0,80 = 300 W. Toplam ısı kaybı = 500 - 300 = 200 W (enerji korunur).'
+      explanation: 'Elektrik gücü P_el = 500·0,80 = 400 W. LED görünür ışık gücü P_ışık = 400·0,35 = 140 W. Toplam ısı kaybı = 500 - 140 = 360 W (enerji korunur).'
     },
     init(state) {
       state.phase = 0;
@@ -1850,7 +1850,7 @@ export const GRADE10_EXTRA_TYMM = [
     update(state, dt) {
       const step = Math.min(0.05, Math.max(0, Number(dt) || 0));
       const srcEta = state.source === 'hydro' ? 0.78 : (state.source === 'wind' ? 0.42 : 0.22);
-      const loadEta = state.loadType === 'led' ? 0.80 : (state.loadType === 'incandescent' ? 0.10 : 0.95);
+      const loadEta = state.loadType === 'led' ? 0.35 : (state.loadType === 'incandescent' ? 0.10 : 0.95);
       const pUseful = state.P_in * srcEta * loadEta;
       const pLoss = state.P_in - pUseful;
       state.phase += step * (1.2 + state.P_in / 400);
@@ -1865,7 +1865,7 @@ export const GRADE10_EXTRA_TYMM = [
       lab.drawStudioBay({ mode: 'mechanics' });
 
       const sourceEta = { hydro: 0.78, wind: 0.42, solar: 0.22 }[state.source] ?? 0.78;
-      const loadEta = { led: 0.80, incandescent: 0.10, heater: 0.95 }[state.loadType] ?? 0.80;
+      const loadEta = { led: 0.35, incandescent: 0.10, heater: 0.95 }[state.loadType] ?? 0.35;
       const input = clamp(Number(state.P_in) || 500, 100, 1000);
       const electrical = input * sourceEta;
       const useful = electrical * loadEta;
@@ -1883,7 +1883,7 @@ export const GRADE10_EXTRA_TYMM = [
       const heatCol = dark ? '#fb923c' : '#c2410c';
 
       const srcTitle = { hydro: 'Hidroelektrik Baraj', wind: 'Rüzgâr Türbini', solar: 'Fotovoltaik Panel' }[state.source] || 'Kaynak';
-      const loadTitle = { led: 'Işık Diyodu (%80)', incandescent: 'Akkor Lamba (%10)', heater: 'Elektrikli Isıtıcı (%95)' }[state.loadType] || 'Alıcı';
+      const loadTitle = { led: 'Işık Diyodu — LED (%35)', incandescent: 'Akkor Lamba (%10)', heater: 'Elektrikli Isıtıcı (%95)' }[state.loadType] || 'Alıcı';
 
       // Unified Flagship Studio Stage Layout
       const L = getStageLayout(lab, { headerH: 50, footerH: 58, padX: 16, padY: 10, gap: 10 });
@@ -2493,7 +2493,7 @@ export const GRADE10_EXTRA_TYMM = [
     },
     measure(state) {
       const srcEta = state.source === 'hydro' ? 0.78 : (state.source === 'wind' ? 0.42 : 0.22);
-      const loadEta = state.loadType === 'led' ? 0.80 : (state.loadType === 'incandescent' ? 0.10 : 0.95);
+      const loadEta = state.loadType === 'led' ? 0.35 : (state.loadType === 'incandescent' ? 0.10 : 0.95);
       const P_in = state.P_in;
       const P_el = P_in * srcEta;
       const P_useful = P_el * loadEta;
@@ -4203,7 +4203,7 @@ export const GRADE10_EXTRA_TYMM = [
       'Açıkla: Geleneksel akım yönü ile elektronların ve iyonların hareket yönlerini ayırt et; sürüklenme hızı ile elektrik alanı etkisini karşılaştır.'
     ],
     misconception: 'Metal telde elektrik akımı ışık hızıyla giden elektronlardan oluşur yanılgısı; elektrik alanı çok hızlı yayılır ancak elektronların sürüklenme hızı v_d saniyede milimetrenin kesri kadardır.',
-    boundary: 'Bakır tel için kesit alanı A = 1 mm² ve serbest elektron yoğunluğu n = 8.5×10²⁸ m⁻³ alınmıştır.',
+    boundary: 'Bakır tel için kesit alanı A = 1 mm² ve serbest elektron yoğunluğu n = 8,5×10²⁸ m⁻³ alınmıştır.',
     legend: [
       { color: PALETTE.blue, label: 'Elektron / Anyon' },
       { color: PALETTE.red, label: 'Pozitif İyon' },
@@ -7661,22 +7661,36 @@ export const GRADE10_EXTRA_TYMM = [
     controls: [
       {
         id: 'scenario',
-        label: 'Yansıma Türü',
+        label: 'Yansıma / Geçiş Türü',
         type: 'select',
         default: 'fixed',
         options: [
           { value: 'fixed', label: 'Sabit Uçta Yansıma' },
-          { value: 'free', label: 'Serbest Uçta Yansıma' }
+          { value: 'free', label: 'Serbest Uçta Yansıma' },
+          { value: 'thin2thick', label: 'İnce Yay → Kalın Yay' },
+          { value: 'thick2thin', label: 'Kalın Yay → İnce Yay' }
+        ]
+      },
+      {
+        id: 'polarity',
+        label: 'Atma Yönü',
+        type: 'select',
+        default: 'up',
+        options: [
+          { value: 'up', label: 'Baş Yukarı (+)' },
+          { value: 'down', label: 'Baş Aşağı (−)' }
         ]
       },
       { id: 'F', label: 'Germe Kuvveti', min: 10, max: 100, step: 1, default: 36, unit: 'N' },
       { id: 'mu1', label: 'Birim Uzunluk Kütlesi', min: 0.1, max: 1.0, step: 0.01, default: 0.25, unit: 'kg/m' }
     ],
     presets: [
-      { label: 'Sabit Uçta Yansıma', values: { scenario: 'fixed', F: 36, mu1: 0.25 } },
-      { label: 'Serbest Uçta Yansıma', values: { scenario: 'free', F: 36, mu1: 0.25 } },
-      { label: 'Yüksek Gerilim', values: { scenario: 'fixed', F: 81, mu1: 0.25 } },
-      { label: 'Ağır Tel', values: { scenario: 'free', F: 36, mu1: 0.64 } }
+      { label: 'Sabit Uçta Yansıma', values: { scenario: 'fixed', polarity: 'up', F: 36, mu1: 0.25 } },
+      { label: 'Serbest Uçta Yansıma', values: { scenario: 'free', polarity: 'up', F: 36, mu1: 0.25 } },
+      { label: 'İnce → Kalın Yay', values: { scenario: 'thin2thick', polarity: 'up', F: 36, mu1: 0.25 } },
+      { label: 'Kalın → İnce Yay', values: { scenario: 'thick2thin', polarity: 'up', F: 36, mu1: 0.25 } },
+      { label: 'Yüksek Gerilim', values: { scenario: 'fixed', polarity: 'up', F: 81, mu1: 0.25 } },
+      { label: 'Ağır Tel', values: { scenario: 'free', polarity: 'up', F: 36, mu1: 0.64 } }
     ],
     probe: {
       question: 'Germe kuvveti F = 36 N ve birim uzunluk kütlesi μ = 0,25 kg/m olan gergin bir telde oluşturulan atmanın yayılma sürati kaç m/s’dir?',
@@ -7976,19 +7990,26 @@ export const GRADE10_EXTRA_TYMM = [
       );
     },
     measure(state) {
-      const { v1, rCoef } = stringPulse(state);
+      const { v1, rCoef, isJunction } = stringPulse(state);
       const isFree = state.scenario === 'free';
+      const label = state.scenario === 'thin2thick'
+        ? 'İnce → Kalın Yay'
+        : state.scenario === 'thick2thin'
+          ? 'Kalın → İnce Yay'
+          : isFree ? 'Serbest Uç' : 'Sabit Uç';
+      const reflSign = (state.polarity === 'down' ? -1 : 1) * rCoef;
+      const reflLabel = reflSign < 0 ? 'Baş Aşağı' : 'Baş Yukarı';
       return {
         metrics: [
           { label: 'Tel Sürati', value: fmt(v1, 2), unit: 'm/s' },
-          { label: 'Yansıma Türü', value: isFree ? 'Serbest Uç' : 'Sabit Uç', unit: '' },
-          { label: 'Yansıyan Atma', value: rCoef < 0 ? 'Baş Aşağı' : 'Baş Yukarı', unit: '' },
+          { label: isJunction ? 'Geçiş Türü' : 'Yansıma Türü', value: label, unit: '' },
+          { label: 'Yansıyan Atma', value: reflLabel, unit: '' },
           { label: 'Yansıma Katsayısı', value: fmt(rCoef, 2), unit: '' },
           { label: 'Germe Kuvveti', value: fmt(state.F, 0), unit: 'N' },
           { label: 'Birim Kütle', value: fmt(state.mu1, 2), unit: 'kg/m' }
         ],
         headers: ['Yansıma Türü', 'F (N)', 'μ (kg/m)', 'v (m/s)', 'r', 'Yansıyan Atma'],
-        row: [isFree ? 'Serbest Uçta Yansıma' : 'Sabit Uçta Yansıma', fmt(state.F, 0), fmt(state.mu1, 2), fmt(v1, 2), fmt(rCoef, 2), rCoef < 0 ? 'Baş Aşağı' : 'Baş Yukarı'],
+        row: [isJunction ? label : (isFree ? 'Serbest Uçta Yansıma' : 'Sabit Uçta Yansıma'), fmt(state.F, 0), fmt(state.mu1, 2), fmt(v1, 2), fmt(rCoef, 2), reflLabel],
         plot: {
           title: 'Sürat - Kuvvet Grafiği',
           xLabel: 'F (N)',

@@ -275,15 +275,15 @@ export const GRADE9_CALIPER_MICROMETER = [
       { label: 'Mikrometre · Levha', values: { tool: 'micrometer', object: 'plate', precision: '0.05', sizeMm: 6.28, jawMm: 6.28 } }
     ],
     probe: {
-      question: '0.05 mm duyarlılıklı bir kumpasta verniyer ölçeğinin sıfır çizgisi ana skalada 14 mm ile 15 mm arasındadır ve verniyerin 7. çizgisi ana skala çizgisiyle tam çakışmaktadır. Ölçülen uzunluk kaç mm’dir?',
+      question: '0,05 mm duyarlılıklı bir kumpasta verniyer ölçeğinin sıfır çizgisi ana skalada 14 mm ile 15 mm arasındadır ve verniyerin 7. çizgisi ana skala çizgisiyle tam çakışmaktadır. Ölçülen uzunluk kaç mm’dir?',
       options: [
-        '14.07 mm',
-        '14.35 mm',
-        '14.70 mm',
-        '15.35 mm'
+        '14,07 mm',
+        '14,35 mm',
+        '14,70 mm',
+        '15,35 mm'
       ],
       correct: 1,
-      explanation: 'Kumpas okuması L = Ana Skala + (Çakışan Çizgi × Duyarlılık) formülüyle hesaplanır: 14 + (7 × 0.05) = 14.35 mm.'
+      explanation: 'Kumpas okuması L = Ana Skala + (Çakışan Çizgi × Duyarlılık) formülüyle hesaplanır: 14 + (7 × 0,05) = 14,35 mm.'
     },
     init(st) {
       const obj = OBJECTS[st.object] || OBJECTS.sphere;
@@ -362,8 +362,9 @@ export const GRADE9_CALIPER_MICROMETER = [
       const center = lab.toScreen(0, 0);
       const ins = lab.insets || {};
       const availableH = Math.max(24, (lab.height || 600) - (ins.top || 0) - (ins.bottom || 0) - 12);
-      const fit = Math.min(1, lab.scale / 55, availableH * (lab.zoom || 1) / 590);
+      const fit = Math.max(0.76, Math.min(1, lab.scale / 55, availableH * (lab.zoom || 1) / 590));
       const sx = lab.scale / fit, sy = Math.max(72, sx);
+      const minFs = (sz) => Math.max(sz, Number((8.35 / fit).toFixed(1)));
       const project = (x, y) => ({ x: center.x + x * sx, y: center.y - y * sy });
       ctx.save();
       ctx.translate(center.x, center.y);
@@ -377,32 +378,37 @@ export const GRADE9_CALIPER_MICROMETER = [
       });
 
       // Top header: active tool pill (left) + contact status LED (center) + digital meter (right)
+      const boardW = bBR.x - bTL.x;
+      const compactHdr = boardW < 600;
       drawInstrumentPill(
         ctx,
-        bTL.x + 14,
+        bTL.x + 12,
         bTL.y + 24,
-        st.tool === 'micrometer' ? 'Mikrometre' : 'Verniyer Kumpas',
-        `${objMeta.name} · ${fmt(rExact.res, 2)} mm`,
+        st.tool === 'micrometer' ? 'Mikrometre' : (compactHdr ? 'Kumpas' : 'Verniyer Kumpas'),
+        compactHdr ? `${fmt(rExact.res, 2)} mm` : `${objMeta.name} · ${fmt(rExact.res, 2)} mm`,
         { accent: PALETTE.cyan, dark, align: 'left' }
       );
 
       // Contact status badge in top center
-      const statusCx = (bTL.x + bBR.x) * 0.5 - 12;
+      const statusCx = (bTL.x + bBR.x) * 0.5 + (compactHdr ? 12 : -12);
       const statusY = bTL.y + 24;
+      const statusLabel = rExact.isContact
+        ? (compactHdr ? 'TEMAS ✓' : 'TEMAS ✓ · Ölçüm Hazır')
+        : (compactHdr ? `Boşluk ${fmt(rExact.gapMm, 2)} mm` : `Çeneyi Kapat · Boşluk ${fmt(rExact.gapMm, 2)} mm`);
       drawPill(
         ctx,
         statusCx,
         statusY,
-        rExact.isContact
-          ? 'TEMAS ✓ · Ölçüm Hazır'
-          : `Çeneyi Kapat · Boşluk ${fmt(rExact.gapMm, 2)} mm`,
+        statusLabel,
         rExact.isContact ? PALETTE.emerald : PALETTE.amber,
         dark,
-        { fontSize: 9.6, height: 22, padX: 12, mono: false }
+        { fontSize: minFs(9.6), height: 22, padX: 10, mono: false }
       );
-      drawStatusLED(ctx, statusCx - 96, statusY, 4.5, rExact.isContact ? PALETTE.emerald : PALETTE.amber, true, dark);
+      if (!compactHdr) {
+        drawStatusLED(ctx, statusCx - 96, statusY, 4.5, rExact.isContact ? PALETTE.emerald : PALETTE.amber, true, dark);
+      }
 
-      const dW = 148, dH = 52;
+      const dW = Math.min(148, Math.max(112, (bBR.x - bTL.x) * 0.24)), dH = 52;
       drawDigitalMeter(ctx, bBR.x - dW - 14, bTL.y + 12, dW, dH, {
         title: rExact.isContact ? 'ÖLÇÜLEN DEĞER' : 'ÇENE AÇIKLIĞI',
         value: fmt(rExact.measuredMm, 2),
@@ -483,10 +489,14 @@ export const GRADE9_CALIPER_MICROMETER = [
         ctx.fillStyle = dark ? 'rgba(15, 23, 42, 0.08)' : 'rgba(15, 23, 42, 0.05)';
         ctx.fillRect(pZero.x - 2, pBR.y - 18, pBR.x - pZero.x - 4, 17);
 
+        const vPitchMm = r.divisions === 50 ? 0.98 : 0.95;
+        const vernierLenMm = r.divisions * vPitchMm;
+        const carW = Math.max(128, vernierLenMm * pxPerMm + 22);
+
         // Main scale laser-etched millimeter ticks starting at EXACT pZero.x
         ctx.strokeStyle = '#0f172a';
         ctx.fillStyle = '#0f172a';
-        ctx.font = `700 8.8px ${FONT_MONO}`;
+        ctx.font = `700 ${minFs(8.8)}px ${FONT_MONO}`;
         ctx.textAlign = 'center';
         ctx.textBaseline = 'bottom';
         for (let mm = 0; mm <= 77; mm++) {
@@ -500,10 +510,10 @@ export const GRADE9_CALIPER_MICROMETER = [
           ctx.moveTo(tx, pBR.y);
           ctx.lineTo(tx, pBR.y - tickH);
           ctx.stroke();
-          if (isTen && mm <= 70) ctx.fillText(`${mm}`, tx, pBR.y - 16);
+          if (isTen && mm <= 70 && (tx < pJawSlideX - 10 || tx > pJawSlideX + carW + 8)) ctx.fillText(`${mm}`, tx, pBR.y - 16);
         }
         ctx.textAlign = 'right';
-        ctx.font = `700 8.5px ${FONT_UI}`;
+        ctx.font = `700 ${minFs(8.5)}px ${FONT_UI}`;
         ctx.fillText('mm', pBR.x - 8, pBR.y - 16);
 
         // FIXED-SIZE sample object resting flush against the fixed left jaw (pZero.x)
@@ -524,9 +534,6 @@ export const GRADE9_CALIPER_MICROMETER = [
         }
 
         // Sliding Carriage + Vernier Scale + Upper Inside Jaw
-        const vPitchMm = r.divisions === 50 ? 0.98 : 0.95;
-        const vernierLenMm = r.divisions * vPitchMm;
-        const carW = Math.max(128, vernierLenMm * pxPerMm + 22);
         const slideGrad = ctx.createLinearGradient(0, pUpperTop.y, 0, pJawBot.y);
         slideGrad.addColorStop(0, dark ? '#f8fafc' : '#ffffff');
         slideGrad.addColorStop(0.45, dark ? '#cbd5e1' : '#e2e8f0');
@@ -557,7 +564,7 @@ export const GRADE9_CALIPER_MICROMETER = [
         ctx.fillRect(pJawSlideX + 1, pBL.y + 1, carW - 4, beamPxH - 2);
         ctx.strokeStyle = '#0f172a';
         ctx.fillStyle = '#0f172a';
-        ctx.font = `700 8.8px ${FONT_MONO}`;
+        ctx.font = `700 ${minFs(8.8)}px ${FONT_MONO}`;
         ctx.textAlign = 'center';
         ctx.textBaseline = 'bottom';
         for (let mm = Math.max(0, Math.floor(smoothJawMm - 1)); mm <= 77; mm++) {
@@ -571,7 +578,7 @@ export const GRADE9_CALIPER_MICROMETER = [
           ctx.moveTo(tx, pBR.y);
           ctx.lineTo(tx, pBR.y - tickH);
           ctx.stroke();
-          if (isTen && mm <= 70) ctx.fillText(`${mm}`, tx, pBR.y - 16);
+          if (isTen && mm <= 70 && tx > pJawSlideX + 10 && tx < pJawSlideX + carW - 12) ctx.fillText(`${mm}`, tx, pBR.y - 16);
         }
         ctx.restore();
 
@@ -602,17 +609,17 @@ export const GRADE9_CALIPER_MICROMETER = [
           ctx.lineTo(vx, pBR.y + (isZero || isMatch ? 15 : (isMajor ? 12 : 8)));
           ctx.stroke();
         }
-        ctx.font = `700 8px ${FONT_UI}`;
+        ctx.font = `700 ${minFs(8)}px ${FONT_UI}`;
         ctx.fillStyle = '#334155';
         ctx.textAlign = 'left';
         ctx.textBaseline = 'bottom';
-        ctx.fillText(`Verniyer (${fmt(r.res, 2)} mm)`, pJawSlideX + 4, pBR.y + 25);
+        ctx.fillText(`Verniyer (${fmt(r.res, 2)} mm)`, pJawSlideX + 4, pBR.y + 25, carW - 10);
 
         // =====================================================================
         // WIDE OPTICAL LOUPE (BOTTOM CENTER — ZERO OVERLAP)
         // =====================================================================
         const pLoupe = project(0, -2.62);
-        const lw = clamp((bBR.x - bTL.x) * 0.86, 360, 620);
+        const lw = clamp((bBR.x - bTL.x) * 0.88, 280, 620);
         const lh = 136;
         const lx = pLoupe.x;
         const ly = pLoupe.y;
@@ -642,14 +649,15 @@ export const GRADE9_CALIPER_MICROMETER = [
         rrect(ctx, lx - lw * 0.5 + 1.5, ly - lh * 0.5 + 1.5, lw - 3, lh - 3, 10);
         ctx.clip();
 
-        ctx.font = `700 10px ${FONT_UI}`;
+        ctx.font = `700 ${minFs(10)}px ${FONT_UI}`;
         ctx.fillStyle = dark ? '#cbd5e1' : '#334155';
         ctx.textAlign = 'left';
         ctx.textBaseline = 'top';
         ctx.fillText(
           `Optik Büyüteç · Ana Skala: ${rExact.mainMm} mm (0'ın solu) · Çakışan: ${rExact.subIdx}. çizgi (×${fmt(rExact.res, 2)} mm)`,
           lx - lw * 0.5 + 12,
-          ly - lh * 0.5 + 7
+          ly - lh * 0.5 + 7,
+          lw - 24
         );
 
         const scaleSplitY = ly + 4;

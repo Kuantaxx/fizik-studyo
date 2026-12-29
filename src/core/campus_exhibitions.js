@@ -135,6 +135,82 @@ export const CAMPUS_EXHIBITIONS = Object.freeze({
           explain: 'Işık aynaya gidip döndüğü için toplam optik yol farkı 2·(λ/2) = λ değişir; bu da dedektörde tam 1 girişim saçağı geçişi demektir.'
         },
         speech: 'Lazer İnterferometre ve Metrenin Tanımı. 1983’ten beri bir metre, ışığın boşlukta saniyenin 299 milyon 792 bin 458’de birinde aldığı mesafedir. Lazer interferometre, ışığı iki kola ayırıp aynalardan yansıtarak yeniden birleştirir; ayna dalga boyunun yalnızca yarısı kadar kaydığında dedektörden bir girişim saçağı geçer. Bu yöntemle nanometre ölçeğinde hassas kalibrasyonlar yapılır.'
+      },
+      {
+        era: '2019 · Boltzmann Sabiti',
+        tag: 'Sıcaklık Standardı',
+        title: 'Suyun Üçlü Nokta Hücresi ve Boltzmann Termometrisi',
+        image: 'assets/exhibits/metrology-triple-point.jpg',
+        metrics: ['273,16 K (0,01 °C)', 'k_B Sabiti', 'TÜBİTAK UME'],
+        story: 'Mutlak sıcaklık birimi Kelvin, uzun yıllar saf suyun katı, sıvı ve gaz hâllerinin aynı anda dengede bulunduğu üçlü noktaya (0,01 °C = 273,16 K) dayanarak tanımlandı. 2019 güncellemesiyle kelvin evrensel Boltzmann sabitine (k_B) bağlanmış olsa da, suyun üçlü nokta hücresi hâlâ dünyadaki en kararlı birincil kalibrasyon referansıdır.',
+        howItWorks: [
+          'Hava boşaltılmış borosilikat cam hücreye yalnızca ultra saf, gazdan arındırılmış su doldurulur ve iç oyuğun çevresinde ince bir buz mantosu oluşturulur.',
+          'Buz, sıvı su ve su buharı tam dengeye ulaştığında hücre içindeki sıcaklık dış ortamdan bağımsız olarak 273,16 K değerinde kilitlenir.',
+          'Platin direnç termometresi (SPRT) merkezi oyuğa yerleştirilir; elektriksel direnç ölçümü milikelvinin onda biri (0,1 mK) hassasiyetle kalibre edilir.'
+        ],
+        principle: 'E_ort = (3 / 2) · k_B · T',
+        principleNote: 'E_ort: tanecik başına ortalama öteleme kinetik enerjisi (J) · k_B = 1,380649×10⁻²³ J/K · T: mutlak sıcaklık (K)',
+        specs: [
+          ['Üçlü Nokta Değeri', 'T = 273,16 K (0,01 °C) · Buhar basıncı ≈ 611,657 Pa'],
+          ['Sabit Dayanağı', 'Boltzmann sabiti k_B = 1,380649×10⁻²³ J/K (kesin)'],
+          ['Tekrarlanabilirlik', '±0,0001 K (yaklaşık 100 mikrokelvin kararlılık)'],
+          ['Kalibrasyon Aracı', 'Standart Platin Direnç Termometresi (SPRT)']
+        ],
+        turkiyeConnection: 'Gebze’deki TÜBİTAK UME Sıcaklık Laboratuvarı, kendi ürettiği ve uluslararası karşılaştırmalarda doğruladığı üçlü nokta hücreleriyle Türkiye’deki sağlık, havacılık ve sanayi termometrelerinin izlenebilir kalibrasyonunu sağlar.',
+        didYouKnow: 'Suyun donma noktası atmosfer basıncı ve çözünmüş hava nedeniyle milidereceler düzeyinde sapabilir; oysa üçlü nokta hücresi kapalı bir vakum kabı olduğu için dış basınç değişimlerinden etkilenmez.',
+        curriculum: '9. Sınıf · Isı ve Sıcaklık (Termometre Ölçekleri ve Kelvin) · 11. Sınıf · Kinetik Teori',
+        scientistId: 'kelvin',
+        scientistLabel: 'Lord Kelvin',
+        simCode: 'FİZ.9.4.2-zengin',
+        simLabel: '9. Sınıf · Termometre Ölçeklendirme',
+        quiz: {
+          question: 'Sıcaklık kalibrasyonunda buz-su karışımı yerine vakumlanmış suyun üçlü nokta hücresinin tercih edilmesinin temel nedeni nedir?',
+          options: [
+            'Buz, sıvı su ve su buharının tek bir benzersiz basınç ve sıcaklıkta (273,16 K) dış ortamdan bağımsız dengede olması',
+            'Üçlü noktada suyun elektriksel olarak yalıtkandan metale dönüşmesi',
+            'Suyun üçlü noktasının yalnızca 100 °C üzerinde gerçekleşmesi'
+          ],
+          correct: 0,
+          explain: 'Gibbs faz kuralına göre üç fazın bir arada dengede bulunabildiği tek nokta sabittir; kapalı hücrede çözünmüş gaz ve dış hava basıncı sapmaları tamamen ortadan kalkar.'
+        },
+        speech: 'Suyun Üçlü Nokta Hücresi ve Boltzmann Termometrisi. Saf suyun buz, sıvı ve buhar hâllerinin aynı anda dengede bulunduğu tek sıcaklık 273 virgül 16 Kelvin yani sıfır virgül sıfır bir santigrat derecedir. Vakumlu cam hücre dış basınçtan etkilenmediği için laboratuvar termometreleri bu referansla milikelvinin altında doğrulukla kalibre edilir. 2019’dan beri Kelvin, doğrudan Boltzmann sabitine bağlıdır.'
+      },
+      {
+        era: '1980 · Kuantum Direnç',
+        tag: 'Elektrik Standardı',
+        title: 'Kuantum Hall Direnç Standardı ve Josephson Gerilimi',
+        image: 'assets/exhibits/metrology-quantum-hall.jpg',
+        metrics: ['R_K = h / e²', '25.812,807 Ω', 'TÜBİTAK UME'],
+        story: 'Klasik metal dirençler sıcaklık, yaşlanma ve geometrik kusurlar nedeniyle zamanla kayar. 1980’de keşfedilen Kuantum Hall Etkisi ise çok soğuk ve güçlü manyetik alandaki iki boyutlu elektron gazının direncini yalnızca Planck sabiti (h) ve elektron yüküne (e) bağlı değişmez basamaklara kilitler.',
+        howItWorks: [
+          'Galyum arsenür (GaAs) veya grafen yarı iletken yonga, kriyostat içinde birkaç Kelvin sıcaklığa ve 8–12 Tesla manyetik alana yerleştirilir.',
+          'Elektronlar Landau enerji düzeylerinde kuantumlaşır; Hall direnci R_H = h / (i·e²) şeklinde tam sayılı keskin platolar oluşturur.',
+          'Josephson gerilim standardıyla birlikte kullanıldığında amper, ohm ve volt hiçbir fiziksel cisme bağlı olmadan kuantum sabitleriyle yeniden üretilir.'
+        ],
+        principle: 'R_K = h / e² ≈ 25.812,807 Ω',
+        principleNote: 'R_K: von Klitzing sabiti (Ω) · h: Planck sabiti (J·s) · e: temel yük (1,602176634×10⁻¹⁹ C) · i: tam sayı',
+        specs: [
+          ['Temel Sabitler', 'h = 6,626×10⁻³⁴ J·s ve e = 1,602×10⁻¹⁹ C'],
+          ['Ölçüm Belirsizliği', '≈ 10⁻⁹ (milyarda bir mertebesinde tekrarlanabilirlik)'],
+          ['Çalışma Koşulu', 'T ≤ 4,2 K (sıvı helyum) · B ≈ 8–12 Tesla'],
+          ['Eşlik Eden Standart', 'Josephson eklemi gerilim standardı (K_J = 2e / h)']
+        ],
+        turkiyeConnection: 'TÜBİTAK UME Elektromanyetik Metroloji Laboratuvarı, ulusal direnç ve gerilim standartlarını Kuantum Hall ve Josephson düzenekleriyle koruyarak yüksek hassasiyetli test cihazlarına ve Kibble terazisine referans sağlar.',
+        didYouKnow: '1985 Nobel Fizik Ödülü’nü getiren Kuantum Hall direnci yongası ne kadar küçük ya da biçimi ne kadar düzensiz olursa olsun, kuantum platosundaki direnç değeri milyarda bir düzeyinde birebir aynı çıkar.',
+        curriculum: '10. Sınıf · Elektrik Akımı ve Direnç · 11. Sınıf · Manyetik Alanda Hareket Eden Yükler · 12. Sınıf · Kuantum',
+        simCode: 'FİZ.10.3.3-zengin',
+        simLabel: '10. Sınıf · Sıcaklık ve Direnç Renk Kodları',
+        quiz: {
+          question: 'Kuantum Hall direnç standardını klasik metal tel dirençlerden üstün kılan temel özellik nedir?',
+          options: [
+            'Direnç değerinin tel boyutundan bağımsız olarak yalnızca evrensel sabitlere (h/e²) kilitlenmesi',
+            'Oda sıcaklığında hiç manyetik alan gerektirmeden çalışması',
+            'Direnç değerinin zamana bağlı olarak sürekli büyümesi'
+          ],
+          correct: 0,
+          explain: 'R_H = h / (i·e²) bağıntısı geometrik kusurlardan bağımsızdır; bu yüzden dünyanın her laboratuvarında aynı temel sabitlere dayalı özdeş ohm standardı üretilebilir.'
+        },
+        speech: 'Kuantum Hall Direnç Standardı. İki boyutlu elektron katmanı sıvı helyum sıcaklığında güçlü bir manyetik alana konduğunda elektriksel direnç sürekli değil, yalnızca Planck sabiti ve elektron yüküne bağlı keskin basamaklar hâlinde değişir. Böylece ohm birimi metal bir telden bağımsız olarak doğa sabitleriyle dünyanın her yerinde aynı hassasiyetle üretilebilir.'
       }
     ]
   },
@@ -294,6 +370,43 @@ export const CAMPUS_EXHIBITIONS = Object.freeze({
           explain: 'Bernoulli ilkesine göre akışkan hızlandıkça statik basınç düşer; basınç suyun buhar basıncının altına indiğinde soğuk kaynama (kavitasyon) başlar.'
         },
         speech: 'Kavitasyon Tüneli ve Pervanede Basınç Düşümü. Su yalnızca ısıtıldığında değil, basıncı yeterince düştüğünde oda sıcaklığında da buharlaşır. Hızla dönen gemi pervanesinin kanat arkasında akışkan hızlandığı için Bernoulli ilkesiyle basınç düşer ve mikro buhar kabarcıkları oluşur. Bu kabarcıkların çökmesi gürültüye ve metal aşınmasına yol açtığı için pervaneler kavitasyon tünellerinde test edilir.'
+      },
+      {
+        era: 'Deniz Jeofiziği',
+        tag: 'Uzun Dalga Fiziği',
+        title: 'Tsunami Yayılım Kanalı ve Batimetri Kırılması',
+        image: 'assets/exhibits/hydro-tsunami-flume.jpg',
+        metrics: ['v = √(g · h)', 'λ ≈ 100–200 km', 'KRDAE Uyarı Ağı'],
+        story: 'Açık denizde bir deprem veya denizaltı heyelanı su sütununun tamamını yerinden oynattığında tsunami oluşur. Derinliği 4.000 m olan açık okyanusta yüksekliği yalnızca birkaç desimetre olan bu dev dalga, v = √(g·h) hızıyla yolcu uçağına yakın süratle (≈ 700 km/sa) ilerler ve sığ kıyıda yavaşlayarak yüksek bir su duvarına dönüşür.',
+        howItWorks: [
+          'Şeffaf dalga kanalının bir ucundaki piston su sütununun tabanından yüzeyine kadar ani yer değiştirme vererek uzun dalga boylu bir paket üretir.',
+          'Derin bölgede hızlı ve alçak ilerleyen dalga, eğimli kıta sahanlığına girdiğinde derinlik h azaldığı için yavaşlar ve dalga boyu λ hızla kısalır.',
+          'Enerji akısı korunduğundan dalga genliği keskin biçimde yükselir (sığlaşma); kıyıda yerleştirilen batimetrik şamandıralar erken uyarı sinyalini ölçer.'
+        ],
+        principle: 'v = √(g · h)   ·   H_sığ / H_derin ≈ (h_derin / h_sığ)^(1/4)',
+        principleNote: 'Green Yasası: h su derinliği küçüldükçe dalga yüksekliği (H) dördüncü kök yasasıyla yükselir',
+        specs: [
+          ['Açık Deniz Hızı', 'h = 4.000 m’de v ≈ 198 m/s (≈ 713 km/sa)'],
+          ['Kıyı Hızı', 'h = 10 m’de v ≈ 10 m/s (≈ 36 km/sa)'],
+          ['Dalga Boyu', 'Açık denizde 50–200 km (kıyı dalgalarından bin kat uzun)'],
+          ['Erken Uyarı Sensörü', 'Derin deniz taban basıncı kaydedicileri (DART) ve şamandıralar']
+        ],
+        turkiyeConnection: 'Boğaziçi Üniversitesi Kandilli Rasathanesi Bölgesel Deprem-Tsunami İzleme ve Değerlendirme Merkezi (BDTİM), Ege, Akdeniz ve Marmara kıyıları için uluslararası tsunami erken uyarı sağlayıcısı olarak 7/24 nöbet tutar.',
+        didYouKnow: 'Rüzgâr dalgaları yalnızca üstteki birkaç metre suyu hareket ettirirken tsunami tüm su sütununu dibe kadar taşır; bu yüzden sığ limanlara girdiğinde sadece tek bir kırılan dalga değil, hızla yükselen dev bir gelgit seli gibi davranır.',
+        curriculum: '10. Sınıf · Su Dalgalarının Hızı ve Derinlik · 12. Sınıf · Dalgalarda Kırılma ve Kırınım',
+        simCode: 'FİZ.12.3.1',
+        simLabel: '12. Sınıf · Su Dalgalarında Kırınım',
+        quiz: {
+          question: 'Açık denizden sığ kıyıya yaklaşan bir tsunami dalgasının hızı düşerken yüksekliğinin (genliğinin) hızla artmasının temel nedeni nedir?',
+          options: [
+            'Enerji akısı korunurken dalga boyunun kısalmasıyla aynı enerjinin daha dar bir bölgede toplanması',
+            'Kıyıda yerçekimi ivmesinin iki katına çıkması',
+            'Suyun kıyıya yaklaşınca tamamen buhara dönüşmesi'
+          ],
+          correct: 0,
+          explain: 'v = √(g·h) nedeniyle sığ suda öndeki kısım yavaşlar, arkadan gelen hızlı kısım ona yetişir; enerji akısı korunduğu için dalga yüksekliği belirgin biçimde büyür.'
+        },
+        speech: 'Tsunami Yayılım Kanalı ve Batimetri Kırılması. Denizaltı depremiyle tüm su sütununun hareket etmesiyle oluşan tsunami, derin denizde saatte 700 kilometreye varan hızla ilerlerken yalnızca birkaç on santimetre yüksekliğindedir. Eğimli kıyı sahanlığına girdiğinde yavaşlar, arkadaki su öne yığılır ve dalga yüksekliği hızla büyür. Türkiye kıyılarında erken uyarı görevini Kandilli Rasathanesi yürütmektedir.'
       }
     ]
   },
@@ -418,6 +531,82 @@ export const CAMPUS_EXHIBITIONS = Object.freeze({
           explain: 'Gözlem hedefi olan kızılötesi spektrumda altın, alüminyuma göre çok daha yüksek yansıtıcılık sunar; bu yüzden erken galaksilerin zayıf kızılötesi ışığı kayıpsız toplanır.'
         },
         speech: 'James Webb Altıgen Kızılötesi Aynası. Evrenin genişlemesi nedeniyle ilk galaksilerin ışığı bize ulaşana kadar kızılötesi banda kayar. Dünya’dan bir buçuk milyon kilometre ötedeki L2 noktasında görev yapan teleskop, 18 adet altın kaplı altıgen berilyum aynası ve beş katmanlı güneş kalkanıyla eksi 233 derece soğukta evrenin en erken dönemlerini inceler.'
+      },
+      {
+        era: '2019 · Dünya Ölçeğinde',
+        tag: 'Radyo İnterferometri',
+        title: 'Çok Uzun Tabanlı Radyo İnterferometri (VLBI) ve Kara Delik Görüntüleme',
+        image: 'assets/exhibits/observatory-radio-interferometer.jpg',
+        metrics: ['Dünya Çapında Ayna', '20 Mikro-yay Saniyesi', 'EHT İş Birliği'],
+        story: '55 milyon ışık yılı uzaktaki M87* kara deliğinin olay ufkunu tek bir teleskopla görmek için Dünya büyüklüğünde bir çanak gerekirdi. Olay Ufku Teleskopu (EHT), farklı kıtalardaki radyo teleskoplarını atom saatleriyle senkronize ederek (VLBI) tek bir gezegen ölçekli sanal teleskop oluşturdu ve tarihin ilk kara delik gölgesini görüntüledi.',
+        howItWorks: [
+          'Dört kıtaya yayılmış milimetre-dalga radyo teleskopları aynı anda aynı gök cisminden gelen radyo sinyallerini atom saati zaman damgasıyla kaydeder.',
+          'İki teleskop arasındaki taban çizgisi (B), çözünürlüğü belirleyen etkin ayna çapı (D) görevini üstlenir: θ ≈ λ / B.',
+          'Süperbilgisayarlarda (korelasyon) sinyallerin faz farkları milisaniye değil pikosaniye hassasiyetle birleştirilerek girişim görüntüsü yeniden kurulur.'
+        ],
+        principle: 'θ ≈ λ / B',
+        principleNote: 'θ: açısal çözünürlük (radyan) · λ: radyo dalga boyu (1,3 mm) · B: teleskoplar arası en uzun taban çizgisi (~10.700 km)',
+        specs: [
+          ['Etkin Açıklık', 'Dünya çapı düzeyinde (≈ 10.700 km sanal çanak)'],
+          ['Açısal Çözünürlük', '≈ 20 mikro-yay saniyesi (Ay’daki bir portakalı seçebilme)'],
+          ['Zaman Eşitleme', 'Hidrojen mazer atom saatleriyle yüksek hassasiyetli kayıt'],
+          ['Gözlenen Hedefler', 'M87* (2019) ve Samanyolu merkezi Sagittarius A* (2022)']
+        ],
+        turkiyeConnection: 'Türk astrofizikçi Prof. Dr. Feryal Özel, Olay Ufku Teleskopu (EHT) Bilim Konseyi üyeliği ve Modelleme Çalışma Grubu başkanlığıyla kara delik gölgesi görüntüsünün ve teorik modellerinin elde edilmesinde öncü rol oynadı.',
+        didYouKnow: 'EHT teleskoplarının tek bir gözlem kampanyasında topladığı ham veri yaklaşık 5 petabayttır; bu kadar veriyi internetten göndermek yavaş olacağı için sabit disklerle uçaklarda taşınarak süperbilgisayara ulaştırıldı.',
+        curriculum: '12. Sınıf · Kırınım ve Çözünürlük Sınırı · Elektromanyetik Dalgalar · Modern Fizik',
+        scientistId: 'feryal-ozel',
+        scientistLabel: 'Feryal Özel',
+        simCode: 'FİZ.12.3.4',
+        simLabel: '12. Sınıf · Tek Yarıkta Kırınım',
+        quiz: {
+          question: 'Olay Ufku Teleskopu’nda (VLBI) farklı kıtalardaki radyo teleskoplarının birbirine bağlanmasının temel amacı nedir?',
+          options: [
+            'Etkin açıklığı (B taban çizgisini) Dünya çapına çıkararak açısal çözünürlüğü (θ ≈ λ/B) olağanüstü iyileştirmek',
+            'Uzaydaki kara delikleri doğrudan görünür ışık lazeriyle aydınlatmak',
+            'Radyo dalgalarının boşluktaki hızını iki katına çıkarmak'
+          ],
+          correct: 0,
+          explain: 'Kırınım sınırını küçültmenin yolu dalga boyunu (λ) kısaltmak veya etkin açıklığı (B) büyütmektir; VLBI kıtalararası taban çizgisiyle tekil çanakla imkânsız çözünürlüğe ulaşır.'
+        },
+        speech: 'Çok Uzun Tabanlı Radyo İnterferometri ve Kara Delik Görüntüleme. Farklı kıtalardaki radyo teleskopları atom saatleriyle aynı anda çalıştırıldığında aralarındaki mesafe dev bir sanal aynanın çapı gibi davranır. Olay Ufku Teleskopu bu yöntemle Dünya çapında bir çözünürlüğe ulaşarak 2019 yılında tarihin ilk kara delik gölgesini görüntüledi; Türk astrofizikçi Feryal Özel bu uluslararası projenin öncü bilim insanlarından biridir.'
+      },
+      {
+        era: 'Tayf Analizi · Astrofizik',
+        tag: 'Kırınım Izgarası',
+        title: 'Yüksek Çözünürlüklü Echelle Tayfçekeri ve Ötegezegen Keşfi',
+        image: 'assets/exhibits/observatory-spectrograph.jpg',
+        metrics: ['Δλ / λ = v_r / c', 'R ≈ 50.000–100.000', 'TUG RTT150'],
+        story: 'Yıldızların kimyasal bileşimini, sıcaklığını ve çevresinde dolanan görünmez ötegezegenleri öğrenmek için onların ışığını gökkuşağına ayıran tayfçekerler (spektrograf) kullanılır. Echelle tayfçekeri, dik açılı çok sayıda ince çizgili kırınım ızgarasıyla yıldız ışığını yüksek çözünürlüklü katmanlar hâlinde CCD sensörüne düşürür.',
+        howItWorks: [
+          'Teleskop odağından gelen yıldız ışığı ince bir yarıktan veya optik fiberden geçerek paralelleştirici aynaya ulaşır.',
+          'Yüksek dereceden çalışan Echelle kırınım ızgarası ışığı renklerine ayırır; çapraz dağıtıcı prizma spektrum sıralarını birbirinin altına dizerek 2B matris oluşturur.',
+          'Karanlık soğurma çizgilerinin (Fraunhofer çizgileri) yıldız hareketiyle kayması Doppler formülüyle ölçülerek ötegezegenin çekim etkisi saptanır.'
+        ],
+        principle: 'Δλ / λ = v_r / c   ·   d · sin(θ) = m · λ',
+        principleNote: 'v_r: yıldızın bakış doğrultusu hızı (m/s) · d: ızgara yarık aralığı · m: kırınım mertebesi · λ: dalga boyu',
+        specs: [
+          ['Çözme Gücü', 'R = λ / Δλ ≈ 50.000–100.000 (yüksek tayf ayrımı)'],
+          ['Doppler Hassasiyeti', 'Gelişmiş cihazlarda < 1 m/s radyal hız ölçümü'],
+          ['Ana Bileşenler', 'Optik fiber besleme, Echelle ızgara, çapraz prizma, CCD'],
+          ['Keşif Yöntemleri', 'Ötegezegen tespiti, yıldız sıcaklığı ve element analizi']
+        ],
+        turkiyeConnection: 'Antalya Bakırlıtepe’deki TÜBİTAK Ulusal Gözlemevi (TUG) RTT150 teleskobunda kullanılan yüksek çözünürlüklü TFOSC ve Coude Echelle tayfçekerleri, Türk astronomların yıldız kimyası ve ötegezegen araştırmalarına doğrudan veri üretiyor.',
+        didYouKnow: '1995’te Nobel Fizik Ödülü’nü getiren ilk güneş benzeri yıldız çevresindeki ötegezegen (51 Pegasi b), doğrudan görülerek değil, yıldız tayfındaki yalnızca birkaç m/s’lik Doppler salınımının ölçülmesiyle keşfedildi.',
+        curriculum: '11. Sınıf · Prizmalarda Işın Yolu · 12. Sınıf · Doppler Olayı ve Işık Renkleri / Kırınım',
+        simCode: 'FİZ.12.3.6',
+        simLabel: '12. Sınıf · Işık Renkleri ve Renk Ayrışması',
+        quiz: {
+          question: 'Echelle tayfçekeriyle incelenen bir yıldızın soğurma çizgileri sürekli olarak kırmızıya ve maviye doğru periyodik kayıyorsa bu neyi gösterir?',
+          options: [
+            'Yıldızın görünmez bir ötegezegen veya eş yıldız etrafında yörünge salınımı yaptığını',
+            'Teleskop aynasının her gece renk değiştirdiğini',
+            'Yıldız ışığının Dünya’ya hiç ulaşmadığını'
+          ],
+          correct: 0,
+          explain: 'Yıldız bize yaklaşırken tayf çizgileri maviye, uzaklaşırken kırmızıya kayar (Doppler olayı). Periyodik kayma, yörüngedeki görünmez bir gezegenin kütleçekim etkisine kanıt sunar.'
+        },
+        speech: 'Yüksek Çözünürlüklü Echelle Tayfçekeri. Yıldız ışığı ince yarıklı kırınım ızgarasından geçirilip bileşenlerine ayrıldığında her elementin kendine özgü karanlık soğurma çizgileri ortaya çıkar. Bu çizgilerdeki küçücük Doppler kaymalarını ölçen gökbilimciler, yıldızın çevresinde dolanan görünmez ötegezegenleri bile keşfedebilir.'
       }
     ]
   },
@@ -736,6 +925,80 @@ export const CAMPUS_EXHIBITIONS = Object.freeze({
           explain: 'Sönümleyici yapının doğal frekansına ayarlandığında, yapının titreşim enerjisini rezonans eşleşmesiyle kendi üzerine çeker ve hidrolik pistonlarla ısıya dönüştürür.'
         },
         speech: 'Ayarlı kütle sönümleyici. Yüksek kulelerin ve gökdelenlerin üst katlarına asılan yüzlerce tonluk dev sarkaç kütle, yapının doğal frekansına tam olarak ayarlanır. Rüzgâr veya deprem binayı bir yöne eğdiğinde sarkaç ters fazda karşı kuvvet uygular ve hidrolik pistonlar salınım enerjisini ısıya çevirerek binanın sallantısını yüzde 40’a kadar azaltır.'
+      },
+      {
+        era: 'Deneysel Sismik',
+        tag: 'Dinamik Test',
+        title: '6 Serbestlik Dereceli Sarsma Tablası ve Yapısal Deney',
+        image: 'assets/exhibits/seismic-shake-table.jpg',
+        metrics: ['6 Serbestlik Derecesi', 'F = m · a', 'Gerçek Deprem Kaydı'],
+        story: 'Yeni köprü ayaklarının, sismik izolatörlerin ve çok katlı bina tasarımlarının gerçek bir depremde nasıl davranacağını anlamak için mühendisler, yapıları laboratuvar ölçeğinde sarsma tablalarına (shake table) yerleştirir. Bilgisayar kontrollü hidrolik pistonlar, geçmiş büyük depremlerin ivme kayıtlarını birebir yeniden oynatır.',
+        howItWorks: [
+          'Çelik test platformunun altındaki 6 hidrolik aktüatör (Stewart platformu), 3 öteleme (X, Y, Z) ve 3 dönme (yalpa, yunuslama, sapma) hareketini eşzamanlı uygular.',
+          'Model yapı üzerindeki ivmeölçerler ve yer değiştirme sensörleri, her katın bağıl ötelenmesini (göreli kat ötelemesi) milimetrenin yüzde biri hassasiyetle kaydeder.',
+          'Veriler sayesinde yapıdaki zayıf kolon-kiriş birleşimleri ve burulma riskleri inşaat başlamadan önce tespit edilip güçlendirilir.'
+        ],
+        principle: 'F_atalet = −m · a_zemin(t)',
+        principleNote: 'Hızlı zemin ivmelenmesi (a_zemin) sırasında yapının kütlesi (m) eylemsizlikle ters yönde kesme kuvveti doğurur',
+        specs: [
+          ['Hareket Ekseni', '6 serbestlik derecesi (3 öteleme + 3 dönme)'],
+          ['Tahrik Sistemi', 'Yüksek hızlı servo-hidrolik aktüatörler'],
+          ['Ölçüm Ağı', 'İvmeölçer, gerinim ölçer (strain gauge) ve lazer sensörler'],
+          ['Test Senaryoları', '1999 Kocaeli, 2023 Kahramanmaraş ve yapay spektrum kayıtları']
+        ],
+        turkiyeConnection: 'ODTÜ, İTÜ ve Gebze Teknik Üniversitesi başta olmak üzere Türkiye’deki deprem mühendisliği laboratuvarlarındaki sarsma tablalarında bina, tarihi eser onarımı ve yerli taban izolatörü sertifikasyon testleri yürütülmektedir.',
+        didYouKnow: 'Dünyanın en büyük sarsma tablalarından biri olan Japonya’daki E-Defense, 1.200 ton ağırlığındaki tam ölçekli 6 katlı betonarme binaları gerçek deprem ivmeleriyle test edebilecek güçtedir.',
+        curriculum: '11. Sınıf · Newton’ın Hareket Yasaları ve Eylemsizlik · 10. Sınıf · Deprem Dalgaları',
+        simCode: 'FİZ.11.1.4',
+        simLabel: '11. Sınıf · Newton’ın Hareket Yasaları',
+        quiz: {
+          question: 'Deprem sırasında bir sarsma tablası yatay olarak aniden sağa ivmelenirse, üzerindeki ölçekli binanın üst katları eylemsizlik nedeniyle ilk anda hangi yöne eğilir?',
+          options: [
+            'Sola (zemin ivmesine zıt yöne)',
+            'Sağa (zemin ivmesiyle aynı yöne)',
+            'Yukarıya (düşey yönde)'
+          ],
+          correct: 0,
+          explain: 'Newton’un 1. ve 2. yasaları gereği taban aniden sağa çekildiğinde üst kat kütlesi başlangıç konumunu korumaya çalışır ve zemine göre sola eğilerek kolonlarda kesme kuvveti oluşturur.'
+        },
+        speech: 'Altı Serbestlik Dereceli Sarsma Tablası. Bilgisayar kontrollü altı hidrolik pistonla çalışan bu platform, geçmiş büyük depremlerin gerçek ivme kayıtlarını laboratuvarda yeniden üretir. Üzerine kurulan ölçekli binalardaki sensörler, katlar arası ötelenmeyi ve atalet kuvvetlerini ölçerek yapıların deprem dayanıklılığını inşaat öncesinde doğrular.'
+      },
+      {
+        era: 'Geoteknik Mühendislik',
+        tag: 'Basınç & Akışkan',
+        title: 'Zemin Sıvılaşması Deney Tankı ve Boşluk Suyu Basıncı',
+        image: 'assets/exhibits/seismic-liquefaction.jpg',
+        metrics: ['σ′ = σ − u', 'Doygun Kumlu Zemin', 'Boşluk Suyu Basıncı'],
+        story: 'Büyük depremlerde binaların hiç kırılmadan yana yatmasının başlıca nedenlerinden biri zemin sıvılaşmasıdır. Yeraltı su seviyesi yüksek gevşek kumlu zeminler tekrarlı sarsıntıyla sıkışmaya çalıştığında, su hızla kaçamadığı için boşluk suyu basıncı yükselir; kum taneleri birbirinden ayrılır ve sağlam zemin anlık olarak ağır bir sıvı gibi davranır.',
+        howItWorks: [
+          'Şeffaf tanktaki suyla doygun gevşek kum tabakasının üzerinde duran model temel, normalde taneler arası sürtünme ve efektif gerilme (σ′) sayesinde yük taşır.',
+          'Tekrarlı deprem sarsıntısı uygulandığında kum taneleri daha sıkı dizilmek ister ve aradaki suyu sıkıştırarak piyezometre tüplerinde görülen boşluk suyu basıncını (u) hızla yükseltir.',
+          'Boşluk suyu basıncı toplam zemin basıncına eşitlendiğinde (u = σ) efektif gerilme sıfırlanır (σ′ = 0); zemin taşıma gücünü kaybeder ve bina batar veya devrilir.'
+        ],
+        principle: 'σ′ = σ − u   (u → σ  ⇒  σ′ → 0)',
+        principleNote: 'σ′: efektif (taşıyıcı) gerilme · σ: toplam zemin basıncı · u: boşluk suyu basıncı (Pa)',
+        specs: [
+          ['Riskli Zemin', 'Su tablası yüzeye yakın, gevşek siltli-kumlu alüvyon'],
+          ['Fiziksel Değişim', 'Katı taneli taşıyıcı iskeletten süspansiyon/sıvı davranışına geçiş'],
+          ['Gözlem Düzeneği', 'Şeffaf tank + boşluk suyu basıncı piyezometre boruları'],
+          ['Mühendislik Çözümü', 'Derin kazık temeller, taş kolon ve jet-grout zemin iyileştirme']
+        ],
+        turkiyeConnection: '1999 Adapazarı ve 2023 İskenderun/Gölbaşı gibi alüvyon zeminli bölgelerde gözlenen sıvılaşma hasarları sonrası, Türkiye Bina Deprem Yönetmeliği’nde zemin sıvılaşma analizi ve temel iyileştirme zorunlu mühendislik adımı hâline getirildi.',
+        didYouKnow: 'Sıvılaşan kumlu zeminde yeraltındaki boş borular, yakıt tankları ve hafif yapılar Arşimet kaldırma kuvvetinin etkisiyle bazen toprağın içinden yüzeye doğru yükselerek dışarı çıkar.',
+        curriculum: '9. Sınıf · Katı ve Sıvı Basıncı, Kaldırma Kuvveti · 10. Sınıf · Deprem Mühendisliği',
+        simCode: 'FİZ.9.3.1',
+        simLabel: '9. Sınıf · Katı Basıncı ve Yüzey Alanı',
+        quiz: {
+          question: 'Deprem sarsıntısı altında suyla doygun gevşek kumlu zeminde sıvılaşma başladığında aşağıdaki fiziksel niceliklerden hangisi meydana gelir?',
+          options: [
+            'Boşluk suyu basıncı (u) toplam gerilmeye yaklaşır ve efektif taşıyıcı gerilme (σ′) sıfıra düşer',
+            'Kum taneleri birbirine kimyasal olarak kaynayarak betonlaşır',
+            'Zeminin yoğunluğu sıfıra düşer ve tüm su buharlaşır'
+          ],
+          correct: 0,
+          explain: 'σ′ = σ − u bağıntısına göre sarsıntıyla su basıncı (u) yükselip toplam gerilmeye (σ) eşitlendiğinde taneler arası sürtünme ve taşıma gücü kaybolur.'
+        },
+        speech: 'Zemin Sıvılaşması Deney Tankı. Yeraltı suyu yüksek gevşek kumlu zeminler deprem sırasında sarsıldığında su hızla dışarı çıkamaz ve boşluk suyu basıncı aniden yükselir. Kum taneleri arasındaki temas ve sürtünme kaybolduğunda zemin birkaç saniyeliğine ağır bir sıvıya dönüşür ve üzerindeki yapılar hasar almadan yana yatabilir. Mühendisler kazık temeller ve zemin iyileştirmeyle bu riski önler.'
       }
     ]
   },
@@ -2238,6 +2501,82 @@ export const CAMPUS_EXHIBITIONS = Object.freeze({
           explain: 'İki dalganın birbirini yıkıcı girişimle sönümlemesi için frekans ve genliklerinin eşit, fazlarının ise birbirine tam ters (180° / π radyan farklı) olması gerekir.'
         },
         speech: 'Aktif Gürültü Engelleme. Bu teknoloji dış ortam gürültüsünü mikrofonla anlık algılar ve aynı frekans ile genlikte, ancak yüz seksen derece ters fazda bir karşı ses üretir. İki dalga üst üste bindiğinde tepe ile çukur birbirini yıkıcı girişimle söndürerek sessizlik sağlar.'
+      },
+      {
+        era: '1787 · Duran Dalgalar',
+        tag: 'Akustik Rezonans',
+        title: 'Chladni Titreşim Plakaları ve 2B Duran Dalga Modları',
+        image: 'assets/exhibits/acoustics-chladni-plates.jpg',
+        metrics: ['2B Duran Dalga', 'Düğüm Çizgileri', 'Fârâbî & Harmonikler'],
+        story: 'Ses titreşimleri yalnızca tellerde değil, iki boyutlu levhalar üzerinde de geometrik desenler örer. 1787’de Ernst Chladni, ince metal plakayı keman yayıyla titreştirip üzerine ince kum serptiğinde, titreşmeyen düğüm çizgilerinde göz alıcı simetrik yıldız ve çiçek şekillerinin belirdiğini gösterdi.',
+        howItWorks: [
+          'Merkezinden elektromanyetik sürücüyle sabit f frekansında titreştirilen ince pirinç plakada iki boyutlu duran dalgalar (özmodlar) oluşur.',
+          'Maksimum genlikle titreyen karın bölgelerindeki kum taneleri zıplayarak uzaklaşır ve hareketin sıfır olduğu düğüm çizgilerine yığılır.',
+          'Frekans her rezonans değerine (f_mn) getirildiğinde plaka üzerindeki kum aniden yeniden düzenlenerek daha karmaşık ve simetrik bir geometrik desene geçer.'
+        ],
+        principle: 'f_mn ∝ (m + 2n)²   (kare plaka için)',
+        principleNote: 'm ve n: plakanın iki dik eksendeki düğüm çizgisi sayıları · yüksek modlar daha ince geometrik desen üretir',
+        specs: [
+          ['Gözlenen Fizik', 'İki boyutlu elastik yüzeyde duran dalga özmodları'],
+          ['Sürücü Kaynak', 'Ayarlanabilir frekanslı elektromanyetik titreşim jeneratörü'],
+          ['Mühendislik Kullanımı', 'Gitar/keman gövde tasarımı, uçak kanadı ve hoparlör testi'],
+          ['Görsel İz', 'Kuvars kumunun sıfır genlikli düğüm hatlarında toplanması']
+        ],
+        turkiyeConnection: 'Türk-İslam bilim tarihinde sesin matematiksel harmoniklerini ve titreşim fiziğini deneysel olarak inceleyen Fârâbî’nin (Kitâbu’l-Mûsîka’l-Kebîr) kuramsal temeli, bugün müzik enstrümanı ve akustik yapı tasarımında Chladni analiziyle buluşuyor.',
+        didYouKnow: 'Keman ve gitar yapımcıları, en kaliteli tınıyı yakalamak için ahşap ses tablalarını tıpkı bir Chladni plakası gibi titreştirip düğüm desenlerinin simetrisini kontrol ederler.',
+        curriculum: '10. Sınıf · Dalgalar (Duran Dalgalar, Harmonikler ve Rezonans)',
+        scientistId: 'farabi',
+        scientistLabel: 'Fârâbî',
+        simCode: 'FİZ.10.4.6-zengin',
+        simLabel: '10. Sınıf · Gerilmiş Telde Frekans ve Harmonikler',
+        quiz: {
+          question: 'Chladni plakası rezonans frekansında titreşirken serpilen beyaz kum taneleri neden belirli simetrik çizgiler boyunca toplanır?',
+          options: [
+            'Plakanın hiç titreşmeyen düğüm çizgilerinde genlik sıfır olduğu için kum orada hareketsiz kalır',
+            'Manyetik alan kum tanelerini plakanın köşelerine çeker',
+            'Kum taneleri yalnızca en yüksek sıcaklıkta olan yerlere yapışır'
+          ],
+          correct: 0,
+          explain: 'Karın noktalarında şiddetle zıplayan kum taneleri, titreşim genliğinin sıfır olduğu düğüm çizgilerine savrulup birikerek 2B duran dalga modunu görünür kılar.'
+        },
+        speech: 'Chladni Titreşim Plakaları. İnce bir pirinç plaka belirli rezonans frekanslarında titreştirildiğinde yüzeyinde iki boyutlu duran dalgalar oluşur. Üzerine serpilen beyaz kum taneleri şiddetle titreyen karın bölgelerinden uzaklaşır ve hareketsiz kalan düğüm çizgilerinde toplanarak göz alıcı simetrik desenler oluşturur.'
+      },
+      {
+        era: 'Ultrasonik · 40 kHz',
+        tag: 'Akustik Radyasyon',
+        title: 'Ultrasonik Akustik Levitasyon: Ses Dalgalarıyla Havada Asılı Damlacıklar',
+        image: 'assets/exhibits/acoustics-levitation.jpg',
+        metrics: ['40 kHz Ultrason', 'λ ≈ 8,5 mm', 'Temassız Tutma'],
+        story: 'Ses yalnızca kulak zarımızı titreten zayıf bir dalga değildir; yeterli şiddette odaklandığında yerçekimini yenebilecek kadar gerçek bir akustik radyasyon basıncı uygular. Karşılıklı iki ultrasonik verici arasında oluşan duran ses dalgasının düğüm noktalarında minik su damlacıkları hiçbir şeye değmeden havada asılı kalabilir.',
+        howItWorks: [
+          'Alt ve üst çanaklardaki 40 kHz piezoelektrik vericiler insan kulağının duyamadığı boyuna ses dalgalarını zıt yönlerde yayar.',
+          'İki dalganın üst üste binmesiyle yaklaşık yarım dalga boyu (λ/2 ≈ 4,3 mm) aralıklarla sabit basınç düğümleri ve karınları oluşur.',
+          'Basınç karınlarından düğümlere doğru iten net akustik radyasyon kuvveti, hafif su damlacığının m·g ağırlığını tam dengeleyerek temassız askıya alma sağlar.'
+        ],
+        principle: 'λ = v_ses / f ≈ 343 / 40.000 ≈ 8,58 mm',
+        principleNote: 'λ: ultrason dalga boyu · damlacıklar her λ/2 ≈ 4,3 mm’de bir oluşan basınç düğümünde dengede durur',
+        specs: [
+          ['Çalışma Frekansı', '≈ 40 kHz (insan işitme sınırı olan 20 kHz’in üstünde)'],
+          ['Düğüm Aralığı', 'Yarım dalga boyu λ/2 ≈ 4,3 mm'],
+          ['Sürücü Eleman', 'İkiz karşıt piezoelektrik ultrasonik transdüser dizisi'],
+          ['Uygulama Alanı', 'Temassız ilaç/kimya damlacık deneyleri ve malzeme bilimi']
+        ],
+        turkiyeConnection: 'Türkiye’deki üniversite ve sağlık teknolojisi araştırma grupları, ilaç kristalizasyonu ve mikro-akışkan analizlerinde kontaminasyonu sıfırlamak için ultrasonik levitasyon düzenekleri geliştiriyor.',
+        didYouKnow: 'Akustik levitasyon manyetik levitasyonun aksine nesnenin iletken veya mıknatıslı olmasını gerektirmez; su damlasından küçük köpük tanesine ve böceğe kadar neredeyse her hafif maddeyi havada tutabilir.',
+        curriculum: '10. Sınıf · Dalgalar (Enine ve Boyuna Dalgalar, Ultrason ve Duran Dalgalar)',
+        simCode: 'FİZ.10.4.2',
+        simLabel: '10. Sınıf · Enine ve Boyuna Dalgalar',
+        quiz: {
+          question: '20 °C havada 40 kHz frekansında çalışan bir akustik levitatörde (v_ses ≈ 343 m/s) iki ardışık su damlacığının asılı durduğu düğümler arası mesafe yaklaşık kaç mm’dir?',
+          options: [
+            'Yaklaşık 4,3 mm (λ / 2)',
+            'Yaklaşık 85 cm (100 · λ)',
+            'Yaklaşık 0,04 mm (λ / 200)'
+          ],
+          correct: 0,
+          explain: 'λ = 343 / 40.000 ≈ 8,58 mm olur. Duran dalgada ardışık iki basınç düğümü arasındaki uzaklık yarım dalga boyu, yani λ/2 ≈ 4,3 mm’dir.'
+        },
+        speech: 'Ultrasonik Akustik Levitasyon. Karşılıklı yerleştirilen 40 kilohertzlik ultrasonik vericiler insan kulağının duyamadığı güçlü ses dalgaları yayarak aralarında duran bir basınç deseni kurar. Küçük su damlacıkları bu görünmez basınç düğümlerinde yerçekimiyle dengelenerek hiçbir yüzeye değmeden havada asılı kalır.'
       }
     ]
   }

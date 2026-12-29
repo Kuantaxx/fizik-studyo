@@ -502,7 +502,8 @@ export const GRADE10_ENRICHMENT_SIMS = [
       studioArt.dome(ctx,ballPx.x,Math.min(padY-8.5,ballPx.y),8.5,'#f2aa39');
 
       // Height dimension bracket on start line
-      drawDimBracket(ctx, startPx.x - 42, startPx.y, startPx.x - 42, padY, `h = ${fmt(st.h, 0)} m`, '#fde68a', true, 0);
+      const hBrX = Math.max(fx + 50, startPx.x - 42);
+      drawDimBracket(ctx, hBrX, startPx.y, hBrX, padY, `h = ${fmt(st.h, 0)} m`, '#fde68a', true, 0);
       if (s.range > 0.4) {
         drawDimBracket(ctx, startPx.x, gndY + 18, hitPx.x, gndY + 18, `x = ${fmt(s.range, 1)} m`, PALETTE.cyan, true, 0);
       }
@@ -559,7 +560,7 @@ export const GRADE10_ENRICHMENT_SIMS = [
       ctx.font = '600 9px "Outfit", sans-serif';
       ctx.fillStyle = '#7dd3fc';
       ctx.textAlign = 'center';
-      drawRichCtxText(ctx, 'Düşey serbest düşme (vₓ′ = 0)', camMidX, camY + camH - 9);
+      drawRichCtxText(ctx, 'Düşey serbest düşme (vₓ′ = 0)', camMidX, camY + camH - 9, camW - 14);
 
       // Top-left planet badge
       drawPill(ctx, fx + 14, fy + 22, `${s.p.name}  ·  g = ${fmt(s.p.g, 2)} m/s²`, s.p.accent, true, { align: 'left', fontSize: 10.8, height: 23, dot: true });
@@ -832,16 +833,15 @@ export const GRADE10_ENRICHMENT_SIMS = [
         ctx.fillStyle = dark ? '#94a3b8' : '#475569';
         ctx.fillText(bs.sub, sx, resY - bodyH * 0.5 - 19);
       }
-      ctx.font = '600 9.8px "Outfit", sans-serif';
-      ctx.fillStyle = dark ? '#cbd5e1' : '#334155';
-      ctx.textAlign = 'center';
-      ctx.fillText(`Nominal (20 °C) ≈ ${fmt(s.bands.nominal, 0)} Ω ± %5`, midX, resY + bodyH * 0.5 + 24);
-
       // Bottom-left dark beveled crystal-lattice microscope viewport
       const micX = pTL.x + pw * 0.08;
       const micY = pTL.y + ph * 0.53;
       const micW = pw * 0.56;
       const micH = ph * 0.37;
+      ctx.font = '600 9.8px "Outfit", sans-serif';
+      ctx.fillStyle = dark ? '#cbd5e1' : '#334155';
+      ctx.textAlign = 'center';
+      ctx.fillText(`Nominal (20 °C) ≈ ${fmt(s.bands.nominal, 0)} Ω ± %5`, midX, Math.min(resY + bodyH * 0.5 + 24, micY - 12));
       drawMetalRect(ctx, micX - 4, micY - 4, micW + 8, micH + 8, { tone: 'anodized', radius: 12, rivets: true, rivetInset: 5, shadow: 5 });
       ctx.save();
       rrect(ctx, micX, micY, micW, micH, 9);
@@ -901,7 +901,7 @@ export const GRADE10_ENRICHMENT_SIMS = [
       ctx.font = '700 9.6px "Outfit", sans-serif';
       ctx.fillStyle = '#bae6fd';
       ctx.textAlign = 'left';
-      ctx.fillText(`Mikro Kristal Örgü · ${s.mat.name} (α = ${s.mat.alpha > 0 ? '+' : ''}${fmt(s.mat.alpha, 5)} /°C)`, micX + 10, micY + 15);
+      ctx.fillText(`Mikro Kristal Örgü · ${s.mat.name} (α = ${s.mat.alpha > 0 ? '+' : ''}${fmt(s.mat.alpha, 5)} /°C)`, micX + 10, micY + 15, Math.max(40, micW - 20));
       ctx.restore();
 
       // Right benchtop digital ohmmeter with probe jacks + precision thermometer
@@ -1116,13 +1116,13 @@ export const GRADE10_ENRICHMENT_SIMS = [
 
       // DC Battery + 4 shaded ceramic axial resistors
       lab.drawBattery(batX, 0.15, { voltage: st.V, label: `${fmt(st.V, 0)} V`, halfH: 0.72 });
-      drawResistorSymbol(lab, nTop[0], nTop[1], nA[0], nA[1], `R₁ = ${fmt(st.r1, 0)} Ω`, { color: PALETTE.cyan, labelSide: -1, ohmVal: st.r1 });
-      drawResistorSymbol(lab, nTop[0], nTop[1], nB[0], nB[1], `R₂ = ${fmt(st.r2, 0)} Ω`, { color: PALETTE.violet, labelSide: 1, ohmVal: st.r2 });
-      drawResistorSymbol(lab, nA[0], nA[1], nBot[0], nBot[1], `R₃ = ${fmt(st.r3, 0)} Ω`, { color: PALETTE.amber, labelSide: 1, ohmVal: st.r3 });
-      drawResistorSymbol(lab, nB[0], nB[1], nBot[0], nBot[1], `Rₓ = ${fmt(st.rx, 0)} Ω`, { color: PALETTE.emerald, labelSide: -1, ohmVal: st.rx });
       for(const [a,b,v] of [[nTop,nA,st.r1],[nTop,nB,st.r2],[nA,nBot,st.r3],[nB,nBot,st.rx]]){
         studioArt.bridge(ctx,lab.toScreen(...a),lab.toScreen(...b),v);
       }
+      drawResistorSymbol(lab, nTop[0], nTop[1], nA[0], nA[1], `R₁ = ${fmt(st.r1, 0)} Ω`, { color: PALETTE.cyan, labelSide: 1, ohmVal: st.r1 });
+      drawResistorSymbol(lab, nTop[0], nTop[1], nB[0], nB[1], `R₂ = ${fmt(st.r2, 0)} Ω`, { color: PALETTE.violet, labelSide: -1, ohmVal: st.r2 });
+      drawResistorSymbol(lab, nA[0], nA[1], nBot[0], nBot[1], `R₃ = ${fmt(st.r3, 0)} Ω`, { color: PALETTE.amber, labelSide: 1, ohmVal: st.r3 });
+      drawResistorSymbol(lab, nB[0], nB[1], nBot[0], nBot[1], `Rₓ = ${fmt(st.rx, 0)} Ω`, { color: PALETTE.emerald, labelSide: -1, ohmVal: st.rx });
 
       for(const pt of [pT,pBo,pA,pB]){
         studioArt.collar(ctx,pt.x,pt.y,7,8,true);
@@ -1398,7 +1398,7 @@ export const GRADE10_ENRICHMENT_SIMS = [
       // Analog ammeter & terminal voltmeter
       const iMax = Math.max(5, Math.ceil((st.emf / Math.max(0.2, st.rInt)) / 2) * 2);
       lab.drawAnalogGauge(2.05, 0.05, 0.80, s.i, iMax, 'A', 'A', PALETTE.amber, false);
-      lab.drawAnalogGauge(-3.45, -0.25, 0.68, s.vTerm, Math.max(6, Math.ceil(st.emf / 3) * 3), 'V_uç', 'V', PALETTE.emerald, false);
+      lab.drawAnalogGauge(-3.45, -0.25, 0.84, s.vTerm, Math.max(6, Math.ceil(st.emf / 3) * 3), 'V_uç', 'V', PALETTE.emerald, false);
 
       // Right studio telemetry deck: Digital meters + glossy dual power-split bar + segmented battery gauge
       const sideW = clamp(pw * 0.29, 186, 232);
@@ -1451,10 +1451,11 @@ export const GRADE10_ENRICHMENT_SIMS = [
       ctx.moveTo(barX + barW * 0.5, barY - 3);
       ctx.lineTo(barX + barW * 0.5, barY + barH + 3);
       ctx.stroke();
-      ctx.font = '600 9.6px "JetBrains Mono", monospace';
+      const tightBar = barW < 185;
+      ctx.font = tightBar ? '600 8.5px "JetBrains Mono", monospace' : '600 9.6px "JetBrains Mono", monospace';
       ctx.textAlign = 'left';
       ctx.fillStyle = toneColor(PALETTE.emerald, dark);
-      ctx.fillText(`Yük ${fmt(s.pLoad, 1)}W (%${fmt(s.eff, 0)})`, barX, barY + 34);
+      ctx.fillText(tightBar ? `Yük ${fmt(s.pLoad, 1)}W` : `Yük ${fmt(s.pLoad, 1)}W (%${fmt(s.eff, 0)})`, barX, barY + 34);
       ctx.textAlign = 'right';
       ctx.fillStyle = toneColor(PALETTE.orange, dark);
       ctx.fillText(`Isı ${fmt(s.pInt, 1)}W`, barX + barW, barY + 34);
@@ -1781,10 +1782,8 @@ export const GRADE10_ENRICHMENT_SIMS = [
           ctx.stroke();
         }
       }
-      ctx.font = '700 9.8px "JetBrains Mono", monospace';
-      ctx.fillStyle = dark ? '#fef3c7' : '#0f172a';
-      ctx.textAlign = 'center';
-      ctx.fillText(`${fmt(st.tension, 0)} N`, wxC, wTopY + wH + 15);
+      const tensLblY = Math.min(wTopY + wH + 15, frame.y + frame.h - 13);
+      drawPill(ctx, wxC, tensLblY, `${fmt(st.tension, 0)} N`, PALETTE.amber, dark, { fontSize: 9.8, height: 18, padX: 8, mono: true });
 
       // Luminous filled standing-wave envelope ribbon + vibrating double-pass metallic string
       const spanPx = Math.max(24, brPx.x - nutPx.x);

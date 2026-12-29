@@ -1293,6 +1293,32 @@ export const GRADE12_EXTRA_TYMM = [
           ctx.fill();
         }
       }
+      // 4 corner brass hex bolts & graduated bezel edge ticks
+      const boltPos = [
+        [tl.x - 3, tl.y - 3],
+        [br.x + 3, tl.y - 3],
+        [tl.x - 3, br.y + 3],
+        [br.x + 3, br.y + 3],
+      ];
+      boltPos.forEach(([bx, by]) => {
+        const bg = ctx.createRadialGradient(bx - 1, by - 1, 0.5, bx, by, 4.2);
+        bg.addColorStop(0, '#fef08a');
+        bg.addColorStop(0.6, '#d97706');
+        bg.addColorStop(1, '#78350f');
+        ctx.fillStyle = bg;
+        ctx.beginPath();
+        ctx.arc(bx, by, 3.8, 0, Math.PI * 2);
+        ctx.fill();
+      });
+      ctx.strokeStyle = 'rgba(226, 232, 240, 0.45)';
+      ctx.lineWidth = 1;
+      for (let wx = -4; wx <= 4; wx += 1) {
+        const tp = lab.toScreen(wx, 2.8);
+        ctx.beginPath();
+        ctx.moveTo(tp.x, tl.y - 6);
+        ctx.lineTo(tp.x, tl.y - 1);
+        ctx.stroke();
+      }
       ctx.restore();
 
       // Stroboscopic spark-timer trails with glowing spark pips
@@ -1578,6 +1604,7 @@ export const GRADE12_EXTRA_TYMM = [
         lab.drawBlock(x, platformY + 0.075, 0.49, 0.15, { color: '#334f5c' });
       }
 
+      const deferredCompactLabels = [];
       ROLLING_BODIES.forEach((body, idx) => {
         const yOff = yBase + (3 - idx) * laneGap;
         const x0 = xStart;
@@ -1784,25 +1811,30 @@ export const GRADE12_EXTRA_TYMM = [
 
         const cLabel = body.id === 'solid_sphere' ? '2/5' : body.id === 'solid_cyl' ? '1/2' : body.id === 'hollow_sphere' ? '2/3' : '1';
         if (compact) {
-          const label = lab.toScreen(x1 - 0.32, y1 + 0.32);
           if (lab.showLabels) {
-            const rTxt = `${body.name} (${cLabel})`;
-            ctx.save();
-            ctx.font = '650 10px system-ui, sans-serif';
-            const rw = ctx.measureText(rTxt).width + 8;
-            ctx.fillStyle = lab.isDark ? 'rgba(15, 23, 42, 0.86)' : 'rgba(255, 255, 255, 0.92)';
-            ctx.beginPath();
-            ctx.roundRect(label.x - rw + 4, label.y - 9, rw, 13, 3);
-            ctx.fill();
-            ctx.fillStyle = lab.isDark ? '#f1f5f9' : '#0f172a';
-            ctx.textAlign = 'right';
-            ctx.fillText(rTxt, label.x, label.y);
-            ctx.restore();
+            const label = lab.toScreen(x1 - 0.32, y1 + 0.32);
+            deferredCompactLabels.push({ x: label.x, y: label.y, text: `${body.name} (${cLabel})` });
           }
         } else {
           lab.queueLabel(`${body.name} (I=${cLabel}mr²)`, x1 + 1.55, y1 + 0.15, { color: body.color });
         }
       });
+
+      if (deferredCompactLabels.length) {
+        ctx.save();
+        ctx.font = '650 10px system-ui, sans-serif';
+        ctx.textAlign = 'right';
+        for (const item of deferredCompactLabels) {
+          const rw = ctx.measureText(item.text).width + 8;
+          ctx.fillStyle = lab.isDark ? 'rgba(15, 23, 42, 0.86)' : 'rgba(255, 255, 255, 0.92)';
+          ctx.beginPath();
+          ctx.roundRect(item.x - rw + 4, item.y - 9, rw, 13, 3);
+          ctx.fill();
+          ctx.fillStyle = lab.isDark ? '#f1f5f9' : '#0f172a';
+          ctx.fillText(item.text, item.x, item.y);
+        }
+        ctx.restore();
+      }
 
       const topBaseY = yBase + 3 * laneGap;
       const anchorXEnd = state._dragXEnd ?? xEnd;
@@ -1831,13 +1863,14 @@ export const GRADE12_EXTRA_TYMM = [
       vp.simRoot.add(rampGroup);
 
       const rampGeo = vp.track(new THREE.BoxGeometry(5.6, 0.14, 3.6));
-      const rampMat = vp.track(new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.6 }));
+      const rampMat = vp.pbr ? vp.pbr('darkSteel', 0x334155) : vp.track(new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.6 }));
       const ramp = new THREE.Mesh(rampGeo, rampMat);
       ramp.castShadow = true;
       ramp.receiveShadow = true;
       rampGroup.add(ramp);
-      const edges = new THREE.MeshStandardMaterial({ color: 0xa7c2c7, roughness: 0.43, metalness: 0.48 });
-      const edgeMaterial = vp.track(edges);
+      const edgeMaterial = vp.pbr ? vp.pbr('steel') : vp.track(new THREE.MeshStandardMaterial({ color: 0xa7c2c7, roughness: 0.43, metalness: 0.48 }));
+      const castIronMat = vp.pbr ? vp.pbr('castIron') : vp.track(new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.55, metalness: 0.5 }));
+      const brassMat = vp.pbr ? vp.pbr('brass') : vp.track(new THREE.MeshStandardMaterial({ color: 0xf59e0b, metalness: 0.72, roughness: 0.25 }));
       const lineGeometry = vp.track(new THREE.BoxGeometry(5.6, 0.035, 0.034));
       for (const z of [-1.61, -0.8, 0, 0.8, 1.61]) {
         const guide = new THREE.Mesh(lineGeometry, edgeMaterial);
@@ -1845,8 +1878,8 @@ export const GRADE12_EXTRA_TYMM = [
         rampGroup.add(guide);
       }
       const markers = vp.track(new THREE.BoxGeometry(0.036, 0.011, 0.52));
-      const startMaterial = vp.track(new THREE.MeshBasicMaterial({ color: 0xa1e5e3 }));
-      const finishMaterial = vp.track(new THREE.MeshBasicMaterial({ color: 0xffd281 }));
+      const startMaterial = vp.pbr ? vp.pbr('glow', 0x38bdf8) : vp.track(new THREE.MeshBasicMaterial({ color: 0xa1e5e3 }));
+      const finishMaterial = vp.pbr ? vp.pbr('glow', 0xfbbf24) : vp.track(new THREE.MeshBasicMaterial({ color: 0xffd281 }));
       for (const z of [-1.2, -0.4, 0.4, 1.2]) {
         const start = new THREE.Mesh(markers, startMaterial);
         const finish = new THREE.Mesh(markers, finishMaterial);
@@ -1854,22 +1887,19 @@ export const GRADE12_EXTRA_TYMM = [
         finish.position.set(2.40, 0.077, z);
         rampGroup.add(start, finish);
       }
-      const base = new THREE.Mesh(vp.track(new THREE.BoxGeometry(5.95, 0.15, 3.78)),
-        vp.track(new THREE.MeshStandardMaterial({ color: 0x234450, roughness: 0.68 })));
+      const base = new THREE.Mesh(vp.track(new THREE.BoxGeometry(5.95, 0.15, 3.78)), castIronMat);
       base.position.y = 0.08;
       base.receiveShadow = true;
       vp.simRoot.add(base);
       const postGeometry = vp.track(new THREE.BoxGeometry(0.14, 1, 0.14));
-      // Bolted flange footpads & brass anchor bolts + cross-axle tie bars under ramp posts
       const footGeo = vp.track(new THREE.BoxGeometry(0.32, 0.05, 0.32));
       const boltGeo = vp.track(new THREE.CylinderGeometry(0.025, 0.025, 0.04, 8));
-      const brassMat = vp.track(new THREE.MeshStandardMaterial({ color: 0xf59e0b, metalness: 0.72, roughness: 0.25 }));
       const tieGeo = vp.track(new THREE.CylinderGeometry(0.036, 0.036, 3.26, 12));
       const clevisGeo = vp.track(new THREE.CylinderGeometry(0.065, 0.065, 0.18, 12));
       const rampPosts = [-2.0, 2.0].flatMap(x => [-1.63, 1.63].map(z => {
         const post = new THREE.Mesh(postGeometry, edgeMaterial);
         post.castShadow = true;
-        const foot = new THREE.Mesh(footGeo, vp.track(new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.55, metalness: 0.5 })));
+        const foot = new THREE.Mesh(footGeo, castIronMat);
         foot.position.set(x, 0.175, z);
         const bolt = new THREE.Mesh(boltGeo, brassMat);
         bolt.position.set(x, 0.21, z);
@@ -1886,7 +1916,7 @@ export const GRADE12_EXTRA_TYMM = [
       });
 
       // Finish-line photogate gantry arch at x = +2.40 with glowing amber LEDs
-      const gateMat = vp.track(new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.4, metalness: 0.65 }));
+      const gateMat = castIronMat;
       const gatePostGeo = vp.track(new THREE.BoxGeometry(0.08, 0.78, 0.08));
       for (const gz of [-1.72, 1.72]) {
         const gp = new THREE.Mesh(gatePostGeo, gateMat);
@@ -1897,21 +1927,24 @@ export const GRADE12_EXTRA_TYMM = [
       gateBar.position.set(2.40, 0.84, 0);
       rampGroup.add(gateBar);
       const ledGeo = vp.track(new THREE.SphereGeometry(0.048, 12, 10));
-      const ledMat = vp.track(new THREE.MeshBasicMaterial({ color: 0xfbbf24 }));
+      const ledMat = finishMaterial;
       for (const lz of [-1.2, -0.4, 0.4, 1.2]) {
         const led = new THREE.Mesh(ledGeo, ledMat);
         led.position.set(2.40, 0.78, lz);
         rampGroup.add(led);
       }
 
-      // Start-gate lane spacer blocks & subtle angle protractor arc on front edge
+      // Start-gate release bar & lane spacer blocks + brass angle protractor arc on front edge
       const plaqueGeo = vp.track(new THREE.BoxGeometry(0.06, 0.09, 0.24));
-      const plaqueMat = vp.track(new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.45, metalness: 0.3 }));
       for (const pz of [-1.2, -0.4, 0.4, 1.2]) {
-        const plq = new THREE.Mesh(plaqueGeo, plaqueMat);
+        const plq = new THREE.Mesh(plaqueGeo, castIronMat);
         plq.position.set(-2.72, 0.11, pz);
         rampGroup.add(plq);
       }
+      const releaseRod = new THREE.Mesh(vp.track(new THREE.CylinderGeometry(0.024, 0.024, 3.52, 12)), brassMat);
+      releaseRod.rotation.x = Math.PI / 2;
+      releaseRod.position.set(-2.55, 0.18, 0);
+      rampGroup.add(releaseRod);
       const arcRing = new THREE.Mesh(
         vp.track(new THREE.TorusGeometry(0.55, 0.022, 8, 24, Math.PI * 0.28)),
         brassMat
@@ -4785,10 +4818,10 @@ export const GRADE12_EXTRA_TYMM = [
     probe: {
       question: 'Beyaz ışık cam prizmadan geçirildiğinde mor ışığın kırmızı ışığa göre daha fazla sapmasının temel fiziksel nedeni nedir?',
       options: [
-        'Mor ışığın boşluktaki hızının daha küçük olması',
+        'Mor ışığın boşlukta ilerlerken kırmızı ışığa göre daha yavaş hareket etmesi',
         'Camın kırılma indisinin kısa dalga boylu (mor) ışık için daha büyük olması',
-        'Kırmızı ışığın frekansının daha yüksek olması',
-        'Prizmanın yalnızca mor ışığı yansıtması'
+        'Kırmızı ışığın foton frekansının mor ışığa göre çok daha yüksek olması',
+        'Cam prizmanın kırmızı ışığı soğurup yalnızca mor ışığı yüzeye yansıtması'
       ],
       correct: 1,
       explanation: 'Renk ayrışması nedeniyle camın kırılma indisi dalga boyu küçüldükçe artar (n_mor > n_kırmızı); bu yüzden mor ışık daha çok kırılır.'
@@ -5083,7 +5116,7 @@ export const GRADE12_EXTRA_TYMM = [
           .map(value => ({ value, label: IMAGING_DEVICES[value].name }))
       },
       { id: 'scanSpeed', label: 'Tarama / Darbe Hızı', min: 0.4, max: 2.5, step: 0.1, default: 1.2, unit: '×' },
-      { id: 'targetDepthCm', visibleWhen: st => ['xray', 'mri', 'pet', 'ultrasound', 'sonar', 'radar', 'metal'].includes(st.device), label: 'Hedef Derinliği', min: 5, max: 150, step: 5, default: 30, unit: 'cm' }
+      { id: 'targetDepthCm', visibleWhen: st => ['ultrasound', 'sonar', 'radar', 'metal'].includes(st.device), label: 'Hedef Derinliği', min: 5, max: 150, step: 5, default: 30, unit: 'cm' }
     ],
     presets: [
       { label: 'Tomografi', values: { device: 'xray', scanSpeed: 1.2, targetDepthCm: 30 } },
@@ -7762,6 +7795,12 @@ export const GRADE12_EXTRA_TYMM = [
       ctx.save();
       cols.forEach((grp, gIdx) => {
         const gx = basePt.x + gIdx * stepX;
+        if (compact) {
+          ctx.fillStyle = lab.isDark ? 'rgba(15, 23, 42, 0.88)' : 'rgba(255, 255, 255, 0.92)';
+          ctx.beginPath();
+          ctx.roundRect(gx + 2, basePt.y - 21, cellW - 4, 17, 4);
+          ctx.fill();
+        }
         ctx.fillStyle = lab.isDark
           ? (grp.col === PALETTE.violet ? '#c4b5fd' : grp.col)
           : (grp.col === PALETTE.violet ? '#5b21b6' : grp.col === PALETTE.emerald ? '#047857' : '#92400e');
@@ -7811,7 +7850,8 @@ export const GRADE12_EXTRA_TYMM = [
           { label: 'Kategori', value: p.category, unit: '' },
           { label: 'Elektrik Yükü', value: p.chargeStr, unit: '' },
           { label: 'Etkileşim', value: p.force, unit: '' },
-          { label: 'Durgun Kütle', value: m === null ? '0–125 100' : fmt(m, 3), unit: 'MeV/c²' }
+          { label: 'Durgun Kütle', value: m === null ? '0–125 100' : fmt(m, 3), unit: 'MeV/c²' },
+          ...(hasMass ? [{ label: 'Hız Oranı (v/c)', value: ratio, unit: '' }] : [])
         ],
         headers: ['Parçacık', 'Kategori', 'Yük', 'Etkileşim', 'Kütle (MeV/c²)'],
         row: [p.name, p.category, p.chargeStr, p.force, m === null ? '0–125 100' : fmt(m, 3)],

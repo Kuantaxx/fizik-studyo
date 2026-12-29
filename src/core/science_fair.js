@@ -1,5 +1,8 @@
-import { COURSE_PROJECTS } from '../sims/index.js';
+import { buildCourseProjects } from '../sims/course_projects.js';
+import { SIM_CATALOG_MANIFEST } from '../sims/catalog_manifest.js';
 import { UNIT_PROJECTS } from '../sims/grade9/unit_projects.js';
+
+const COURSE_PROJECTS = buildCourseProjects(SIM_CATALOG_MANIFEST);
 
 export const STATIONS = [
   ['FİZ.9.1.1', 'Gözlem', 'Sergiyi aç', 'İki olayı gözlemle. Üç disiplinle bağ kur ve fiziği kendi sözlerinle tanımla.', ''],

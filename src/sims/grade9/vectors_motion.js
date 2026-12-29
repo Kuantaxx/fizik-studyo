@@ -845,7 +845,8 @@ export const GRADE9_VECTORS_MOTION = [
         ctx.roundRect(cx - tw * 0.5, pt.y - 11.5, tw, 23, 7);
         ctx.fill();
         ctx.stroke();
-        ctx.fillStyle = textColor || (lab.isDark ? '#f8fafc' : '#0f172a');
+        const safeLightText = textColor === PALETTE.amber ? '#b45309' : (textColor === PALETTE.emerald ? '#047857' : textColor);
+        ctx.fillStyle = (lab.isDark ? textColor : safeLightText) || (lab.isDark ? '#f8fafc' : '#0f172a');
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
         ctx.fillText(text, cx, pt.y + 0.5, tw - (compact ? 8 : 12));
@@ -1056,7 +1057,11 @@ export const GRADE9_VECTORS_MOTION = [
       // ==================== RIGHT PANEL: VECTOR QUANTITY ====================
       if (pair === 'mass_force') {
         const tableR = 3.15;
-        drawPill(fx, 4.35, 'VEKTÖREL · YATAY KUVVET MASASI (Üstten Görünüm)', PALETTE.emerald, PALETTE.emerald);
+        const pVecHdr = lab.toScreen(fx, lab.width < 460 ? 4.82 : 4.35);
+        drawPill(fx, lab.width < 460 ? 4.82 : 4.35, lab.width < 460 ? 'VEKTÖREL · KUVVET MASASI' : 'VEKTÖREL · YATAY KUVVET MASASI (Üstten Görünüm)', PALETTE.emerald, PALETTE.emerald);
+        if (Array.isArray(lab._obstacles)) {
+          lab._obstacles.push({ x: pVecHdr.x - 110, y: pVecHdr.y - 16, w: 220, h: 32 });
+        }
         const cp = lab.toScreen(fx, fy);
         const rPx = tableR * lab.scale;
         const rimThick = Math.max(10, 0.28 * lab.scale);
@@ -1106,7 +1111,9 @@ export const GRADE9_VECTORS_MOTION = [
         if (lab.width >= 520) {
           [0, 90, 180, 270].forEach((degMark) => {
             const rm = deg2rad(degMark);
-            ctx.fillText(`${degMark}°`, cp.x + Math.cos(rm) * (rPx - 15), cp.y - Math.sin(rm) * (rPx - 15));
+            const lx = cp.x + Math.cos(rm) * (rPx - 15) + (degMark === 90 ? -20 : 0);
+            const ly = cp.y - Math.sin(rm) * (rPx - 15) + (degMark === 0 ? -12 : 0);
+            ctx.fillText(`${degMark}°`, lx, ly);
           });
         }
         ctx.restore();
@@ -1558,28 +1565,32 @@ export const GRADE9_VECTORS_MOTION = [
 
       // Top-center Vector Comparison Panel (clear of top-left telemetry HUD and cart vectors below)
       {
-        const pTL = lab.toScreen(-5.6, 4.45);
-        const pBR = lab.toScreen(5.6, 1.92);
-        const zeroX = 0.55;
-        const pZeroTop = lab.toScreen(zeroX, 4.02);
-        const pZeroBot = lab.toScreen(zeroX, 2.08);
-        const panelScale = Math.min(0.16, 4.35 / maxF);
+        const narrow = lab.width < 580;
+        const pTL = lab.toScreen(narrow ? -9.6 : -5.6, 4.45);
+        const pBR = lab.toScreen(narrow ? 9.6 : 5.6, narrow ? 1.45 : 1.92);
+        const panelW = pBR.x - pTL.x;
+        const panelH = Math.max(narrow ? 88 : 0, pBR.y - pTL.y);
+        const zeroX = narrow ? 3.2 : 0.55;
+        const pZeroTop = { x: lab.toScreen(zeroX, 0).x, y: pTL.y + 20 };
+        const pZeroBot = { x: pZeroTop.x, y: pTL.y + panelH - 8 };
+        const panelScale = Math.min(narrow ? 0.14 : 0.16, (narrow ? 5.6 : 4.35) / maxF);
         ctx.save();
         ctx.fillStyle = lab.isDark ? 'rgba(15, 23, 42, 0.84)' : 'rgba(255, 255, 255, 0.90)';
         ctx.strokeStyle = lab.isDark ? 'rgba(148, 163, 184, 0.30)' : 'rgba(100, 116, 139, 0.28)';
         ctx.lineWidth = 1.3;
         ctx.beginPath();
-        ctx.roundRect(pTL.x, pTL.y, pBR.x - pTL.x, pBR.y - pTL.y, 10);
+        ctx.roundRect(pTL.x, pTL.y, panelW, panelH, 10);
         ctx.fill();
         ctx.stroke();
 
         // Panel header
-        const pHdr = lab.toScreen(0, 4.24);
-        ctx.font = '700 10.5px "Inter", system-ui, sans-serif';
+        const pHdrX = pTL.x + panelW * 0.5;
+        const pHdrY = pTL.y + 11;
+        ctx.font = narrow ? '700 9.5px "Inter", system-ui, sans-serif' : '700 10.5px "Inter", system-ui, sans-serif';
         ctx.fillStyle = c.textMuted;
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
-        ctx.fillText('AYNI DOĞRULTULU KUVVET VEKTÖRLERİ (−x ← 0 → +x)', pHdr.x, pHdr.y);
+        ctx.fillText('AYNI DOĞRULTULU KUVVET VEKTÖRLERİ (−x ← 0 → +x)', pHdrX, pHdrY, panelW - 16);
 
         // Shared dashed zero reference line
         ctx.strokeStyle = lab.isDark ? 'rgba(148, 163, 184, 0.45)' : 'rgba(71, 85, 105, 0.45)';
@@ -1592,14 +1603,16 @@ export const GRADE9_VECTORS_MOTION = [
         ctx.setLineDash([]);
 
         const rows = [
-          { y: 3.74, name: 'Referans F₁', val: state.F1, dec: 1, color: PALETTE.slate },
-          { y: 3.28, name: `Skaler (${fmt(state.k, 1)}×F₁)`, val: kf1, dec: 1, color: PALETTE.red },
-          { y: 2.82, name: 'Kuvvet F₂', val: state.F2, dec: 0, color: PALETTE.blue },
-          { y: 2.36, name: state.equilibrant === 'on' ? 'Bileşke R / −R' : 'Bileşke R', val: R, dec: 1, color: PALETTE.emerald }
+          { name: narrow ? 'Ref. F₁' : 'Referans F₁', val: state.F1, dec: 1, color: PALETTE.slate },
+          { name: narrow ? `${fmt(state.k, 1)}×F₁` : `Skaler (${fmt(state.k, 1)}×F₁)`, val: kf1, dec: 1, color: PALETTE.red },
+          { name: narrow ? 'F₂' : 'Kuvvet F₂', val: state.F2, dec: 0, color: PALETTE.blue },
+          { name: state.equilibrant === 'on' ? 'Bileşke R / −R' : 'Bileşke R', val: R, dec: 1, color: PALETTE.emerald }
         ];
-        const drawPanelArrow = (yW, forceN, color, dashed = false) => {
-          const p0 = lab.toScreen(zeroX, yW);
-          const p1 = lab.toScreen(zeroX + forceN * panelScale, yW);
+        const rowTop = pTL.y + 27;
+        const rowStep = (panelH - 35) / rows.length;
+        const drawPanelArrow = (rowY, forceN, color, dashed = false) => {
+          const p0x = pZeroTop.x;
+          const p1x = lab.toScreen(zeroX + forceN * panelScale, 0).x;
           ctx.save();
           ctx.strokeStyle = color;
           ctx.fillStyle = color;
@@ -1607,46 +1620,48 @@ export const GRADE9_VECTORS_MOTION = [
           if (dashed) ctx.setLineDash([5, 3]);
           if (Math.abs(forceN) < 0.05) {
             ctx.beginPath();
-            ctx.arc(p0.x, p0.y, 4, 0, Math.PI * 2);
+            ctx.arc(p0x, rowY, 4, 0, Math.PI * 2);
             ctx.fill();
             ctx.restore();
             return;
           }
-          const dir = Math.sign(p1.x - p0.x);
-          const tipX = p1.x;
+          const dir = Math.sign(p1x - p0x);
+          const tipX = p1x;
           const shaftEnd = tipX - dir * 8;
           ctx.beginPath();
-          ctx.moveTo(p0.x, p0.y);
-          ctx.lineTo(shaftEnd, p1.y);
+          ctx.moveTo(p0x, rowY);
+          ctx.lineTo(shaftEnd, rowY);
           ctx.stroke();
           ctx.setLineDash([]);
           ctx.beginPath();
-          ctx.moveTo(tipX, p1.y);
-          ctx.lineTo(tipX - dir * 9, p1.y - 4.5);
-          ctx.lineTo(tipX - dir * 9, p1.y + 4.5);
+          ctx.moveTo(tipX, rowY);
+          ctx.lineTo(tipX - dir * 9, rowY - 4.5);
+          ctx.lineTo(tipX - dir * 9, rowY + 4.5);
           ctx.closePath();
           ctx.fill();
           ctx.restore();
         };
 
-        rows.forEach((row) => {
-          const pName = lab.toScreen(-5.32, row.y);
-          const pVal = lab.toScreen(-2.05, row.y);
-          ctx.font = '600 11px "Inter", system-ui, sans-serif';
+        const nameX = pTL.x + 10;
+        const valX = narrow ? Math.min(pZeroTop.x - 16, pTL.x + panelW * 0.44) : lab.toScreen(-2.05, 0).x;
+        const maxNameW = Math.max(42, valX - nameX - 54);
+        rows.forEach((row, idx) => {
+          const ry = rowTop + idx * rowStep;
+          ctx.font = narrow ? '600 9.8px "Inter", system-ui, sans-serif' : '600 11px "Inter", system-ui, sans-serif';
           ctx.fillStyle = row.color;
           ctx.textAlign = 'left';
           ctx.textBaseline = 'middle';
-          ctx.fillText(row.name, pName.x, pName.y);
+          ctx.fillText(row.name, nameX, ry, maxNameW);
 
-          ctx.font = '700 11px "JetBrains Mono", monospace';
+          ctx.font = narrow ? '700 9.8px "JetBrains Mono", monospace' : '700 11px "JetBrains Mono", monospace';
           ctx.fillStyle = lab.isDark ? '#f1f5f9' : '#0f172a';
           ctx.textAlign = 'right';
-          ctx.fillText(`${signed(row.val, row.dec)} N`, pVal.x, pVal.y);
+          ctx.fillText(`${signed(row.val, row.dec)} N`, valX, ry);
 
-          drawPanelArrow(row.y, row.val, row.color, false);
+          drawPanelArrow(ry, row.val, row.color, false);
         });
         if (state.equilibrant === 'on' && Math.abs(R) > 0.05) {
-          drawPanelArrow(2.36, -R, PALETTE.violet, true);
+          drawPanelArrow(rowTop + 3 * rowStep, -R, PALETTE.violet, true);
         }
         ctx.restore();
       }
@@ -1749,7 +1764,9 @@ export const GRADE9_VECTORS_MOTION = [
 
       // Bottom-center Live Measurement Status Bar so students immediately see what is being measured
       {
-        const pBar = lab.toScreen(0, benchY - 0.62);
+        const pTrackRef = lab.toScreen(0, trackY);
+        const pBarRaw = lab.toScreen(0, benchY - (lab.width < 600 ? 1.25 : 0.62));
+        const pBar = { x: pBarRaw.x, y: Math.min(lab.height - 18, Math.max(pBarRaw.y, pTrackRef.y + 48)) };
         const statusTxt = Math.abs(netF) < 0.05
           ? (Math.abs(state.vx) > 0.05 ? 'DENGEDE · SABİT HIZ' : 'DENGEDE · HAREKETSİZ')
           : (netF > 0 ? 'SAĞA (+x) İVMELENİYOR' : 'SOLA (−x) İVMELENİYOR');
@@ -1880,6 +1897,10 @@ export const GRADE9_VECTORS_MOTION = [
       explanation: 'Tam tur sonunda koşucu başlangıç noktasına döndüğü için yer değiştirmesi sıfır olur; dolayısıyla birim zamandaki yer değiştirme olan ortalama hız da 0 m/s’dir.'
     },
     init(state) {
+      if (state._simRan) {
+        state.angleDeg = 0;
+        state._simRan = false;
+      }
       state.finished = state.angleDeg >= 360;
     },
     onControlChange(state, id) {
@@ -1900,6 +1921,7 @@ export const GRADE9_VECTORS_MOTION = [
     },
     update(state, dt) {
       if (state.motionMode === 'auto' && !state.finished) {
+        state._simRan = true;
         const raw = state.angleDeg + (360 / state.duration) * dt;
         if (raw >= 360) {
           state.angleDeg = 360;

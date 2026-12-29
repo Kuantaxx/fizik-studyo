@@ -9,7 +9,7 @@ import { solveIceWaterEquilibrium } from './ice_water.js';
  *     -> { open, close }
  */
 import { dispersionCauchyIndex } from '../sims/grade11/extra_tymm_b.js';
-import { isControlVisible } from '../sims/index.js';
+import { isControlVisible } from '../sims/meta_helpers.js';
 import { evalBallastAt, solveWallThermal } from '../sims/grade9/enrichment_tymm.js';
 import { formatMathHTML, formatFormulaDisplayHTML, drawRichCtxText } from './canvas2d.js';
 import { captureFocusOpener, focusDialogInitial, restoreFocusOpener, trapDialogTabKey } from './dialog_focus.js';

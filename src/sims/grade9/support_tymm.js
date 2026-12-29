@@ -580,12 +580,16 @@ export const GRADE9_SUPPORT_SIMS = [
       ctx.restore();
       // Luminous surface meniscus ribbon + anlık yüzme kuvveti etiketi
       {
-        const pFk = lab.toScreen(-7.2, 4.65);
-        drawInstrumentPill(ctx, pFk.x, pFk.y, 'Arşimet Dengesi', `${coins} para · h_batan=${fmt(hSubCm, 2)} cm · Fₖ=${fmt(fkN, 2)} N`, {
+        const compactFk = lab.width < 460;
+        const pFk = lab.toScreen(-7.2, compactFk ? 4.95 : 4.65);
+        drawInstrumentPill(ctx, pFk.x, pFk.y, 'Arşimet Dengesi', compactFk ? `${coins} para · Fₖ=${fmt(fkN, 2)} N` : `${coins} para · h_batan=${fmt(hSubCm, 2)} cm · Fₖ=${fmt(fkN, 2)} N`, {
           accent: PALETTE.cyan,
           dark,
           align: 'left'
         });
+        if (Array.isArray(lab._obstacles)) {
+          lab._obstacles.push({ x: pFk.x - 4, y: pFk.y - 16, w: compactFk ? 190 : 280, h: 32 });
+        }
       }
       ctx.strokeStyle = 'rgba(224, 242, 254, 0.85)';
       ctx.lineWidth = 2.2;
@@ -880,7 +884,12 @@ export const GRADE9_SUPPORT_SIMS = [
     ],
     probe: {
       question: 'Düşey asılı iki kâğıdın arasına güçlü biçimde üflendiğinde kâğıtların birbirine yaklaşmasının nedeni nedir?',
-      options: ['Hava kâğıtları mıknatıs gibi çeker', 'Aradaki hızlı havanın basıncı dış hava basıncından küçük olur', 'Üfleme kâğıtların ağırlığını sıfırlar', 'Dışarıdaki havanın sıcaklığı aniden artar'],
+      options: [
+        'Hızlı üflenen hava akımı iki kâğıdı mıknatıs gibi kendine çeker',
+        'Aradaki hızlı havanın basıncı dış hava basıncından küçük olur',
+        'Üfleme etkisi iki kâğıdın yer çekimi ağırlığını geçici olarak sıfırlar',
+        'Kâğıtların dış tarafındaki durgun havanın sıcaklığı aniden yükselir'
+      ],
       correct: 1,
       explanation: 'Aradaki hızlanan havanın basıncı düşer (P_iç < P_dış). Dışarıdaki daha büyük açık hava basıncı kâğıtları içe doğru iter.'
     },

@@ -193,7 +193,7 @@ export const GRADE11_SELF_INDUCTION_SHADOW = [
       { label: 'Küçük Bobin', values: { switchState: 'closed', inductance: 0.5, resistance: 10, voltage: 12 } }
     ],
     probe: {
-      question: 'Özindüksiyon katsayısı L = 2 H olan bir bobinden geçen akım 0.5 saniyede 4 A değerinden 1 A değerine düzgün olarak düşüyor. Bobinde oluşan ortalama özindüksiyon EMK’sı kaç volttur?',
+      question: 'Özindüksiyon katsayısı L = 2 H olan bir bobinden geçen akım 0,5 saniyede 4 A değerinden 1 A değerine düzgün olarak düşüyor. Bobinde oluşan ortalama özindüksiyon EMK’sı kaç volttur?',
       options: [
         '6 V',
         '12 V',
@@ -201,7 +201,7 @@ export const GRADE11_SELF_INDUCTION_SHADOW = [
         '24 V'
       ],
       correct: 1,
-      explanation: 'ε_öz = −L · (ΔI / Δt) = −2 · ((1 − 4) / 0.5) = −2 · (−6) = +12 V. Pozitif işaret EMK’nın azalan akımla aynı yönde olduğunu gösterir.'
+      explanation: 'ε_öz = −L · (ΔI / Δt) = −2 · ((1 − 4) / 0,5) = −2 · (−6) = +12 V. Pozitif işaret EMK’nın azalan akımla aynı yönde olduğunu gösterir.'
     },
     init(st) {
       st.simTime = 0;
@@ -582,23 +582,7 @@ export const GRADE11_SELF_INDUCTION_SHADOW = [
       const dark = lab.isDark;
       const s = solveShadow(st.mode, st.rSource, st.rObj, st.dSrcObj, st.dObjScr);
 
-      if (isSpace) {
-        const bg = ctx.createLinearGradient(0, 0, 0, lab.height);
-        bg.addColorStop(0, '#020617');
-        bg.addColorStop(0.5, '#0b1120');
-        bg.addColorStop(1, '#020617');
-        ctx.fillStyle = bg;
-        ctx.fillRect(0, 0, lab.width, lab.height);
-        ctx.fillStyle = 'rgba(255,255,255,0.6)';
-        for (let i = 0; i < 42; i++) {
-          const sx = ((i * 197 + 43) % 997) / 997 * lab.width;
-          const sy = ((i * 313 + 71) % 991) / 991 * lab.height;
-          const sr = (i % 3 === 0) ? 1.5 : 0.9;
-          ctx.beginPath();
-          ctx.arc(sx, sy, sr, 0, Math.PI * 2);
-          ctx.fill();
-        }
-      } else {
+      if (!isSpace) {
         lab.drawStudioBay({ mode: 'optics' });
         lab.drawLabBench(-2.65, -6.1, 6.1, { thickness: 0.32 });
       }
@@ -625,18 +609,52 @@ export const GRADE11_SELF_INDUCTION_SHADOW = [
         const pBench = lab.toScreen(0, -2.65);
         const railL = lab.toScreen(-5.55, -2.25);
         const railR = lab.toScreen(2.75, -2.25);
-        ctx.fillStyle = dark ? '#334155' : '#64748b';
-        drawRoundedRect(ctx, railL.x, railL.y, railR.x - railL.x, 16, 4);
+        const railW = railR.x - railL.x;
+        // CNC brushed aluminum optical rail with specular top lip & T-slot channel
+        const railG = ctx.createLinearGradient(0, railL.y, 0, railL.y + 18);
+        railG.addColorStop(0, dark ? '#94a3b8' : '#cbd5e1');
+        railG.addColorStop(0.28, dark ? '#475569' : '#94a3b8');
+        railG.addColorStop(0.72, dark ? '#334155' : '#64748b');
+        railG.addColorStop(1, dark ? '#1e293b' : '#475569');
+        ctx.fillStyle = railG;
+        drawRoundedRect(ctx, railL.x, railL.y, railW, 18, 4);
         ctx.fill();
+        ctx.fillStyle = dark ? '#0f172a' : '#334155';
+        ctx.fillRect(railL.x + 8, railL.y + 7, Math.max(0, railW - 16), 3.5);
+        ctx.strokeStyle = dark ? 'rgba(226,232,240,0.45)' : 'rgba(15,23,42,0.35)';
+        ctx.lineWidth = 1;
+        for (let i = 1; i < 20; i++) {
+          const tx = railL.x + (i / 20) * railW;
+          ctx.beginPath();
+          ctx.moveTo(tx, railL.y + 1);
+          ctx.lineTo(tx, railL.y + (i % 5 === 0 ? 6 : 4));
+          ctx.stroke();
+        }
         for (const px of [pSrc.x, pObj.x, pScr.x]) {
-          ctx.fillStyle = dark ? '#475569' : '#64748b';
-          ctx.fillRect(px - 4, pSrc.y, 8, railL.y - pSrc.y);
-          ctx.fillStyle = dark ? '#1e293b' : '#334155';
-          drawRoundedRect(ctx, px - 14, railL.y - 6, 28, 12, 3);
+          const postG = ctx.createLinearGradient(px - 4.5, 0, px + 4.5, 0);
+          postG.addColorStop(0, '#334155');
+          postG.addColorStop(0.45, '#cbd5e1');
+          postG.addColorStop(1, '#1e293b');
+          ctx.fillStyle = postG;
+          ctx.fillRect(px - 4.5, pSrc.y, 9, railL.y - pSrc.y);
+          const carG = ctx.createLinearGradient(px - 16, railL.y - 8, px + 16, railL.y + 8);
+          carG.addColorStop(0, '#475569');
+          carG.addColorStop(0.5, '#1e293b');
+          carG.addColorStop(1, '#0f172a');
+          ctx.fillStyle = carG;
+          drawRoundedRect(ctx, px - 16, railL.y - 8, 32, 15, 3.5);
+          ctx.fill();
+          const knobG = ctx.createRadialGradient(px - 1, railL.y - 1, 0.5, px, railL.y, 4.5);
+          knobG.addColorStop(0, '#fef08a');
+          knobG.addColorStop(0.55, '#d97706');
+          knobG.addColorStop(1, '#78350f');
+          ctx.fillStyle = knobG;
+          ctx.beginPath();
+          ctx.arc(px, railL.y, 4.2, 0, Math.PI * 2);
           ctx.fill();
         }
         ctx.fillStyle = dark ? 'rgba(0,0,0,0.35)' : 'rgba(15,23,42,0.12)';
-        ctx.fillRect(railL.x, pBench.y - 4, railR.x - railL.x, 6);
+        ctx.fillRect(railL.x, pBench.y - 4, railW, 6);
       }
 
       const pObjTop = lab.toScreen(xObj, yAxis + rO_w);
@@ -644,7 +662,23 @@ export const GRADE11_SELF_INDUCTION_SHADOW = [
       const pScrPenT = lab.toScreen(xScr, yAxis + rP_w);
       const pScrPenB = lab.toScreen(xScr, yAxis - rP_w);
 
-      ctx.fillStyle = isSpace ? 'rgba(148, 163, 184, 0.22)' : (dark ? 'rgba(100, 116, 139, 0.30)' : 'rgba(71, 85, 105, 0.18)');
+      // Soft volumetric light cone from source to obstacle
+      const coneG = ctx.createLinearGradient(pSrc.x, yAxis, pObj.x, yAxis);
+      coneG.addColorStop(0, dark ? 'rgba(253, 224, 71, 0.24)' : 'rgba(245, 158, 11, 0.16)');
+      coneG.addColorStop(1, dark ? 'rgba(253, 224, 71, 0.04)' : 'rgba(245, 158, 11, 0.02)');
+      ctx.fillStyle = coneG;
+      ctx.beginPath();
+      ctx.moveTo(pSrc.x, pSrc.y - rS_w * lab.scale);
+      ctx.lineTo(pObjTop.x, pObjTop.y);
+      ctx.lineTo(pObjBot.x, pObjBot.y);
+      ctx.lineTo(pSrc.x, pSrc.y + rS_w * lab.scale);
+      ctx.closePath();
+      ctx.fill();
+
+      const penG = ctx.createLinearGradient(pObj.x, pObj.y, pScr.x, pScr.y);
+      penG.addColorStop(0, dark ? 'rgba(100, 116, 139, 0.34)' : 'rgba(71, 85, 105, 0.22)');
+      penG.addColorStop(1, dark ? 'rgba(71, 85, 105, 0.18)' : 'rgba(71, 85, 105, 0.10)');
+      ctx.fillStyle = penG;
       ctx.beginPath();
       ctx.moveTo(pObjTop.x, pObjTop.y);
       ctx.lineTo(pScrPenT.x, pScrPenT.y);

@@ -1627,16 +1627,25 @@ export const GRADE9_EXTRA_TYMM = [
         drawSpan(pSurfDim.y, pTopDim.y, PALETTE.amber);
         drawSpan(pTopDim.y, pBotDim.y, dark ? '#e2e8f0' : '#334155');
 
-        // Clean right-aligned labels right beside the bracket (never floating orphaned)
+        // Clean right-aligned labels right beside the bracket with subtle backdrop for high contrast
         const lblX = pSurfDim.x - 9;
         const yH1 = (pSurfDim.y + pTopDim.y) * 0.5;
         const yH = (pTopDim.y + pBotDim.y) * 0.5;
-        ctx.fillStyle = dark ? '#fbbf24' : '#b45309';
-        drawRichText(ctx, `h₁ = ${fmt(h1, 1)} m`, lblX, yH1, 11, '700', 'right');
-        ctx.fillStyle = c.text;
-        drawRichText(ctx, `H = ${fmt(H, 1)} m`, lblX, yH, 11, '700', 'right');
-        ctx.fillStyle = dark ? '#34d399' : '#047857';
-        drawRichText(ctx, `h₂ = ${fmt(h1 + H, 1)} m`, lblX, pBotDim.y + 13, 11, '700', 'right');
+        const dimLabels = [
+          { text: `h₁ = ${fmt(h1, 1)} m`, y: yH1, color: dark ? '#fbbf24' : '#b45309' },
+          { text: `H = ${fmt(H, 1)} m`, y: yH, color: c.text },
+          { text: `h₂ = ${fmt(h1 + H, 1)} m`, y: pBotDim.y + 13, color: dark ? '#34d399' : '#047857' }
+        ];
+        for (const dl of dimLabels) {
+          ctx.font = '700 10.5px "Inter", system-ui, sans-serif';
+          const bw = ctx.measureText(dl.text).width + 10;
+          ctx.fillStyle = dark ? 'rgba(15, 23, 42, 0.82)' : 'rgba(255, 255, 255, 0.88)';
+          ctx.beginPath();
+          ctx.roundRect(lblX - bw + 3, dl.y - 8, bw, 16, 4);
+          ctx.fill();
+          ctx.fillStyle = dl.color;
+          drawRichText(ctx, dl.text, lblX, dl.y, 10.5, '700', 'right');
+        }
         ctx.restore();
       }
 
@@ -1723,13 +1732,16 @@ export const GRADE9_EXTRA_TYMM = [
         ctx.stroke();
 
         // Section 2: Clean proportional force-difference bar chart (F_alt − F_üst = Fₖ)
-        const padX = 16;
+        const narrowCon = conW < 155;
+        const padX = narrowCon ? 10 : 16;
         const barX = pCT.x + padX;
-        const barW = Math.max(60, conW - padX * 2);
+        const barW = Math.max(54, conW - padX * 2);
         ctx.fillStyle = c.text;
-        drawRichText(ctx, 'Basınç Kuvveti Farkı', pCT.x + conW * 0.5, divY + 18, 11, '700', 'center');
-        ctx.fillStyle = c.textMuted;
-        drawRichText(ctx, 'Alt ve üst yüzeyleri karşılaştır.', pCT.x + conW * 0.5, divY + 33, 9.5, '600', 'center');
+        drawRichText(ctx, narrowCon ? 'Kuvvet Farkı' : 'Basınç Kuvveti Farkı', pCT.x + conW * 0.5, divY + 15, narrowCon ? 9.8 : 11, '700', 'center');
+        if (!narrowCon) {
+          ctx.fillStyle = c.textMuted;
+          drawRichText(ctx, 'Alt ve üst yüzeyleri karşılaştır.', pCT.x + conW * 0.5, divY + 31, 9.5, '600', 'center');
+        }
 
         const fAltKN = fBot / 1000;
         const fTopKN = fTop / 1000;
@@ -1738,12 +1750,14 @@ export const GRADE9_EXTRA_TYMM = [
         const maxBarKN = Math.max(20, Math.ceil(fAltKN / 20) * 20);
 
         const rows = [
-          { label: 'F_alt  (↑)', val: fAltKN, color: PALETTE.emerald, splitAt: fTopKN },
-          { label: 'F_üst  (↓)', val: fTopKN, color: PALETTE.red },
-          { label: 'Fₖ  (Net ↑)', val: fK_KN, color: PALETTE.amber, highlight: true }
+          { label: narrowCon ? 'F_alt' : 'F_alt  (↑)', val: fAltKN, color: PALETTE.emerald, splitAt: fTopKN },
+          { label: narrowCon ? 'F_üst' : 'F_üst  (↓)', val: fTopKN, color: PALETTE.red },
+          { label: narrowCon ? 'Fₖ' : 'Fₖ  (Net ↑)', val: fK_KN, color: PALETTE.amber, highlight: true }
         ];
-        const rowStartY = divY + 52;
-        const rowStep = clamp((pCB.y - rowStartY - 34) / 3, 34, 48);
+        const rowStartY = divY + (narrowCon ? 34 : 50);
+        const showFooter = !narrowCon && (pCB.y - rowStartY > 136);
+        const availRowsH = pCB.y - rowStartY - (showFooter ? 30 : 8);
+        const rowStep = clamp(availRowsH / 3, 24, 48);
 
         rows.forEach((r, idx) => {
           const ry = rowStartY + idx * rowStep;
@@ -1752,27 +1766,28 @@ export const GRADE9_EXTRA_TYMM = [
             ctx.strokeStyle = dark ? 'rgba(245, 158, 11, 0.35)' : 'rgba(217, 119, 6, 0.30)';
             ctx.lineWidth = 1;
             ctx.beginPath();
-            ctx.roundRect(barX - 6, ry - 8, barW + 12, rowStep - 4, 7);
+            ctx.roundRect(barX - 5, ry - 7, barW + 10, rowStep - 3, 6);
             ctx.fill();
             ctx.stroke();
           }
 
-          ctx.fillStyle = r.color;
-          drawRichText(ctx, r.label, barX, ry + 3, 10.5, '700', 'left');
+          const lblFs = narrowCon ? 9.2 : 10.5;
+          ctx.fillStyle = (!dark && r.color === PALETTE.amber) ? '#b45309' : r.color;
+          drawRichText(ctx, r.label, barX, ry + 2, lblFs, '700', 'left');
           ctx.fillStyle = c.text;
-          drawRichText(ctx, `${fmt(r.val, 2)} kN`, barX + barW, ry + 3, 10.5, '700', 'right');
+          drawRichText(ctx, `${fmt(r.val, narrowCon ? 1 : 2)} kN`, barX + barW, ry + 2, lblFs, '700', 'right');
 
-          const trackY = ry + 13;
-          const trackH = 9;
+          const trackY = ry + (narrowCon ? 10 : 13);
+          const trackH = narrowCon ? 6.5 : 9;
           ctx.fillStyle = dark ? 'rgba(15, 23, 42, 0.72)' : 'rgba(226, 232, 240, 0.90)';
           ctx.beginPath();
-          ctx.roundRect(barX, trackY, barW, trackH, 4.5);
+          ctx.roundRect(barX, trackY, barW, trackH, 4);
           ctx.fill();
 
           const fillW = clamp((r.val / maxBarKN) * barW, 4, barW);
           ctx.fillStyle = r.color;
           ctx.beginPath();
-          ctx.roundRect(barX, trackY, fillW, trackH, 4.5);
+          ctx.roundRect(barX, trackY, fillW, trackH, 4);
           ctx.fill();
 
           // Visual split tick on F_alt showing where F_üst ends and Fₖ begins
@@ -1787,9 +1802,11 @@ export const GRADE9_EXTRA_TYMM = [
           }
         });
 
-        // Compact horizontal-balance note inside console footer
-        ctx.fillStyle = dark ? '#60a5fa' : '#1d4ed8';
-        drawRichText(ctx, 'Yatay kuvvetler dengede mi?', pCT.x + conW * 0.5, pCB.y - 16, 9.5, '600', 'center');
+        // Compact horizontal-balance note inside console footer (only when there is room)
+        if (showFooter) {
+          ctx.fillStyle = dark ? '#60a5fa' : '#1d4ed8';
+          drawRichText(ctx, 'Yatay kuvvetler dengede mi?', pCT.x + conW * 0.5, pCB.y - 14, 9.5, '600', 'center');
+        }
         ctx.restore();
 
         // Analog net buoyancy gauge cleanly centered in the upper console
@@ -1885,6 +1902,10 @@ export const GRADE9_EXTRA_TYMM = [
       explanation: 'Özdeş ısıtıcılarla eşit süre ısıtılan iki madde eşit miktarda ısı alır. Eşit kütlede öz ısısı küçük olan maddenin sıcaklık artışı öz ısısıyla ters orantılı olarak daha büyük (~11 kat) olur.'
     },
     init(state) {
+      if (state._simRan) {
+        state.timeS = 60;
+        state._simRan = false;
+      }
       state.finished = false;
     },
     onControlChange(state, id) {
@@ -1901,6 +1922,7 @@ export const GRADE9_EXTRA_TYMM = [
     update(state, dt) {
       if (state.finished) return;
       if (typeof state.timeS === 'number' && state.timeS < 150) {
+        state._simRan = true;
         state.timeS = Math.min(150, state.timeS + dt * 12);
         if (state.timeS >= 150) state.finished = true;
         state.syncUI?.();
@@ -2114,6 +2136,10 @@ export const GRADE9_EXTRA_TYMM = [
       explanation: 'Erime sırasında sıcaklık 0 °C’de sabit kalır; ancak alınan erime ısısı kristal bağları kırmak için moleküller arası potansiyel enerjiye dönüşür, dolayısıyla iç enerji artar.'
     },
     init(state) {
+      if (state._simRan) {
+        state.qKJ = 240;
+        state._simRan = false;
+      }
       state.finished = false;
     },
     onControlChange(state, id) {
@@ -2136,6 +2162,7 @@ export const GRADE9_EXTRA_TYMM = [
         state.finished = true;
         return;
       }
+      state._simRan = true;
       state.qKJ = Math.min(limitKJ, state.qKJ + 140 * dt);
       if (state.qKJ >= limitKJ) state.finished = true;
       state.syncUI?.();

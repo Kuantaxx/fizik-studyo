@@ -457,8 +457,9 @@ function parseCanvasFont(fontStr) {
   };
 }
 
-function scriptFontSize(baseSize) {
-  return Math.max(5, Number((baseSize * 0.72).toFixed(2)));
+function scriptFontSize(baseSize, syScale = 1) {
+  const minFloor = (syScale > 0.35 && syScale < 0.99) ? Math.min(baseSize, Math.ceil((7.85 / syScale) * 10) / 10) : 7.9;
+  return Math.max(minFloor, Number((baseSize * 0.76).toFixed(2)));
 }
 
 export function measureRichText(ctx, raw, baseSize = 12, weight = '600', familyOverride = null, styleOverride = '') {
@@ -472,7 +473,10 @@ export function measureRichText(ctx, raw, baseSize = 12, weight = '600', familyO
   const parsed = parseCanvasFont(ctx.font);
   const family = familyOverride || parsed.family || DEFAULT_RICH_FONT_FAMILY;
   const stylePrefix = styleOverride ? `${styleOverride} ` : '';
-  const subSupSize = scriptFontSize(baseSize);
+  const dprM = (typeof window !== 'undefined' && window.devicePixelRatio) ? window.devicePixelRatio : 1;
+  const tM = typeof ctx?.getTransform === 'function' ? ctx.getTransform() : null;
+  const syM = tM ? Math.hypot(tM.c, tM.d) / dprM : 1;
+  const subSupSize = scriptFontSize(baseSize, syM);
   ctx.save();
   let totalW = 0;
   for (const r of runs) {
@@ -492,6 +496,12 @@ function formatTrCanvasText(raw) {
 export function drawRichText(ctx, raw, cx, cy, baseSize = 12, weight = '600', align = 'center', optsOrMaxWidth = null) {
   raw = formatTrCanvasText(raw);
   baseSize = Math.max(10, Number(baseSize) || 12);
+  const dprInit = (typeof window !== 'undefined' && window.devicePixelRatio) ? window.devicePixelRatio : 1;
+  const tInit = typeof ctx?.getTransform === 'function' ? ctx.getTransform() : null;
+  const syInit = tInit ? Math.hypot(tInit.c, tInit.d) / dprInit : 1;
+  if (syInit > 0.35 && syInit < 0.99 && baseSize * syInit < 8.05) {
+    baseSize = Math.min(15, Math.ceil((8.05 / syInit) * 10) / 10);
+  }
   const opts = typeof optsOrMaxWidth === 'number'
     ? { maxWidth: optsOrMaxWidth }
     : (optsOrMaxWidth || {});
@@ -529,7 +539,7 @@ export function drawRichText(ctx, raw, cx, cy, baseSize = 12, weight = '600', al
 
   const scaleX = (Number.isFinite(maxWidth) && maxWidth > 0 && width > maxWidth) ? (maxWidth / width) : 1;
   const stylePrefix = style ? `${style} ` : '';
-  const subSupSize = scriptFontSize(baseSize);
+  const subSupSize = scriptFontSize(baseSize, syInit);
 
   ctx.save();
   let x;
@@ -545,30 +555,36 @@ export function drawRichText(ctx, raw, cx, cy, baseSize = 12, weight = '600', al
   }
   ctx.textAlign = 'left';
   ctx.textBaseline = baseline;
-  for (const r of runs) {
-    const sz = r.kind === 'normal' ? baseSize : subSupSize;
-    const dy = r.kind === 'sub' ? baseSize * offsets.sub : (r.kind === 'sup' ? baseSize * offsets.sup : 0);
-    ctx.font = `${stylePrefix}${weight} ${sz}px ${family}`;
-    ctx.fillText(r.text, x, y + dy);
-    const metrics = ctx.measureText(r.text);
-    if (r.vector) {
-      const tip = x + metrics.width;
-      const ascent = Number.isFinite(metrics.actualBoundingBoxAscent) ? metrics.actualBoundingBoxAscent : sz * 0.72;
-      const top = y + dy - ascent - 2;
-      ctx.save();
-      ctx.strokeStyle = ctx.fillStyle;
-      ctx.lineWidth = Math.max(0.85, sz / 11);
-      ctx.setLineDash([]);
-      ctx.beginPath();
-      ctx.moveTo(x, top);
-      ctx.lineTo(tip, top);
-      ctx.lineTo(tip - 2, top - 1.5);
-      ctx.moveTo(tip, top);
-      ctx.lineTo(tip - 2, top + 1.5);
-      ctx.stroke();
-      ctx.restore();
+  const prevInRich = ctx.__inRichText;
+  ctx.__inRichText = true;
+  try {
+    for (const r of runs) {
+      const sz = r.kind === 'normal' ? baseSize : subSupSize;
+      const dy = r.kind === 'sub' ? baseSize * offsets.sub : (r.kind === 'sup' ? baseSize * offsets.sup : 0);
+      ctx.font = `${stylePrefix}${weight} ${sz}px ${family}`;
+      ctx.fillText(r.text, x, y + dy);
+      const metrics = ctx.measureText(r.text);
+      if (r.vector) {
+        const tip = x + metrics.width;
+        const ascent = Number.isFinite(metrics.actualBoundingBoxAscent) ? metrics.actualBoundingBoxAscent : sz * 0.72;
+        const top = y + dy - ascent - 2;
+        ctx.save();
+        ctx.strokeStyle = ctx.fillStyle;
+        ctx.lineWidth = Math.max(0.85, sz / 11);
+        ctx.setLineDash([]);
+        ctx.beginPath();
+        ctx.moveTo(x, top);
+        ctx.lineTo(tip, top);
+        ctx.lineTo(tip - 2, top - 1.5);
+        ctx.moveTo(tip, top);
+        ctx.lineTo(tip - 2, top + 1.5);
+        ctx.stroke();
+        ctx.restore();
+      }
+      x += metrics.width;
     }
-    x += metrics.width;
+  } finally {
+    ctx.__inRichText = prevInRich;
   }
   ctx.restore();
   return width * scaleX;
@@ -961,88 +977,11 @@ export class LabCanvas2D {
     const paintInto = (tctx) => {
       if (!tctx) return;
       const c = this.colors;
-      const ins = this.insets || { top: 0, right: 0, bottom: 0, left: 0 };
-      const usableW = Math.max(80, this.width - ins.left - ins.right);
-      const usableH = Math.max(80, this.height - ins.top - ins.bottom);
-      const stageCX = ins.left + usableW * 0.5;
-      const stageCY = ins.top + usableH * 0.42;
-      const maxDim = Math.max(this.width, this.height, 1);
-
-      const grad = tctx.createRadialGradient(
-        stageCX, stageCY, 24,
-        stageCX, ins.top + usableH * 0.52, Math.max(usableW, usableH) * 0.88
-      );
-      const finish = this.exhibitHighContrast ? null : this.exhibitStyle;
-      grad.addColorStop(0, finish ? (this.isDark ? finish.darkWall : finish.lightWall) : c.bg);
-      if (finish) grad.addColorStop(0.68, c.bg);
-      grad.addColorStop(1, c.bgGrad);
-      tctx.fillStyle = grad;
-      tctx.fillRect(0, 0, this.width, this.height);
-
-      // Physical overhead softbox cyclorama key-light aligned to the playable stage center
-      const keyWash = tctx.createRadialGradient(
-        stageCX, ins.top * 0.4, 12,
-        stageCX, ins.top + usableH * 0.12, Math.max(usableW * 0.72, usableH * 0.78)
-      );
-      if (this.isDark) {
-        keyWash.addColorStop(0, 'rgba(186, 210, 238, 0.085)');
-        keyWash.addColorStop(0.45, 'rgba(148, 163, 184, 0.032)');
-        keyWash.addColorStop(1, 'rgba(148, 163, 184, 0)');
-      } else {
-        const isWarm = this.theme === 'okul-lab' || this.theme === 'sepia';
-        keyWash.addColorStop(0, isWarm ? 'rgba(255, 253, 246, 0.68)' : 'rgba(255, 255, 255, 0.62)');
-        keyWash.addColorStop(0.5, isWarm ? 'rgba(255, 252, 244, 0.24)' : 'rgba(255, 255, 255, 0.22)');
-        keyWash.addColorStop(1, 'rgba(255, 255, 255, 0)');
-      }
-      tctx.fillStyle = keyWash;
-      tctx.fillRect(0, 0, this.width, this.height);
-
-      // Soft side lighting and a continuous curved sweep, cached with the grid.
-      if (finish && this.theme !== 'projector') {
-        const sweep = tctx.createLinearGradient(0, ins.top, 0, ins.top + usableH);
-        sweep.addColorStop(0, this.isDark ? '#02091d57' : '#68839920');
-        sweep.addColorStop(.34, '#7394ae00');
-        sweep.addColorStop(.68, this.isDark ? '#91b8de09' : '#ffffff50');
-        sweep.addColorStop(.88, this.isDark ? '#02061735' : '#5c758d18');
-        sweep.addColorStop(1, this.isDark ? '#03081770' : '#5c758d2f');
-        tctx.fillStyle = sweep;
-        tctx.fillRect(0, 0, this.width, this.height);
-        const bounce = tctx.createRadialGradient(
-          stageCX - usableW * .19, stageCY - usableH * .14, 0,
-          stageCX - usableW * .19, stageCY - usableH * .14, .62 * maxDim
-        );
-        bounce.addColorStop(0, this.isDark ? finish.lightMetal + '16' : '#ffffff93');
-        bounce.addColorStop(1, this.isDark ? finish.lightMetal + '00' : '#ffffff00');
-        tctx.fillStyle = bounce;
-        tctx.fillRect(0, 0, this.width, this.height);
-      }
-
-      // Subtle architectural micro-grain (matte paper on light, anodized slate on dark)
-      if (!this.exhibitHighContrast && this.theme !== 'projector') {
-        const grain = this._ensureGrainPattern(tctx);
-        if (grain) {
-          tctx.save();
-          tctx.globalAlpha = this.isDark ? 0.028 : 0.022;
-          tctx.globalCompositeOperation = this.isDark ? 'screen' : 'multiply';
-          tctx.fillStyle = grain;
-          tctx.fillRect(0, 0, this.width, this.height);
-          tctx.restore();
-        }
-      }
-
-      // Restrained optical edge vignette framing the playable stage
-      const vig = tctx.createRadialGradient(
-        stageCX, ins.top + usableH * 0.5, Math.min(usableW, usableH) * 0.34,
-        stageCX, ins.top + usableH * 0.5, maxDim * 0.78
-      );
-      vig.addColorStop(0, this.isDark ? 'rgba(2, 6, 23, 0)' : 'rgba(21, 21, 19, 0)');
-      vig.addColorStop(1, this.isDark ? 'rgba(2, 6, 23, 0.30)' : 'rgba(21, 21, 19, 0.055)');
-      tctx.fillStyle = vig;
+      tctx.fillStyle = c.bg;
       tctx.fillRect(0, 0, this.width, this.height);
 
       if (this.showGrid) {
         tctx.save();
-        if (finish && this.theme !== 'projector') tctx.globalAlpha = this.isDark ? .62 : .52;
         this.drawGrid(1, tctx);
         tctx.restore();
       }
@@ -1229,7 +1168,41 @@ export class LabCanvas2D {
         }
       }
       if (!self.showLabels && self._trackRawText) return;
-      return maxWidth !== undefined ? origFillText(text, x, y, maxWidth) : origFillText(text, x, y);
+      let drawText = String(text ?? '');
+      let restoredFont = null;
+      const mNow = typeof ctx.getTransform === 'function' ? ctx.getTransform() : null;
+      const baseDpr = self.dpr || 1;
+      const syCss = mNow ? Math.hypot(mNow.c, mNow.d) / baseDpr : 1;
+      const isRotNow = mNow ? (Math.abs(mNow.b) > 0.05 * baseDpr || Math.abs(mNow.c) > 0.05 * baseDpr) : false;
+      if (!ctx.__inRichText && !isRotNow && drawText.trim().length >= 2 && syCss > 0.25) {
+        const parsedNow = parseCanvasFont(ctx.font);
+        const effCssH = parsedNow.size * syCss;
+        if (effCssH > 0 && effCssH < 8.0) {
+          const minLocal = Math.min(16, Math.ceil((8.05 / syCss) * 10) / 10);
+          if (minLocal > parsedNow.size + 0.05) {
+            restoredFont = ctx.font;
+            ctx.font = ctx.font.replace(/(\d+(?:\.\d+)?)px/, `${minLocal}px`);
+          }
+        }
+      }
+      if (Number.isFinite(maxWidth) && maxWidth > 0 && drawText.length > 4) {
+        const natW = ctx.measureText(drawText)?.width ?? 0;
+        if (natW > 20 && maxWidth / natW < 0.68) {
+          const targetW = maxWidth / 0.72;
+          let lo = 3;
+          let hi = drawText.length - 1;
+          while (lo < hi) {
+            const mid = (lo + hi + 1) >> 1;
+            const cand = drawText.slice(0, mid).trimEnd() + '…';
+            if ((ctx.measureText(cand)?.width ?? 0) <= targetW) lo = mid;
+            else hi = mid - 1;
+          }
+          drawText = drawText.slice(0, lo).trimEnd() + '…';
+        }
+      }
+      const res = maxWidth !== undefined ? origFillText(drawText, x, y, maxWidth) : origFillText(drawText, x, y);
+      if (restoredFont !== null) ctx.font = restoredFont;
+      return res;
     };
     ctx.__labRawTextTracked = true;
   }
@@ -5531,9 +5504,9 @@ export class LabCanvas2D {
     ctx.font = `700 ${Math.max(11, Math.min(16, ph * 0.52))}px "JetBrains Mono", monospace`;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.fillStyle = 'rgba(15,23,42,0.42)';
-    ctx.fillText('S', -pw * 0.25, 2.1);
-    ctx.fillText('N', pw * 0.25, 2.1);
+    ctx.shadowColor = 'rgba(15,23,42,0.45)';
+    ctx.shadowOffsetY = 1.1;
+    ctx.shadowBlur = 1.2;
     ctx.fillStyle = '#ffffff';
     ctx.fillText('S', -pw * 0.25, 1);
     ctx.fillText('N', pw * 0.25, 1);
@@ -7050,6 +7023,20 @@ export class LabCanvas2D {
       box.x = clamp(box.x, minX + box.w / 2, maxX - box.w / 2);
       box.y = clamp(box.y, minY + box.h / 2, Math.max(minY + box.h / 2, maxY - box.h / 2));
     };
+    const maxDriftPx = 50;
+    const clampToAnchor = (box) => {
+      const ax = clamp(box.anchorX, minX + box.w / 2, maxX - box.w / 2);
+      const ay = clamp(box.anchorY, minY + box.h / 2, Math.max(minY + box.h / 2, maxY - box.h / 2));
+      const dx = box.x - ax;
+      const dy = box.y - ay;
+      const d = Math.hypot(dx, dy);
+      if (d > maxDriftPx) {
+        const s = maxDriftPx / d;
+        box.x = ax + dx * s;
+        box.y = ay + dy * s;
+        keepInStage(box);
+      }
+    };
 
     const hardObs = this._obstacles || [];
     const softTexts = this._rawTextBoxes || [];
@@ -7059,7 +7046,8 @@ export class LabCanvas2D {
       return (ox > 0 && oy > 0) ? ox * oy : 0;
     };
     const scoreCandidate = (cx, cy, box, placedBoxes) => {
-      let cost = Math.hypot(cx - box.anchorX, cy - box.anchorY) * 0.45;
+      const anchorDist = Math.hypot(cx - box.anchorX, cy - box.anchorY);
+      let cost = anchorDist * 0.55 + (anchorDist > 44 ? (anchorDist - 44) * 28 : 0);
       for (const obs of hardObs) {
         const area = overlapArea(cx, cy, box.w, box.h, obs.x, obs.y, obs.w, obs.h, 4);
         if (area > 0) cost += 2600 + area * 6;
@@ -7107,6 +7095,7 @@ export class LabCanvas2D {
             else box.x = nextX;
           }
           keepInStage(box);
+          clampToAnchor(box);
         }
       }
       return nudged;
@@ -7141,17 +7130,17 @@ export class LabCanvas2D {
         }
       }
       keepInStage(box);
+      clampToAnchor(box);
       const baseCost = scoreCandidate(box.x, box.y, box, placedBoxes);
       if (baseCost >= 900) {
-        const sy = box.h + 10;
-        const sx = Math.min(84, box.w * 0.65 + 16);
+        const sy = box.h + 8;
+        const sx = Math.min(54, box.w * 0.55 + 12);
         const offsets = [
           [0, 0],
           [0, -sy], [0, sy], [sx, 0], [-sx, 0],
-          [sx * 0.8, -sy * 0.85], [-sx * 0.8, -sy * 0.85],
-          [sx * 0.8, sy * 0.85], [-sx * 0.8, sy * 0.85],
-          [0, -sy * 1.85], [0, sy * 1.85], [sx * 1.65, 0], [-sx * 1.65, 0],
-          [0, -sy * 2.7], [0, sy * 2.7]
+          [sx * 0.78, -sy * 0.85], [-sx * 0.78, -sy * 0.85],
+          [sx * 0.78, sy * 0.85], [-sx * 0.78, sy * 0.85],
+          [0, -sy * 1.6], [0, sy * 1.6]
         ];
         let bestX = box.x;
         let bestY = box.y;
@@ -7170,6 +7159,7 @@ export class LabCanvas2D {
         box.y = bestY;
       }
       repelObstacles(box);
+      clampToAnchor(box);
       placedBoxes.push(box);
     }
 
@@ -7178,7 +7168,7 @@ export class LabCanvas2D {
     for (let iter = 0; iter < 24; iter++) {
       let moved = false;
       for (let i = 0; i < boxes.length; i++) {
-        if (repelObstacles(boxes[i])) moved = true;
+        if (repelObstacles(boxes[i])) { clampToAnchor(boxes[i]); moved = true; }
         if (iter < 12 && softTexts.length > 0 && repelRectList(boxes[i], softTexts, 3, 0.72)) moved = true;
         for (let j = i + 1; j < boxes.length; j++) {
           const a = boxes[i];
@@ -7200,6 +7190,8 @@ export class LabCanvas2D {
             keepInStage(b);
             repelObstacles(a);
             repelObstacles(b);
+            clampToAnchor(a);
+            clampToAnchor(b);
           }
         }
       }

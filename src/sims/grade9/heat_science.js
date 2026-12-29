@@ -803,9 +803,9 @@ export const GRADE9_HEAT_SCIENCE = [
     probe: {
       question: 'Aynı sıcaklık farkı ve aynı yüzey alanına sahip duvarlardan hangisinde birim zamandaki ısı kaybı EN AZ olur?',
       options: [
-        'İnce çelik levha',
-        'Kalın beton duvar',
-        'İnce cam pencere',
+        'İnce paslanmaz çelik levha',
+        'Kalın donatılı beton duvar',
+        'İnce tek katmanlı cam pencere',
         'Kalın yalıtım köpüğü paneli'
       ],
       correct: 3,
@@ -1087,8 +1087,9 @@ export const GRADE9_HEAT_SCIENCE = [
         }
       }
       {
-        const pFourier = lab.toScreen(-7.8, halfH + 1.0);
-        drawInstrumentPill(ctx, pFourier.x, pFourier.y, 'Fourier Akısı', `k=${fmt(state.kMat, 2)} · ΔT=${fmt(dT, 0)}°C`, {
+        const pFourier = lab.toScreen(-7.8, halfH + 1.85);
+        const pSlabTop = lab.toScreen(0, halfH);
+        drawInstrumentPill(ctx, pFourier.x, Math.min(pFourier.y, pSlabTop.y - 50), 'Fourier Akısı', `k=${fmt(state.kMat, 2)} · ΔT=${fmt(dT, 0)}°C`, {
           accent: P > 400 ? PALETTE.red : PALETTE.amber,
           dark: lab.isDark,
           align: 'left'

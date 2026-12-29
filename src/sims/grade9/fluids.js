@@ -286,20 +286,26 @@ export const GRADE9_FLUIDS = [
     init(state) {
       const G = (state.mass ?? 8) * CONST.g;
       const P = (G * Math.cos(deg2rad(state.inclineDeg ?? 0))) / (state.area ?? 0.2);
-      state.sinkCur = clamp((P / 3500) * 0.72, 0.04, 0.85);
+      state.sinkCur = clamp(0.05 + 0.85 * Math.pow(clamp(P / 1200, 0, 1), 0.58), 0.05, 0.90);
+      state.sinkVel = 0;
+    },
+    onControlChange(state) {
+      const G = (state.mass ?? 8) * CONST.g;
+      const P = (G * Math.cos(deg2rad(state.inclineDeg ?? 0))) / Math.max(0.05, state.area ?? 0.2);
+      state.sinkCur = clamp(0.05 + 0.85 * Math.pow(clamp(P / 1200, 0, 1), 0.58), 0.05, 0.90);
       state.sinkVel = 0;
     },
     update(state, dt) {
       const step = clamp(dt || 0, 0, 0.05);
       const G = state.mass * CONST.g;
       const P = (G * Math.cos(deg2rad(state.inclineDeg))) / state.area;
-      const targetSink = clamp((P / 3500) * 0.72, 0.04, 0.85);
+      const targetSink = clamp(0.05 + 0.85 * Math.pow(clamp(P / 1200, 0, 1), 0.58), 0.05, 0.90);
       const sCur = Number.isFinite(state.sinkCur) ? state.sinkCur : targetSink;
       const sVel = Number.isFinite(state.sinkVel) ? state.sinkVel : 0;
       // Viscoelastic damped sponge compression dynamics
       const acc = 120 * (targetSink - sCur) - 14 * sVel;
       state.sinkVel = sVel + acc * step;
-      state.sinkCur = clamp(sCur + state.sinkVel * step, 0.02, 0.92);
+      state.sinkCur = clamp(sCur + state.sinkVel * step, 0.04, 0.92);
     },
     render2D(lab, state) {
       lab.setView(0, 0.3, 15);
@@ -312,8 +318,8 @@ export const GRADE9_FLUIDS = [
       const N = G * Math.cos(alpha);
       const P = N / state.area; // Pa
 
-      // Visual sponge depression driven by viscoelastic damped dynamics
-      const sink = Number.isFinite(state.sinkCur) ? state.sinkCur : clamp((P / 3500) * 0.72, 0.04, 0.85);
+      // Visual sponge depression driven by viscoelastic damped dynamics (responsive open-cell foam curve)
+      const sink = Number.isFinite(state.sinkCur) ? state.sinkCur : clamp(0.05 + 0.85 * Math.pow(clamp(P / 1200, 0, 1), 0.58), 0.05, 0.90);
       const blockW = clamp(0.9 + state.area * 5.8, 1.1, 3.9);
       const blockH = clamp(1.0 + state.mass * 0.075, 1.1, 2.5);
 
@@ -326,7 +332,7 @@ export const GRADE9_FLUIDS = [
       const sc = lab.scale;
 
       const isDark = lab.isDark;
-      const pNorm = clamp(P / 2400, 0.12, 1.0);
+      const pNorm = Math.pow(clamp(P / 1200, 0.02, 1.0), 0.58);
 
       // Subtle studio radial spotlight behind the apparatus
       ctx.save();
@@ -896,8 +902,13 @@ export const GRADE9_FLUIDS = [
         lab.drawAngleArc(hingeX, hingeY, 2.0, 0, alpha, 'α', PALETTE.slate);
       }
 
+      // Live analog pressure gauge anchored to current horizontal baseline P₀ = G/A so tilt drop is unmistakable
+      const pFlat = G / state.area;
+      const pGaugeMax = Math.max(500, Math.ceil((pFlat * 1.15) / 100) * 100);
+      lab.drawAnalogGauge(5.45, 1.65, 1.05, P, pGaugeMax, 'Basınç (P)', 'Pa', PALETTE.amber, false);
+
       // Scalar pressure readout badge (never drawn as a force vector!)
-      lab.queueLabel(`Basınç: ${fmt(P, 0)} Pa`, 4.2, 2.6, { color: PALETTE.amber });
+      lab.queueLabel(`Basınç: ${fmt(P, 0)} Pa`, 5.45, 0.25, { color: PALETTE.amber });
       lab.queueLabel(`Temas Alanı: ${fmt(state.area, 2)} m²`, -4.0, -2.5, { color: PALETTE.red });
     },
     measure(state) {
@@ -987,9 +998,9 @@ export const GRADE9_FLUIDS = [
     probe: {
       question: 'Tabanları birleşik 4 farklı şekilli kap aynı seviyeye kadar suyla doludur. Kapların tabanlarındaki sıvı basınçları nasıl sıralanır?',
       options: [
-        'En geniş kapta en büyüktür',
-        'En dar boruda en büyüktür',
-        'Eğik boruda en küçüktür',
+        'En geniş kesitli kabın tabanında en büyüktür',
+        'En dar kesitli borunun tabanında en büyüktür',
+        'Eğik kenarlı borunun tabanında en küçüktür',
         'Dört kabın tabanında da birbirine eşittir'
       ],
       correct: 3,
@@ -1675,16 +1686,6 @@ export const GRADE9_FLUIDS = [
       // Üst atmosfer penceresi: rakıma göre dağ ufku ve atmosfer katmanı
       {
         const pWinTL = lab.toScreen(-7.8, 5.2);
-        const pWinBR = lab.toScreen(7.8, -0.3);
-        ctx.save();
-        ctx.globalAlpha = lab.isDark ? 0.42 : 0.48;
-        drawSkyBackdrop(ctx, pWinTL.x, pWinTL.y, pWinBR.x - pWinTL.x, pWinBR.y - pWinTL.y, {
-          mode: state.altitude > 1800 ? 'altitude' : 'daylight',
-          t: state.t || 0,
-          dark: lab.isDark,
-          radius: 10
-        });
-        ctx.restore();
         drawInstrumentPill(ctx, pWinTL.x + 12, pWinTL.y + 18, 'Ortam', `${fmt(state.altitude, 0)} m · ${fmt(state.tempC ?? 15, 0)} °C · %${fmt(state.humidity ?? 0, 0)} nem · P₀=${fmt(P0 / 1000, 1)} kPa`, {
           accent: PALETTE.blue,
           dark: lab.isDark,

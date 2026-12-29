@@ -1984,7 +1984,6 @@ export const GRADE9_SIX_WORLDS = [
         const tgt = ASTRO_TARGETS[idx];
 
         ctx.save();
-        drawSkyBackdrop(ctx, body.x, body.y, body.w, body.h, { mode: 'space', t, dark: true, horizonFrac: 1, radius: 14 });
         ctx.strokeStyle = tgt.color;
         ctx.lineWidth = 1.8;
         ctx.beginPath();

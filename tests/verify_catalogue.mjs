@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict';
 import { writeFileSync } from 'node:fs';
 import { ALL_SIMS } from '../src/sims/index.js';
+import { curriculumLabel, EXPERIMENT_TRACKS } from '../src/sims/meta_helpers.js';
+import { SIM_CATALOG_MANIFEST } from '../src/sims/catalog_manifest.js';
 import { LAB_STATION_APPARATUS } from '../src/core/lab_station_apparatus.js';
 import { catalogueViewLabel, createCatalogueMatcher } from '../src/core/catalogue.js';
 import { decodeSimURL } from '../src/core/lab_tools.js';
@@ -28,6 +30,21 @@ for (const query of ['FİZ.11.1.8', 'FIZ.11.1.8', 'FIZ.10.1.7', 'limit hiz', 'Li
 }
 assert.ok(!createCatalogueMatcher('buhar basıncı')(terminalSpeed));
 assert.equal(catalogueViewLabel(terminalSpeed), '2B + 3B');
+
+const catalogueByCode = new Map(SIM_CATALOG_MANIFEST.map(sim => [sim.code, sim]));
+for (const sim of ALL_SIMS.filter(s => s.supplementary)) {
+  const tracks = EXPERIMENT_TRACKS.filter(({ key }) => sim[key]);
+  assert.equal(tracks.length, 1, sim.code + ' needs exactly one supplementary track');
+  assert.equal(curriculumLabel(sim), tracks[0].label);
+  assert.equal(curriculumLabel(catalogueByCode.get(sim.code)), tracks[0].label);
+}
+for (const { key, label } of EXPERIMENT_TRACKS) {
+  const matches = createCatalogueMatcher(label);
+  for (const sim of ALL_SIMS) assert.equal(matches(sim), !!sim[key], sim.code + ' · ' + label);
+}
+assert.equal(curriculumLabel(catalogueByCode.get('FİZ.9.2.1-kumpas')), 'Derinleşme');
+assert.equal(curriculumLabel(catalogueByCode.get('FİZ.10.1.3-fren')), 'Zenginleştirme');
+assert.equal(curriculumLabel(catalogueByCode.get('FİZ.9.2.4-destek')), 'Destekleme');
 
 const apparatusCodes = new Set();
 for (const [grade, apparatus] of Object.entries(LAB_STATION_APPARATUS)) {

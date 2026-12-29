@@ -262,7 +262,7 @@ export function inductionCoilState(st, position = st.xMag ?? 0) {
   const profile = 1 + (position / width) ** 2;
   const phi = st.B0 * 0.01 / profile ** 1.5;
   const fluxSlope = -3 * position * st.B0 * 0.01 / (width ** 2 * profile ** 2.5);
-  const velocity = st.finished ? 0 : st.vMag;
+  const velocity = st.dragActive ? (Number(st.dragVel) || 0) : (st.finished ? 0 : st.vMag);
   const emf = -st.N * fluxSlope * velocity;
   return { phi, fluxSlope, velocity, emf, current: emf / resistance,
     force: -((st.N * fluxSlope) ** 2) / resistance * velocity };
@@ -472,10 +472,11 @@ export function seismicSignalAt(t, tP, tS) {
   return primary + secondary;
 }
 
-export function stringPulse({ F, mu1, scenario, simT }) {
+export function stringPulse({ F, mu1, scenario, simT, polarity }) {
   const safeF = Math.max(1e-6, Number(F) || 1);
   const safeMu = Math.max(1e-6, Number(mu1) || 0.01);
   const isJunction = scenario === 'thin2thick' || scenario === 'thick2thin';
+  const sign = polarity === 'down' ? -1 : 1;
   const v1 = Math.sqrt(safeF / safeMu);
   const v2 = isJunction ? v1 * (scenario === 'thin2thick' ? 0.5 : 2) : 0;
   const rCoef = isJunction ? (v2 - v1) / (v2 + v1) : (scenario === 'fixed' ? -1 : 1);
@@ -490,7 +491,7 @@ export function stringPulse({ F, mu1, scenario, simT }) {
   const transmitted = xBnd + vw2 * (simT - tHit);
   const tCycle = (isJunction ? 18 : 29.4) / Math.max(2, vw1);
   const width = 0.85;
-  const pulse = (dx, sigma) => 2 * Math.exp(-0.5 * (dx / sigma) ** 2);
+  const pulse = (dx, sigma) => sign * 2 * Math.exp(-0.5 * (dx / sigma) ** 2);
   const evalY = (x) => {
     if (x <= xBnd) return pulse(x - incident, width) + rCoef * pulse(x - reflected, width);
     return isJunction ? tCoef * pulse(x - transmitted, width * v2 / v1) : 0;

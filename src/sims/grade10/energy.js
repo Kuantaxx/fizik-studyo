@@ -37,12 +37,13 @@ export const GRADE10_ENERGY = [
     ],
     controls: [
       { id: 'F', label: 'Çekme Kuvveti', min: 0, max: 120, step: 2, default: 60, unit: 'N' },
-      { id: 'theta', label: 'Çekme Açısı', min: 0, max: 60, step: 1, default: 30, unit: '°' },
+      { id: 'theta', label: 'Çekme Açısı', min: 0, max: 180, step: 1, default: 30, unit: '°' },
       { id: 'm', label: 'Blok Kütlesi', min: 11, max: 30, step: 1, default: 12, unit: 'kg' },
       { id: 'mu', label: 'Sürtünme Katsayısı', min: 0, max: 0.6, step: 0.01, default: 0.25, unit: '' }
     ],
     presets: [
       { label: 'Açılı Çekme', values: { F: 60, theta: 30, m: 12, mu: 0.25 } },
+      { label: 'Dik Kuvvet (90°)', values: { F: 60, theta: 90, m: 12, mu: 0.25 } },
       { label: 'Sürtünmesiz', values: { F: 40, theta: 0, m: 12, mu: 0 } },
       { label: 'Durağan Sınır', values: { F: 20, theta: 20, m: 12, mu: 0.4 } }
     ],
@@ -296,12 +297,12 @@ export const GRADE10_ENERGY = [
         pullX + Math.cos(rad) * handleLen,
         by + Math.sin(rad) * handleLen,
         (wx, wy) => {
-          const dx = Math.max(0, wx - anchorX);
+          const dx = wx - anchorX;
           const dy = Math.max(0, wy - by);
           const dist = Math.hypot(dx, dy);
           state.F = clamp(Math.round((dist / fScale) / 2) * 2, 0, 120);
           if (dist > 0.2) {
-            state.theta = clamp(Math.round((Math.atan2(dy, dx) * 180) / Math.PI), 0, 60);
+            state.theta = clamp(Math.round((Math.atan2(dy, dx) * 180) / Math.PI), 0, 180);
           }
           state.x = 0;
           state.v = 0;
@@ -336,12 +337,13 @@ export const GRADE10_ENERGY = [
           yLabel: 'Kuvvet (N)',
           xMin: 0,
           xMax: state.xMax,
-          yMin: 0,
+          yMin: Math.min(0, res.Fx - 10),
           yMax: 125,
           color: PALETTE.red,
           primaryLabel: 'Yatay çekme bileşeni',
+          fillUnder: true,
           curveFn: () => res.Fx,
-          secondaryFn: () => Math.max(0, res.fNet),
+          secondaryFn: () => res.fNet,
           secondaryColor: PALETTE.emerald,
           secondaryLabel: 'Net kuvvet',
           point: { x: state.x, y: res.Fx }

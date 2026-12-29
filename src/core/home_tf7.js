@@ -10,7 +10,7 @@ import { PROJECTS } from './science_fair.js';
 // ============================================================================
 
 import { createCatalogueMatcher } from './catalogue.js';
-import { enrichmentBadgeText, supportBadgeText } from '../sims/index.js';
+import { enrichmentBadgeText, supportBadgeText } from '../sims/meta_helpers.js';
 import { LabCanvas2D, formatMathHTML } from './canvas2d.js';
 import { getEkinCutoutUrl } from './city_webgl/portraits_loader.js';
 import { makeFizFullSvg } from './fiz_mascot.js';
@@ -43,6 +43,7 @@ const GRADE_CHIPS = [
   { key: '10', label: '10. Sınıf' },
   { key: '11', label: '11. Sınıf' },
   { key: '12', label: '12. Sınıf' },
+  { key: 'deepening', label: 'Derinleşme' },
   { key: 'enrichment', label: 'Zenginleştirme' },
   { key: 'support', label: 'Destekleme' },
   { key: 'plan', label: '★ Ders Planım' },
@@ -54,6 +55,7 @@ const GRADE_VAR = {
   10: 'var(--g10)',
   11: 'var(--g11)',
   12: 'var(--g12)',
+  deepening: '#70C9FF',
   enrichment: '#F59E0B',
   support: '#0EA5E9'
 };
@@ -1094,9 +1096,10 @@ export function createHomeTF7({
 
     const sims = getSims?.() || [];
     const totalCount = sims.length;
-    const countByGrade = { all: totalCount, 9: 0, 10: 0, 11: 0, 12: 0, enrichment: 0, support: 0 };
+    const countByGrade = { all: totalCount, 9: 0, 10: 0, 11: 0, 12: 0, deepening: 0, enrichment: 0, support: 0 };
     for (const s of sims) {
       if (countByGrade[s.grade] !== undefined) countByGrade[s.grade]++;
+      if (s.deepening) countByGrade.deepening++;
       if (s.enrichment) countByGrade.enrichment++;
       if (s.support) countByGrade.support++;
     }
@@ -2284,11 +2287,9 @@ export function createHomeTF7({
 
     const scoped = activeGrade === 'all'
       ? sims
-      : activeGrade === 'enrichment'
-        ? sims.filter((s) => Boolean(s.enrichment))
-        : activeGrade === 'support'
-          ? sims.filter((s) => Boolean(s.support))
-          : sims.filter((s) => String(s.grade) === activeGrade);
+      : ['deepening', 'enrichment', 'support'].includes(activeGrade)
+        ? sims.filter((s) => Boolean(s[activeGrade]))
+        : sims.filter((s) => String(s.grade) === activeGrade);
     const themeCounts = new Map();
     for (const s of scoped) {
       const t = s.theme || 'Genel';
@@ -2350,10 +2351,8 @@ export function createHomeTF7({
       if (activeGrade === 'plan') {
         if (!planSet.has(s.code)) return false;
       } else {
-        if (activeGrade === 'enrichment') {
-          if (!s.enrichment) return false;
-        } else if (activeGrade === 'support') {
-          if (!s.support) return false;
+        if (['deepening', 'enrichment', 'support'].includes(activeGrade)) {
+          if (!s[activeGrade]) return false;
         } else if (activeGrade !== 'all' && String(s.grade) !== activeGrade) {
           return false;
         }
@@ -2500,7 +2499,7 @@ export function createHomeTF7({
                 ? `<span class="unit-featured-badge">${PLAY_ICON_SVG}<span>${featuredLabel}</span></span>`
                 : `<span class="grade-dot" style="--dot: ${dotColor}" aria-hidden="true"></span>`}
               <span class="unit-code">${escapeHtml(codeLabel)}</span>
-              ${enrichText ? `<span class="${enrichCls}" title="${escapeHtml(sim.enrichmentRef || enrichmentBadgeText(sim))}">${escapeHtml(enrichText)}</span>` : ''}
+              ${enrichText ? `<span class="${enrichCls}" title="${escapeHtml(sim.deepeningRef || sim.enrichmentRef || enrichmentBadgeText(sim))}">${escapeHtml(enrichText)}</span>` : ''}
               ${supportText ? `<span class="${supportCls}" title="${escapeHtml(sim.supportRef || supportBadgeText(sim))}">${escapeHtml(supportText)}</span>` : ''}
               ${isVisited && !isFeatured ? '<span class="visited-pill">İncelendi</span>' : ''}
             </span>

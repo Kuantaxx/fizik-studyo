@@ -5,7 +5,7 @@
 import { CONST, gliderLength, clamp, deg2rad, rad2deg, fmt, sci, rk4Step } from '../../core/math.js';
 import { PALETTE, drawRichCtxText } from '../../core/canvas2d.js';
 import { drawSimSprite } from '../realistic_sprites.js';
-import { addInstrumentDisplay, pbrMat } from '../../core/rigs3d_helpers.js';
+import { addBench, addContactAO, addInstrumentDisplay, addJumperCable, makeRigCanvasTex, pbrMat } from '../../core/rigs3d_helpers.js';
 
 const BEAM_HALF = 3.0; // m
 const STOP_ANGLE = deg2rad(22);
@@ -249,7 +249,7 @@ export const GRADE12_MECHANICS = [
         if (isInt && Math.abs(d) >= 1) {
           const nudge = Math.abs(d) >= 3 ? -Math.sign(d) * 7 : 0;
           ctx.fillStyle = lab.isDark ? '#e2e8f0' : '#0f172a';
-          ctx.fillText(`${Math.abs(Math.round(d))}m`, tx + nudge, bh / 2 + 16);
+          ctx.fillText(`${Math.abs(Math.round(d))}m`, tx + nudge, -bh / 2 - 11);
           ctx.fillStyle = '#1e293b';
         }
       }
@@ -352,7 +352,7 @@ export const GRADE12_MECHANICS = [
         ctx.restore();
       }
 
-      lab.queueLabel(`${fmt(state.m2, 1)} kg`, lx - 0.52, stackCenterY, { color: PALETTE.amber });
+      lab.queueLabel(`${fmt(state.m2, 1)} kg`, lx - 0.78, stackCenterY + 0.28, { color: PALETTE.amber });
 
       const gForce = state.m2 * CONST.g;
       const fScale = 0.028;
@@ -1214,332 +1214,677 @@ export const GRADE12_MECHANICS = [
     mode: '3d',
     title: 'Açısal Momentumun Korunumu',
     skill: 'FBAB9 • Modelleme',
-    outcome: 'Kütlelerin dönme eksenine uzaklığını değiştirerek dönme hızının nasıl değiştiğini gözlemler.',
-    context: 'Buz patencisi kollarını gövdesine yaklaştırdığında daha hızlı döner. Döner platformda benzer gözlemi yapın.',
+    outcome: 'Dış torkun sıfır olduğu bir sistemde kütlelerin dönme eksenine uzaklığı değiştirildiğinde eylemsizlik momenti, açısal hız ve dönme kinetik enerjisinin nasıl değiştiğini analiz eder.',
+    context: 'Buz patencisi veya döner taburedeki bir kişi kollarını gövdesine yaklaştırdığında dış tork sıfır kaldığından açısal momentum korunur ve dönüş hızlanır.',
     steps: [
-      'Tahmin Et: Serbest dönen platformda kütleler dönme eksenine yaklaştırıldığında platform yavaşlar mı, hızlanır mı?',
-      'Gözle: Başlangıç durumunu seçip yarıçap r ve kütle m’yi değiştirerek eylemsizlik momenti, açısal hız ve açısal momentumu karşılaştır.',
-      'Açıkla: Dış tork yokken açısal momentumun neden korunduğunu ve eylemsizlik momenti küçüldükçe açısal hızın neden arttığını açıkla.'
+      'Tahmin Et: Serbest dönen platformda kütleler dönme eksenine yaklaştırıldığında platform yavaşlar mı, hızlanır mı? Dönme kinetik enerjisi nasıl değişir?',
+      'Gözle: Yarıçap r’yi küçültürken veya "Otomatik Çek–Aç" modunu açarak L (sabit), I (eylemsizlik momenti), ω (açısal hız) ve E_dönme çubuklarını karşılaştır.',
+      'Açıkla: İç çekme kuvveti (F_iç) dönme ekseninden geçtiği için neden dış tork üretmediğini, buna rağmen iş yaparak dönme kinetik enerjisini nasıl artırdığını açıkla.'
     ],
-    misconception: 'Kütle eksene yaklaşınca platformun yavaşlayacağı sanılabilir. Dış döndürme etkisi olmadığı durumda daha hızlı döner.',
-    boundary: 'Yatak sürtünmesi ve hava direnci ihmal edilir. TYMM etkinliğinde dönüşleri gözlemle karşılaştırın. Sayısal eylemsizlik ve açısal momentum değerleri zenginleştirme için verilmiştir.',
+    misconception: 'Kütle eksene yaklaşınca platformun yavaşlayacağı veya dönme kinetik enerjisinin de sabit kalacağı sanılabilir. Dış tork sıfırken açısal momentum (L = I·ω) korunur; ancak I küçüldükçe ω artar ve iç kuvvetin yaptığı iş nedeniyle dönme kinetik enerjisi (E = L² / 2I) artar.',
+    boundary: 'Yatak sürtünmesi ve hava direnci ihmal edilir (τ_dış = 0). Platform gövdesinin eylemsizlik momenti I₀ = 0,80 kg·m² alınır; toplam eylemsizlik momenti I = I₀ + 2mr² ile hesaplanır.',
     legend: [
       { color: PALETTE.indigo, label: 'Açısal Momentum (L)' },
       { color: PALETTE.orange, label: 'Açısal Hız (ω)' },
-      { color: PALETTE.emerald, label: 'Teğetsel Hız (v)' }
+      { color: PALETTE.emerald, label: 'Teğetsel Hız (v)' },
+      { color: PALETTE.cyan, label: 'İç Çekme Kuvveti (F_iç)' }
     ],
     controls: [
-      { id: 'r', label: 'Yarıçap', min: 0.35, max: 2.0, step: 0.05, default: 1.5, unit: 'm' },
-      { id: 'm', label: 'Kütle', min: 0.5, max: 3.0, step: 0.1, default: 1.5, unit: 'kg' },
-      { id: 'L', label: 'Başlangıç durumu', type: 'select', default: 8, options: [
-        { value: 8, label: 'Normal dönüş' }, { value: 14, label: 'Daha hızlı dönüş' }
-      ] }
+      { id: 'r', label: 'Yarıçap (r)', min: 0.35, max: 2.0, step: 0.05, default: 1.5, unit: 'm' },
+      { id: 'm', label: 'Kütle (m)', min: 0.5, max: 3.0, step: 0.1, default: 1.5, unit: 'kg' },
+      {
+        id: 'L',
+        label: 'Açısal Momentum (L)',
+        type: 'select',
+        default: 8,
+        options: [
+          { value: 8, label: 'Normal dönüş (8 kg·m²/s)' },
+          { value: 14, label: 'Hızlı dönüş (14 kg·m²/s)' },
+          { value: 20, label: 'Çok hızlı dönüş (20 kg·m²/s)' }
+        ]
+      },
+      {
+        id: 'apparatus',
+        label: 'Düzenek Görünümü',
+        type: 'select',
+        default: 'platform',
+        options: [
+          { value: 'platform', label: 'Döner Deney Platformu' },
+          { value: 'skater', label: 'Döner Tabure (Patenci)' }
+        ]
+      },
+      {
+        id: 'motionMode',
+        label: 'Kol / Yarıçap Hareketi',
+        type: 'select',
+        default: 'manual',
+        options: [
+          { value: 'manual', label: 'Elle Ayarla' },
+          { value: 'auto', label: 'Otomatik Çek–Aç' }
+        ]
+      }
     ],
     presets: [
-      { label: 'Kollar Açık', values: { r: 1.9, m: 1.5, L: 8.0 } },
-      { label: 'Kollar Kapalı', values: { r: 0.45, m: 1.5, L: 8.0 } },
-      { label: 'Daha Hızlı Dönüş', values: { r: 1.0, m: 2.5, L: 14.0 } }
+      { label: 'Kollar Açık (Yavaş)', values: { r: 1.9, m: 1.5, L: 8, motionMode: 'manual' } },
+      { label: 'Kollar Kapalı (Hızlı)', values: { r: 0.45, m: 1.5, L: 8, motionMode: 'manual' } },
+      { label: 'Otomatik Çek–Aç', values: { r: 1.5, m: 1.5, L: 8, motionMode: 'auto' } },
+      { label: 'Patenci Modeli', values: { r: 1.5, m: 1.5, L: 8, apparatus: 'skater', motionMode: 'auto' } },
+      { label: 'Yüksek Açısal Momentum', values: { r: 1.0, m: 2.5, L: 14, motionMode: 'manual' } }
     ],
     probe: {
-      question: 'Bir buz patencisi kollarını gövdesine yaklaştırdığında dönüşü nasıl değişir?',
-      options: ['Hızlanır.', 'Yavaşlar.', 'Değişmez.', 'Durur.'],
+      question: 'Sürtünmesiz döner taburede kolları açık dönen bir öğrenci kollarını gövdesine yaklaştırdığında eylemsizlik momenti (I), açısal hız (ω) ve açısal momentum (L) nasıl değişir?',
+      options: [
+        'I azalır, ω artar, L sabit kalır.',
+        'I artar, ω azalır, L sabit kalır.',
+        'I azalır, ω azalır, L azalır.',
+        'I sabit kalır, ω artar, L artar.'
+      ],
       correct: 0,
-      explanation: 'Kollar eksene yaklaşınca patenci daha hızlı döner.'
+      explanation: 'Dış tork sıfır olduğundan açısal momentum L = I·ω korunur. Kollar eksene yaklaştıkça I = I₀ + 2mr² azalır; çarpımın sabit kalması için açısal hız ω artar.'
     },
     init(state) {
       state.theta = 0;
+      state.autoPhase = 0;
+      state._prevR = state?.r ?? 1.5;
+      state._rVel = 0;
+      state._uiSyncTimer = 0;
+    },
+    onControlChange(state, changedId) {
+      if (changedId === 'r' && state.motionMode === 'auto') {
+        state.motionMode = 'manual';
+      }
+      if (changedId === 'motionMode' && state.motionMode === 'auto') {
+        const curR = clamp(state?.r ?? 1.5, 0.45, 1.85);
+        const u = clamp((curR - 0.45) / (1.85 - 0.45), 0, 1);
+        state.autoPhase = Math.acos(clamp(u * 2 - 1, -1, 1));
+      }
     },
     update(state, dt) {
+      const safeDt = clamp(dt || 0, 0, 0.05);
+      const prevR = state._prevR ?? (state?.r ?? 1.5);
+      if (state.motionMode === 'auto') {
+        state.autoPhase = (state.autoPhase || 0) + safeDt * 0.85;
+        // Smooth cosine oscillation with gentle dwell near open (1.85 m) and closed (0.45 m)
+        const c = Math.cos(state.autoPhase);
+        const shaped = Math.sign(c) * Math.pow(Math.abs(c), 0.78);
+        const targetR = 0.45 + 0.5 * (1 + shaped) * (1.85 - 0.45);
+        state.r = Math.round(targetR * 100) / 100;
+        state._uiSyncTimer = (state._uiSyncTimer || 0) + safeDt;
+        if (state._uiSyncTimer >= 0.08) {
+          state._uiSyncTimer = 0;
+          if (state.syncUI) state.syncUI();
+        }
+      }
+      const r = state?.r ?? 1.5;
+      state._rVel = safeDt > 1e-4 ? (r - prevR) / safeDt : 0;
+      state._prevR = r;
+
       const I0 = 0.8;
-      const I = I0 + 2 * state.m * (state?.r ?? 1.5) * (state?.r ?? 1.5);
-      const omega = state.L / I;
-      state.theta += omega * dt;
+      const L = Number(state.L) || 8;
+      const I = I0 + 2 * state.m * r * r;
+      const omega = L / I;
+      state.theta = (state.theta || 0) + omega * safeDt;
     },
     render2D(lab, state) {
-      lab.setView(0.4, 0, 10.6);
+      lab.setView(0.45, 0, 10.6);
       lab.drawStudioBay({ mode: 'mechanics' });
       const ctx = lab.ctx;
       const c = lab.colors;
+      const dark = lab.isDark;
       const I0 = 0.8;
-      const I = I0 + 2 * state.m * (state?.r ?? 1.5) * (state?.r ?? 1.5);
-      const omega = state.L / I;
+      const r = state?.r ?? 1.5;
+      const L = Number(state.L) || 8;
+      const I = I0 + 2 * state.m * r * r;
+      const omega = L / I;
+      const eRot = 0.5 * I * omega * omega;
       const theta = state.theta || 0;
       const cosT = Math.cos(theta);
       const sinT = Math.sin(theta);
+      const isSkater = state.apparatus === 'skater';
 
-      // Left-centered studio turntable assembly at (-1.55, 0)
       const cx = -1.55;
       const cy = 0;
       const cp = lab.toScreen(cx, cy);
-      const R = 2.32 * lab.scale;
+      const R = 2.25 * lab.scale;
+      const rOrbPx = r * lab.scale;
 
+      // Grounded laboratory surface (walnut bench for rotary apparatus, classroom floor mat for stool)
+      const matTL = lab.toScreen(-4.55, 2.72);
+      const matBR = lab.toScreen(1.42, -2.72);
+      const matW = matBR.x - matTL.x;
+      const matH = matBR.y - matTL.y;
       ctx.save();
-      // Subtle ambient drop shadow under turntable chassis
-      const shGrad = ctx.createRadialGradient(cp.x + 6, cp.y + 8, R * 0.72, cp.x + 6, cp.y + 8, R * 1.18);
-      shGrad.addColorStop(0, 'rgba(0, 0, 0, 0.42)');
-      shGrad.addColorStop(1, 'rgba(0, 0, 0, 0)');
-      ctx.fillStyle = shGrad;
-      ctx.beginPath();
-      ctx.arc(cp.x + 6, cp.y + 8, R * 1.18, 0, Math.PI * 2);
-      ctx.fill();
+      if (!isSkater) {
+        const woodG = ctx.createLinearGradient(matTL.x, matTL.y, matBR.x, matBR.y);
+        woodG.addColorStop(0, dark ? '#2a221c' : '#d6c2a8');
+        woodG.addColorStop(0.5, dark ? '#231c17' : '#ccb497');
+        woodG.addColorStop(1, dark ? '#1b1612' : '#bfa383');
+        ctx.fillStyle = woodG;
+        ctx.beginPath();
+        ctx.roundRect(matTL.x, matTL.y, matW, matH, 12);
+        ctx.fill();
+        ctx.strokeStyle = dark ? 'rgba(148, 163, 184, 0.22)' : 'rgba(92, 64, 40, 0.35)';
+        ctx.lineWidth = 1.4;
+        ctx.stroke();
 
-      // Stationary graduated anodized outer azimuth bezel
-      const bezelGrad = ctx.createLinearGradient(cp.x - R, cp.y - R, cp.x + R, cp.y + R);
-      bezelGrad.addColorStop(0, '#64748b');
-      bezelGrad.addColorStop(0.45, '#334155');
-      bezelGrad.addColorStop(1, '#0f172a');
-      ctx.fillStyle = bezelGrad;
-      ctx.beginPath();
-      ctx.arc(cp.x, cp.y, R + 12, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.strokeStyle = 'rgba(148, 163, 184, 0.5)';
-      ctx.lineWidth = 1.5;
-      ctx.stroke();
-
-      // Corner anodized mounting lugs with brass socket bolts & right optical encoder head
-      for (const lugDeg of [45, 135, 225, 315]) {
-        const la = deg2rad(lugDeg);
-        const lx = cp.x + Math.cos(la) * (R + 15);
-        const ly = cp.y + Math.sin(la) * (R + 15);
+        // Subtle horizontal wood grain lines on benchtop
         ctx.save();
-        ctx.translate(lx, ly);
-        ctx.rotate(la);
-        ctx.fillStyle = lab.isDark ? '#334155' : '#64748b';
         ctx.beginPath();
-        ctx.roundRect(-8, -7, 16, 14, 4);
-        ctx.fill();
-        ctx.strokeStyle = 'rgba(203, 213, 225, 0.45)';
+        ctx.roundRect(matTL.x, matTL.y, matW, matH, 12);
+        ctx.clip();
+        ctx.strokeStyle = dark ? 'rgba(255, 235, 205, 0.035)' : 'rgba(92, 58, 28, 0.07)';
         ctx.lineWidth = 1;
-        ctx.stroke();
-        ctx.fillStyle = '#eab308';
-        ctx.beginPath();
-        ctx.arc(1.5, 0, 3.2, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.strokeStyle = 'rgba(15, 23, 42, 0.7)';
-        ctx.lineWidth = 0.8;
-        ctx.stroke();
-        ctx.beginPath();
-        ctx.moveTo(-0.3, 0); ctx.lineTo(3.3, 0);
-        ctx.stroke();
+        for (let gy = matTL.y + 10; gy < matBR.y; gy += 14) {
+          ctx.beginPath();
+          ctx.moveTo(matTL.x, gy);
+          ctx.bezierCurveTo(matTL.x + matW * 0.33, gy + 2.5, matTL.x + matW * 0.66, gy - 2.5, matBR.x, gy);
+          ctx.stroke();
+        }
         ctx.restore();
-      }
-      const encX = cp.x + R + 10;
-      const encG = ctx.createLinearGradient(encX, cp.y - 11, encX + 18, cp.y + 11);
-      encG.addColorStop(0, '#475569');
-      encG.addColorStop(1, '#0f172a');
-      ctx.fillStyle = encG;
-      ctx.beginPath();
-      ctx.roundRect(encX, cp.y - 10, 17, 20, 3);
-      ctx.fill();
-      ctx.strokeStyle = 'rgba(148, 163, 184, 0.6)';
-      ctx.lineWidth = 1;
-      ctx.stroke();
-      ctx.fillStyle = '#22d3ee';
-      ctx.beginPath();
-      ctx.arc(encX + 8.5, cp.y - 4, 2.1, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.fillStyle = '#f59e0b';
-      ctx.beginPath();
-      ctx.arc(encX + 8.5, cp.y + 4, 1.8, 0, Math.PI * 2);
-      ctx.fill();
-
-      // Degree tick marks every 15 deg around stationary bezel
-      for (let deg = 0; deg < 360; deg += 15) {
-        const a = deg2rad(deg);
-        const major = deg % 45 === 0;
-        const r1 = R + 2;
-        const r2 = R + (major ? 10 : 6);
-        ctx.strokeStyle = major ? '#e2e8f0' : 'rgba(148, 163, 184, 0.55)';
-        ctx.lineWidth = major ? 1.5 : 1.0;
+      } else {
+        const floorG = ctx.createRadialGradient(cp.x, cp.y, R * 0.15, cp.x, cp.y, R * 1.35);
+        floorG.addColorStop(0, dark ? '#1e293b' : '#e2e8f0');
+        floorG.addColorStop(1, dark ? '#0f172a' : '#cbd5e1');
+        ctx.fillStyle = floorG;
         ctx.beginPath();
-        ctx.moveTo(cp.x + Math.cos(a) * r1, cp.y - Math.sin(a) * r1);
-        ctx.lineTo(cp.x + Math.cos(a) * r2, cp.y - Math.sin(a) * r2);
+        ctx.roundRect(matTL.x, matTL.y, matW, matH, 12);
+        ctx.fill();
+        ctx.strokeStyle = dark ? 'rgba(148, 163, 184, 0.22)' : 'rgba(100, 116, 139, 0.35)';
+        ctx.lineWidth = 1.4;
         ctx.stroke();
       }
 
-      // Rotating brushed-aluminum turntable platter
-      const discG = ctx.createRadialGradient(cp.x - R * 0.28, cp.y - R * 0.28, 8, cp.x, cp.y, R);
-      discG.addColorStop(0, lab.isDark ? '#475569' : '#cbd5e1');
-      discG.addColorStop(0.65, lab.isDark ? '#1e293b' : '#94a3b8');
-      discG.addColorStop(1, '#0f172a');
-      ctx.fillStyle = discG;
-      ctx.beginPath();
-      ctx.arc(cp.x, cp.y, R, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.strokeStyle = PALETTE.indigo;
-      ctx.lineWidth = 2.2;
-      ctx.stroke();
-
-      // Concentric calibrated radius rings (0.5 m, 1.0 m, 1.5 m, 2.0 m)
+      // Faint engraved metric radius reference rings (0.5 m – 2.0 m) on bench/floor mat
       [0.5, 1.0, 1.5, 2.0].forEach((rm) => {
         const rPx = rm * lab.scale;
-        ctx.strokeStyle = 'rgba(148, 163, 184, 0.24)';
+        ctx.strokeStyle = dark ? 'rgba(226, 232, 240, 0.13)' : 'rgba(30, 41, 59, 0.16)';
         ctx.lineWidth = 1;
-        ctx.setLineDash([4, 4]);
+        ctx.setLineDash([4, 5]);
         ctx.beginPath();
         ctx.arc(cp.x, cp.y, rPx, 0, Math.PI * 2);
         ctx.stroke();
+        if (rm === 2.0) {
+          ctx.fillStyle = dark ? 'rgba(203, 213, 225, 0.45)' : 'rgba(51, 65, 85, 0.55)';
+          ctx.font = '600 8px "JetBrains Mono", monospace';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'top';
+          ctx.fillText(`${fmt(rm, 1)} m`, cp.x, cp.y + rPx + 2);
+        }
       });
       ctx.setLineDash([]);
 
-      // Active orbital sweep ring + speed-proportional motion blur arcs at current radius r
-      const rOrbPx = (state?.r ?? 1.5) * lab.scale;
-      ctx.strokeStyle = 'rgba(56, 189, 248, 0.42)';
-      ctx.lineWidth = 2;
-      ctx.beginPath();
-      ctx.arc(cp.x, cp.y, rOrbPx, 0, Math.PI * 2);
-      ctx.stroke();
-
-      const trailSpan = clamp(omega * 0.14, 0.25, 1.45);
+      // Speed-proportional subtle motion-blur arcs at current radius r
+      const trailSpan = clamp(omega * 0.12, 0.2, 1.45);
       [-1, 1].forEach((side) => {
         const baseA = side > 0 ? -theta : -theta + Math.PI;
         ctx.strokeStyle = PALETTE.emerald;
-        ctx.globalAlpha = 0.48;
-        ctx.lineWidth = 3.2;
+        ctx.globalAlpha = 0.34;
+        ctx.lineWidth = 2.6;
         ctx.beginPath();
         ctx.arc(cp.x, cp.y, rOrbPx, baseA, baseA + trailSpan);
         ctx.stroke();
       });
       ctx.globalAlpha = 1;
 
-      // Rotating structural cross-spokes & machined twin guide rail
-      ctx.save();
-      ctx.translate(cp.x, cp.y);
-      ctx.rotate(-theta);
-      // Secondary perpendicular reference rib
-      ctx.fillStyle = 'rgba(148, 163, 184, 0.22)';
-      ctx.fillRect(-5, -R * 0.94, 10, R * 1.88);
-      // Primary brushed-steel sliding guide track
-      const railG = ctx.createLinearGradient(0, -8, 0, 8);
-      railG.addColorStop(0, '#cbd5e1');
-      railG.addColorStop(0.5, '#64748b');
-      railG.addColorStop(1, '#1e293b');
-      ctx.fillStyle = railG;
-      ctx.beginPath();
-      ctx.roundRect(-R * 0.94, -7, R * 1.88, 14, 4);
-      ctx.fill();
-      ctx.strokeStyle = '#0f172a';
-      ctx.lineWidth = 1.2;
-      ctx.stroke();
-      // Internal tension cable pulling masses symmetrically inward
-      ctx.strokeStyle = PALETTE.cyan;
-      ctx.lineWidth = 2;
-      ctx.beginPath();
-      ctx.moveTo(-rOrbPx, 0);
-      ctx.lineTo(rOrbPx, 0);
-      ctx.stroke();
-      ctx.restore();
+      // Right benchtop digital tachometer & telemetry cabinet bounds (needed for BNC cable endpoint)
+      const pTL = lab.toScreen(1.58, 2.55);
+      const pBR = lab.toScreen(5.32, -2.55);
+      const pw = pBR.x - pTL.x;
+      const ph = pBR.y - pTL.y;
 
-      // Central angular momentum hub (L vector pointing out of page ⊙)
-      const hubGrad = ctx.createRadialGradient(cp.x - 4, cp.y - 4, 2, cp.x, cp.y, 18);
-      hubGrad.addColorStop(0, '#a5b4fc');
-      hubGrad.addColorStop(0.55, PALETTE.indigo);
-      hubGrad.addColorStop(1, '#312e81');
-      ctx.fillStyle = hubGrad;
-      ctx.beginPath();
-      ctx.arc(cp.x, cp.y, 17, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.strokeStyle = '#ffffff';
-      ctx.lineWidth = 1.8;
-      ctx.stroke();
-      // Out-of-page vector dot ⊙
-      ctx.fillStyle = '#ffffff';
-      ctx.beginPath();
-      ctx.arc(cp.x, cp.y, 4, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.restore();
-
-      // Two symmetric machined brass sliding masses with tangential velocity vectors
-      [-1, 1].forEach((side) => {
-        const mx = cx + side * (state?.r ?? 1.5) * cosT;
-        const my = cy + side * (state?.r ?? 1.5) * sinT;
-        const mSp = lab.toScreen(mx, my);
-        const rad = (0.16 + state.m * 0.05) * lab.scale;
-        ctx.save();
-        // Glow halo
-        const mgGlow = ctx.createRadialGradient(mSp.x, mSp.y, rad * 0.3, mSp.x, mSp.y, rad * 1.45);
-        mgGlow.addColorStop(0, 'rgba(245, 158, 11, 0.45)');
-        mgGlow.addColorStop(1, 'rgba(245, 158, 11, 0)');
-        ctx.fillStyle = mgGlow;
+      if (!isSkater) {
+        // === MODE A: Top-Down PASCO/Leybold Tabletop Rotary Apparatus ===
+        // Soft contact shadow under tripod A-base
+        const shGrad = ctx.createRadialGradient(cp.x + 5, cp.y + 6, R * 0.18, cp.x + 5, cp.y + 6, R * 0.85);
+        shGrad.addColorStop(0, 'rgba(0, 0, 0, 0.38)');
+        shGrad.addColorStop(1, 'rgba(0, 0, 0, 0)');
+        ctx.fillStyle = shGrad;
         ctx.beginPath();
-        ctx.arc(mSp.x, mSp.y, rad * 1.45, 0, Math.PI * 2);
+        ctx.arc(cp.x + 5, cp.y + 6, R * 0.85, 0, Math.PI * 2);
         ctx.fill();
 
-        const massDrawn = drawSimSprite(ctx, 'brass_cylinder', mSp.x, mSp.y, rad * 2.15, {
+        // Stationary 3-legged cast-iron tripod A-base with knurled brass leveling feet
+        const legLen = 1.28 * lab.scale;
+        [90, 210, 330].forEach((deg) => {
+          const a = deg2rad(deg);
+          ctx.save();
+          ctx.translate(cp.x, cp.y);
+          ctx.rotate(-a);
+          // Cast-iron tapered leg
+          const lg = ctx.createLinearGradient(0, -10, 0, 10);
+          lg.addColorStop(0, '#475569');
+          lg.addColorStop(0.5, '#1e293b');
+          lg.addColorStop(1, '#0f172a');
+          ctx.fillStyle = lg;
+          ctx.beginPath();
+          ctx.moveTo(0, -10);
+          ctx.lineTo(legLen, -6.5);
+          ctx.lineTo(legLen, 6.5);
+          ctx.lineTo(0, 10);
+          ctx.closePath();
+          ctx.fill();
+          ctx.strokeStyle = 'rgba(148, 163, 184, 0.32)';
+          ctx.lineWidth = 1;
+          ctx.stroke();
+
+          // Knurled brass leveling foot at tip
+          const fg = ctx.createRadialGradient(legLen - 2, -2, 1, legLen, 0, 9.5);
+          fg.addColorStop(0, '#fde68a');
+          fg.addColorStop(0.55, '#b45309');
+          fg.addColorStop(1, '#451a03');
+          ctx.fillStyle = fg;
+          ctx.beginPath();
+          ctx.arc(legLen, 0, 8.5, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.strokeStyle = '#0f172a';
+          ctx.lineWidth = 1.1;
+          ctx.stroke();
+          ctx.restore();
+        });
+
+        // Stationary cast-iron central bearing boss
+        const bossR = 0.36 * lab.scale;
+        const bossG = ctx.createRadialGradient(cp.x - 4, cp.y - 4, 2, cp.x, cp.y, bossR);
+        bossG.addColorStop(0, '#64748b');
+        bossG.addColorStop(0.65, '#334155');
+        bossG.addColorStop(1, '#0f172a');
+        ctx.fillStyle = bossG;
+        ctx.beginPath();
+        ctx.arc(cp.x, cp.y, bossR, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = '#0f172a';
+        ctx.lineWidth = 1.4;
+        ctx.stroke();
+
+        // 12-sector optical encoder wheel (rotates with shaft)
+        const encR = 0.44 * lab.scale;
+        ctx.save();
+        ctx.translate(cp.x, cp.y);
+        ctx.rotate(-theta);
+        ctx.fillStyle = '#0f172a';
+        ctx.beginPath();
+        ctx.arc(0, 0, encR, 0, Math.PI * 2);
+        ctx.fill();
+        for (let i = 0; i < 12; i++) {
+          const a0 = (i * Math.PI * 2) / 12;
+          ctx.fillStyle = i % 2 === 0 ? '#cbd5e1' : '#1e293b';
+          ctx.beginPath();
+          ctx.moveTo(0, 0);
+          ctx.arc(0, 0, encR - 2, a0, a0 + Math.PI / 12);
+          ctx.closePath();
+          ctx.fill();
+        }
+        ctx.restore();
+
+        // Stationary U-shaped optical photogate sensor at +X side of encoder + coaxial BNC cable to tachometer
+        const pgX = cp.x + encR + 5;
+        const pgY = cp.y;
+        // Coaxial BNC cable curving neatly from photogate to tachometer cabinet
+        ctx.save();
+        ctx.strokeStyle = '#0f172a';
+        ctx.lineWidth = 3.2;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(pgX + 12, pgY);
+        ctx.bezierCurveTo(pgX + 46, pgY + 26, pTL.x - 36, pTL.y + ph * 0.62, pTL.x, pTL.y + ph * 0.56);
+        ctx.stroke();
+        ctx.strokeStyle = 'rgba(148, 163, 184, 0.35)';
+        ctx.lineWidth = 0.9;
+        ctx.stroke();
+        ctx.restore();
+
+        // Photogate housing
+        ctx.fillStyle = '#1e293b';
+        ctx.strokeStyle = '#64748b';
+        ctx.lineWidth = 1.2;
+        ctx.beginPath();
+        ctx.roundRect(pgX - 4, pgY - 10, 18, 20, 3);
+        ctx.fill();
+        ctx.stroke();
+        const gatePulse = Math.sin(theta * 12) > 0;
+        ctx.fillStyle = gatePulse ? '#ef4444' : '#7f1d1d';
+        ctx.beginPath();
+        ctx.arc(pgX + 5, pgY, 2.8, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Rotating engraved aluminum ruler crossbar + twin chrome guide rods + braided steel pull cords
+        const barHalf = 2.08 * lab.scale;
+        ctx.save();
+        ctx.translate(cp.x, cp.y);
+        ctx.rotate(-theta);
+
+        // Crossbar drop shadow
+        ctx.fillStyle = 'rgba(0, 0, 0, 0.28)';
+        ctx.beginPath();
+        ctx.roundRect(-barHalf, -9 + 4, barHalf * 2, 18, 3);
+        ctx.fill();
+
+        // Twin chrome guide rods above & below ruler beam
+        [-11, 11].forEach((ry) => {
+          const rodG = ctx.createLinearGradient(0, ry - 2, 0, ry + 2);
+          rodG.addColorStop(0, '#f8fafc');
+          rodG.addColorStop(0.5, '#94a3b8');
+          rodG.addColorStop(1, '#475569');
+          ctx.fillStyle = rodG;
+          ctx.fillRect(-barHalf + 4, ry - 2, (barHalf - 4) * 2, 4);
+        });
+
+        // Brushed aluminum graduated ruler beam
+        const beamG = ctx.createLinearGradient(0, -8, 0, 8);
+        beamG.addColorStop(0, '#e2e8f0');
+        beamG.addColorStop(0.45, '#cbd5e1');
+        beamG.addColorStop(1, '#64748b');
+        ctx.fillStyle = beamG;
+        ctx.beginPath();
+        ctx.roundRect(-barHalf, -8, barHalf * 2, 16, 2.5);
+        ctx.fill();
+        ctx.strokeStyle = '#334155';
+        ctx.lineWidth = 1.2;
+        ctx.stroke();
+
+        // Engraved metric ticks along crossbar
+        ctx.strokeStyle = '#1e293b';
+        for (let d = -2.0; d <= 2.0 + 1e-6; d += 0.25) {
+          const tx = d * lab.scale;
+          const major = Math.abs(d * 2 - Math.round(d * 2)) < 0.01;
+          ctx.lineWidth = major ? 1.3 : 0.8;
+          ctx.beginPath();
+          ctx.moveTo(tx, -8);
+          ctx.lineTo(tx, major ? -2.5 : -4.5);
+          ctx.moveTo(tx, 8);
+          ctx.lineTo(tx, major ? 2.5 : 4.5);
+          ctx.stroke();
+        }
+
+        // Steel end-stops at ±2.08 m
+        [-barHalf, barHalf - 6].forEach((ex) => {
+          ctx.fillStyle = '#334155';
+          ctx.fillRect(ex, -13, 6, 26);
+        });
+
+        // Braided steel pulling cords from carriages to twin central brass guide pulleys
+        ctx.strokeStyle = '#0f172a';
+        ctx.lineWidth = 2.0;
+        ctx.beginPath();
+        ctx.moveTo(-rOrbPx, 0);
+        ctx.lineTo(rOrbPx, 0);
+        ctx.stroke();
+        ctx.strokeStyle = 'rgba(226, 232, 240, 0.55)';
+        ctx.lineWidth = 0.8;
+        ctx.setLineDash([2, 2]);
+        ctx.beginPath();
+        ctx.moveTo(-rOrbPx, 0);
+        ctx.lineTo(rOrbPx, 0);
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        // Two miniature brass guide pulleys flanking hollow center spindle
+        [-11, 11].forEach((px) => {
+          ctx.fillStyle = '#d97706';
+          ctx.strokeStyle = '#451a03';
+          ctx.lineWidth = 1;
+          ctx.beginPath();
+          ctx.arc(px, 0, 4.2, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+        });
+
+        // Dark-steel linear carriages underneath each brass mass
+        [-rOrbPx, rOrbPx].forEach((mx) => {
+          ctx.fillStyle = '#1e293b';
+          ctx.strokeStyle = '#64748b';
+          ctx.lineWidth = 1.2;
+          ctx.beginPath();
+          ctx.roundRect(mx - 14, -14, 28, 28, 4);
+          ctx.fill();
+          ctx.stroke();
+        });
+        ctx.restore();
+
+        // Central hollow spindle & L-out-of-page (⊙) indicator cap
+        const hubG = ctx.createRadialGradient(cp.x - 3, cp.y - 3, 1, cp.x, cp.y, 12);
+        hubG.addColorStop(0, '#c7d2fe');
+        hubG.addColorStop(0.55, PALETTE.indigo);
+        hubG.addColorStop(1, '#312e81');
+        ctx.fillStyle = hubG;
+        ctx.beginPath();
+        ctx.arc(cp.x, cp.y, 11.5, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = '#ffffff';
+        ctx.lineWidth = 1.6;
+        ctx.stroke();
+        ctx.fillStyle = '#ffffff';
+        ctx.beginPath();
+        ctx.arc(cp.x, cp.y, 3.2, 0, Math.PI * 2);
+        ctx.fill();
+      } else {
+        // === MODE B: Top-Down Classroom Rotating Stool & Seated Demonstrator ===
+        const stoolR = 0.62 * lab.scale;
+        const footRingR = 0.72 * lab.scale;
+
+        // Soft floor shadow under stool
+        const shGrad = ctx.createRadialGradient(cp.x + 5, cp.y + 7, stoolR * 0.4, cp.x + 5, cp.y + 7, footRingR * 1.45);
+        shGrad.addColorStop(0, 'rgba(0, 0, 0, 0.36)');
+        shGrad.addColorStop(1, 'rgba(0, 0, 0, 0)');
+        ctx.fillStyle = shGrad;
+        ctx.beginPath();
+        ctx.arc(cp.x + 5, cp.y + 7, footRingR * 1.45, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Stationary 5-star cast-aluminum stool base with caster wheels
+        for (let i = 0; i < 5; i++) {
+          const a = (i * Math.PI * 2) / 5 - Math.PI / 2;
+          ctx.save();
+          ctx.translate(cp.x, cp.y);
+          ctx.rotate(a);
+          ctx.fillStyle = '#94a3b8';
+          ctx.strokeStyle = '#334155';
+          ctx.lineWidth = 1;
+          ctx.beginPath();
+          ctx.roundRect(0, -4, footRingR * 1.18, 8, 3);
+          ctx.fill();
+          ctx.stroke();
+          // Black caster wheel
+          ctx.fillStyle = '#0f172a';
+          ctx.beginPath();
+          ctx.roundRect(footRingR * 1.12, -5.5, 9, 11, 2.5);
+          ctx.fill();
+          ctx.restore();
+        }
+
+        // Chrome foot-ring
+        ctx.strokeStyle = '#cbd5e1';
+        ctx.lineWidth = 4;
+        ctx.beginPath();
+        ctx.arc(cp.x, cp.y, footRingR, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.strokeStyle = '#475569';
+        ctx.lineWidth = 1;
+        ctx.stroke();
+
+        // Rotating seated demonstrator & leather seat cushion
+        ctx.save();
+        ctx.translate(cp.x, cp.y);
+        ctx.rotate(-theta);
+
+        // Charcoal leather padded round seat
+        const seatG = ctx.createRadialGradient(-6, -6, 4, 0, 0, stoolR);
+        seatG.addColorStop(0, '#475569');
+        seatG.addColorStop(0.7, '#1e293b');
+        seatG.addColorStop(1, '#0f172a');
+        ctx.fillStyle = seatG;
+        ctx.beginPath();
+        ctx.arc(0, 0, stoolR, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = '#64748b';
+        ctx.lineWidth = 1.6;
+        ctx.stroke();
+
+        // Knees & sneakers resting forward (+Y in local top-down frame)
+        const kneeY = stoolR * 0.78;
+        [-12, 12].forEach((kx) => {
+          ctx.fillStyle = '#334155';
+          ctx.beginPath();
+          ctx.ellipse(kx, kneeY, 8.5, 13, 0, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = '#0f172a';
+          ctx.beginPath();
+          ctx.ellipse(kx, kneeY + 12, 6, 8, 0, 0, Math.PI * 2);
+          ctx.fill();
+        });
+
+        // Articulated arms from shoulders (±shoulderX, 0) to held brass weights (±rOrbPx, 0)
+        const shoulderX = 0.34 * lab.scale;
+        [-1, 1].forEach((side) => {
+          const sx = side * shoulderX;
+          const hx = side * rOrbPx;
+          // Natural elbow bend backward when r is close to torso
+          const bend = clamp((1.15 - r) * 0.34 * lab.scale, 0, 0.36 * lab.scale);
+          const ex = (sx + hx) * 0.52;
+          const ey = -bend;
+
+          ctx.strokeStyle = '#1e3a5f';
+          ctx.lineWidth = 12;
+          ctx.lineCap = 'round';
+          ctx.lineJoin = 'round';
+          ctx.beginPath();
+          ctx.moveTo(sx, 0);
+          ctx.lineTo(ex, ey);
+          ctx.lineTo(hx, 0);
+          ctx.stroke();
+
+          ctx.strokeStyle = '#3b6ea5';
+          ctx.lineWidth = 8.5;
+          ctx.beginPath();
+          ctx.moveTo(sx, 0);
+          ctx.lineTo(ex, ey);
+          ctx.lineTo(hx, 0);
+          ctx.stroke();
+
+          // Forearm cuff & hand grip
+          ctx.fillStyle = '#e0ac84';
+          ctx.beginPath();
+          ctx.arc(hx, 0, 5.5, 0, Math.PI * 2);
+          ctx.fill();
+        });
+
+        // Navy knit sweater torso / shoulders
+        const torsoG = ctx.createLinearGradient(-shoulderX - 8, 0, shoulderX + 8, 0);
+        torsoG.addColorStop(0, '#172554');
+        torsoG.addColorStop(0.5, '#1e40af');
+        torsoG.addColorStop(1, '#172554');
+        ctx.fillStyle = torsoG;
+        ctx.beginPath();
+        ctx.ellipse(0, 0, shoulderX + 9, 0.24 * lab.scale, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = 'rgba(147, 197, 253, 0.35)';
+        ctx.lineWidth = 1.2;
+        ctx.stroke();
+
+        // Top-down head (dark brown hair + subtle highlight)
+        const headR = 0.21 * lab.scale;
+        const headG = ctx.createRadialGradient(-headR * 0.3, -headR * 0.3, 2, 0, 0, headR);
+        headG.addColorStop(0, '#574032');
+        headG.addColorStop(0.6, '#2b1e16');
+        headG.addColorStop(1, '#120c09');
+        ctx.fillStyle = headG;
+        ctx.beginPath();
+        ctx.arc(0, 0, headR, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = '#0f172a';
+        ctx.lineWidth = 1.4;
+        ctx.stroke();
+        ctx.restore();
+      }
+      ctx.restore();
+
+      // Two symmetric lathe-turned brass calibration masses (shared by both modes) + v and F_iç vectors
+      [-1, 1].forEach((side) => {
+        const mx = cx + side * r * cosT;
+        const my = cy + side * r * sinT;
+        const mSp = lab.toScreen(mx, my);
+        const rad = (0.15 + state.m * 0.045) * lab.scale;
+        ctx.save();
+        const massDrawn = drawSimSprite(ctx, 'brass_cylinder', mSp.x, mSp.y, rad * 2.1, {
           angle: -theta,
           shadow: true,
-          shadowBlur: 8,
+          shadowBlur: 7,
           shadowOffsetY: 3
         });
         if (!massDrawn) {
           const mg = ctx.createRadialGradient(mSp.x - rad * 0.3, mSp.y - rad * 0.3, 2, mSp.x, mSp.y, rad);
-          mg.addColorStop(0, '#fef9c3');
-          mg.addColorStop(0.35, '#f59e0b');
-          mg.addColorStop(0.8, '#b45309');
+          mg.addColorStop(0, '#fef3c7');
+          mg.addColorStop(0.4, '#d97706');
+          mg.addColorStop(0.82, '#92400e');
           mg.addColorStop(1, '#451a03');
           ctx.fillStyle = mg;
           ctx.beginPath();
           ctx.arc(mSp.x, mSp.y, rad, 0, Math.PI * 2);
           ctx.fill();
-          ctx.strokeStyle = '#ffffff';
-          ctx.lineWidth = 1.6;
+          ctx.strokeStyle = '#fde68a';
+          ctx.lineWidth = 1.3;
           ctx.stroke();
         }
-        ctx.fillStyle = 'rgba(15, 23, 42, 0.80)';
+        // Subtle center machined cap with mass value
+        ctx.fillStyle = 'rgba(15, 23, 42, 0.78)';
         ctx.beginPath();
-        ctx.arc(mSp.x, mSp.y, Math.max(8, rad * 0.72), 0, Math.PI * 2);
+        ctx.arc(mSp.x, mSp.y, Math.max(8, rad * 0.66), 0, Math.PI * 2);
         ctx.fill();
-        ctx.fillStyle = '#ffffff';
-        ctx.font = '700 9.2px "JetBrains Mono", monospace';
+        ctx.fillStyle = '#fef3c7';
+        ctx.font = '700 8.8px "JetBrains Mono", monospace';
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
         ctx.fillText(`${fmt(state.m, 1)}`, mSp.x, mSp.y);
         ctx.restore();
 
-        const vMag = clamp(omega * (state?.r ?? 1.5) * 0.22, 0.28, 1.35);
+        const vMag = clamp(omega * r * 0.22, 0.28, 1.32);
         lab.drawVector(mx, my, -side * sinT * vMag, side * cosT * vMag, { color: PALETTE.emerald, label: side > 0 ? 'v' : '' });
+        if (r > 0.55) {
+          const fLen = clamp(r * 0.30, 0.25, 0.55);
+          lab.drawVector(mx, my, -side * cosT * fLen, -side * sinT * fLen, { color: PALETTE.cyan, label: side > 0 ? 'F_iç' : '', width: 2 });
+        }
       });
 
-      // Direct drag handle on primary sliding mass to pull r inward/outward on 2D canvas
-      const h1x = cx + (state?.r ?? 1.5) * cosT;
-      const h1y = cy + (state?.r ?? 1.5) * sinT;
+      // Direct drag handle on primary brass mass to pull r inward/outward on 2D canvas
+      const h1x = cx + r * cosT;
+      const h1y = cy + r * sinT;
       lab.registerHandle('ang_mom_r', h1x, h1y, (wx, wy) => {
         const dist = Math.hypot(wx - cx, wy - cy);
+        state.motionMode = 'manual';
         state.r = clamp(Math.round(dist * 20) / 20, 0.35, 2.0);
         if (state.syncUI) state.syncUI();
       }, { radius: 20, color: PALETTE.amber, hint: 'Yarıçapı Çek (r)' });
 
-      // Right Studio Telemetry Cabinet: Analog Omega & Energy Gauges + Live I vs ω Comparison Panel
-      const pTL = lab.toScreen(1.55, 2.55);
-      const pBR = lab.toScreen(5.25, -2.55);
-      const pw = pBR.x - pTL.x;
-      const ph = pBR.y - pTL.y;
+      // Right Benchtop Digital Tachometer & Conservation Telemetry Console
       ctx.save();
-      const darkCab = lab.isDark;
-      ctx.fillStyle = darkCab ? 'rgba(9, 14, 28, 0.84)' : 'rgba(255, 255, 255, 0.96)';
-      ctx.strokeStyle = darkCab ? '#475569' : '#cbd5e1';
+      ctx.fillStyle = dark ? 'rgba(11, 17, 30, 0.92)' : 'rgba(255, 255, 255, 0.96)';
+      ctx.strokeStyle = dark ? '#475569' : '#cbd5e1';
       ctx.lineWidth = 1.6;
       ctx.beginPath();
       ctx.roundRect(pTL.x, pTL.y, pw, ph, 10);
       ctx.fill();
       ctx.stroke();
 
-      const narrowCab = pw < 150;
-      ctx.fillStyle = darkCab ? '#e2e8f0' : '#0f172a';
-      ctx.font = `700 ${narrowCab ? '8.2' : '10.5'}px "Outfit", sans-serif`;
+      const narrowCab = pw < 195;
+      ctx.fillStyle = dark ? '#e2e8f0' : '#0f172a';
+      ctx.font = `700 ${narrowCab ? '8.2' : '10.0'}px "Outfit", sans-serif`;
       ctx.textAlign = 'center';
-      ctx.fillText(narrowCab ? 'Açısal Momentum' : 'Açısal Momentum Korunumu', pTL.x + pw * 0.5, pTL.y + 15);
+      ctx.fillText(narrowCab ? 'Optik Takometre' : (isSkater ? 'Açısal Momentum Konsolu' : 'Optik Takometre · Konsol'), pTL.x + pw * 0.5, pTL.y + 15);
 
+      const iMax = I0 + 2 * 3.0 * 4.0;
       const rows = [
-        { lbl: narrowCab ? 'r' : 'Eksene uzaklık', val: `${fmt((state?.r ?? 1.5), 2)} m`, frac: (state?.r ?? 1.5) / 2, col: darkCab ? PALETTE.cyan : '#0284c7' },
-        { lbl: narrowCab ? 'ω' : 'Dönme hızı', val: `${fmt(omega, 2)} rad/s`, frac: clamp(omega / 18, 0.04, 1), col: darkCab ? PALETTE.orange : '#ea580c' }
+        { lbl: narrowCab ? 'L' : 'Açısal Momentum (L)', val: `${fmt(L, 1)} kg·m²/s`, frac: clamp(L / 22, 0.1, 1), col: dark ? '#818cf8' : PALETTE.indigo },
+        { lbl: narrowCab ? 'I' : 'Eylemsizlik (I)', val: `${fmt(I, 2)} kg·m²`, frac: clamp(I / iMax, 0.05, 1), col: dark ? PALETTE.cyan : '#0284c7' },
+        { lbl: narrowCab ? 'ω' : 'Açısal Hız (ω)', val: `${fmt(omega, 2)} rad/s`, frac: clamp(omega / 18, 0.05, 1), col: dark ? PALETTE.orange : '#ea580c' },
+        { lbl: narrowCab ? 'E_k' : 'Dönme Enerjisi', val: `${fmt(eRot, 1)} J`, frac: clamp(eRot / 120, 0.05, 1), col: dark ? '#34d399' : PALETTE.emerald }
       ];
       const bx0 = pTL.x + (narrowCab ? 8 : 14);
       const bw = pw - (narrowCab ? 16 : 28);
-      const rowFont = narrowCab ? '8.2' : '9.5';
+      const rowFont = narrowCab ? '8.0' : '9.1';
+      const rowStep = Math.min(28, Math.max(21, (ph * 0.52) / rows.length));
       rows.forEach((row, idx) => {
-        const ry = pTL.y + 34 + idx * 32;
-        ctx.fillStyle = darkCab ? '#cbd5e1' : '#334155';
+        const ry = pTL.y + 30 + idx * rowStep;
+        ctx.fillStyle = dark ? '#cbd5e1' : '#334155';
         ctx.font = `600 ${rowFont}px "Outfit", sans-serif`;
         ctx.textAlign = 'left';
         ctx.fillText(row.lbl, bx0, ry);
@@ -1548,179 +1893,620 @@ export const GRADE12_MECHANICS = [
         ctx.fillStyle = row.col;
         ctx.fillText(row.val, bx0 + bw, ry);
 
-        // Bar track
-        ctx.fillStyle = darkCab ? 'rgba(148, 163, 184, 0.16)' : '#e2e8f0';
+        ctx.fillStyle = dark ? 'rgba(148, 163, 184, 0.16)' : '#e2e8f0';
         ctx.beginPath();
-        ctx.roundRect(bx0, ry + 5, bw, 9, 4);
+        ctx.roundRect(bx0, ry + 4, bw, 7.2, 3.5);
         ctx.fill();
         ctx.fillStyle = row.col;
         ctx.beginPath();
-        ctx.roundRect(bx0, ry + 5, Math.max(6, bw * row.frac), 9, 4);
+        ctx.roundRect(bx0, ry + 4, Math.max(6, bw * row.frac), 7.2, 3.5);
         ctx.fill();
       });
       ctx.restore();
 
-      // Dual analog dials inside lower half of telemetry panel
-      lab.drawAnalogGauge(3.4, -1.45, 0.72, omega, Math.max(16, Math.ceil(omega * 1.25)), 'ω', 'rad/s', PALETTE.orange, false);
+      // Analog angular speed dial in lower half of console
+      lab.drawAnalogGauge(3.45, -1.52, 0.66, omega, Math.max(16, Math.ceil(omega * 1.25)), 'ω', 'rad/s', PALETTE.orange, false);
 
-      lab.queueLabel('Açısal momentum korunur', cx, 2.75, { color: PALETTE.indigo });
-      lab.queueLabel(`Eksene uzaklık: ${fmt((state?.r ?? 1.5), 2)} m`, cx, -2.75, { color: c.text });
+      const rVel = state._rVel || 0;
+      const statusText = rVel < -0.05
+        ? 'İçeri çekiliyor · I azalır, ω ve E_dönme artar'
+        : (rVel > 0.05 ? 'Dışarı açılıyor · I artar, ω ve E_dönme azalır' : 'Dış tork sıfır · Açısal momentum korunur');
+      lab.queueLabel(statusText, cx, 2.88, { color: PALETTE.indigo });
+      lab.queueLabel(`Eksene uzaklık: ${fmt(r, 2)} m · L: ${fmt(L, 1)} kg·m²/s`, cx, -2.88, { color: c.text });
     },
     setup3D(vp, state) {
       const THREE = vp.THREE;
       if (!THREE) return {};
-      vp.setCamera([4.6, 3.6, 5.2], [0, 0.9, 0]);
+      vp.setCamera([3.45, 2.55, 3.85], [0.22, 0.92, -0.10]);
 
-      // Base pedestal
-      const baseMat = vp.track(new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.5, metalness: 0.6 }));
-      const base = new THREE.Mesh(vp.track(new THREE.CylinderGeometry(0.55, 0.72, 0.35, 32)), baseMat);
-      base.position.y = 0.175;
-      vp.simRoot.add(base);
-      const stationary = new THREE.Mesh(vp.track(new THREE.CylinderGeometry(2.25, 2.38, 0.16, 64)), pbrMat(vp, 'castIron'));
-      stationary.position.y = 0.12;
-      stationary.receiveShadow = true;
-      vp.simRoot.add(stationary);
+      const darkSteel = pbrMat(vp, 'darkSteel');
+      const castIron = pbrMat(vp, 'castIron');
+      const steel = pbrMat(vp, 'steel');
+      const chrome = pbrMat(vp, 'chrome');
       const brass = pbrMat(vp, 'brass');
-      const tickGeometry = vp.track(new THREE.BoxGeometry(0.085, 0.015, 0.025));
-      for (let i = 0; i < 36; i++) {
-        const angle = i * Math.PI / 18;
-        const tick = new THREE.Mesh(tickGeometry, brass);
-        tick.position.set(2.19 * Math.cos(angle), 0.207, 2.19 * Math.sin(angle));
-        tick.rotation.y = -angle;
-        tick.scale.x = i % 3 === 0 ? 1.65 : 0.7;
-        vp.simRoot.add(tick);
+      const knurledBrass = pbrMat(vp, 'knurledBrass');
+      const knurledSteel = pbrMat(vp, 'knurledSteel');
+      const PhysicalMat = THREE.MeshPhysicalMaterial || THREE.MeshStandardMaterial;
+
+      // Grounded walnut & dark-steel laboratory workbench + soft contact shadows
+      addBench(vp, 6.4, 4.6, 0);
+      addContactAO(vp, vp.simRoot, 0, 0.004, 0, 2.6, 2.6);
+      addContactAO(vp, vp.simRoot, 1.88, 0.004, -1.22, 1.35, 1.05);
+
+      // --- MODE A: Authentic PASCO/Leybold-Style Rotary Angular Momentum Apparatus ---
+      const tripodStatic = new THREE.Group();
+      vp.simRoot.add(tripodStatic);
+
+      // Heavy 3-legged cast-iron tripod A-base with knurled brass leveling feet
+      const centerBoss = new THREE.Mesh(vp.track(new THREE.CylinderGeometry(0.24, 0.30, 0.14, 32)), castIron);
+      centerBoss.position.y = 0.07;
+      centerBoss.castShadow = true;
+      centerBoss.receiveShadow = true;
+      tripodStatic.add(centerBoss);
+
+      const legGeo = vp.track(new THREE.BoxGeometry(0.86, 0.085, 0.14));
+      const padGeo = vp.track(new THREE.CylinderGeometry(0.085, 0.095, 0.035, 20));
+      const screwGeo = vp.track(new THREE.CylinderGeometry(0.048, 0.048, 0.08, 16));
+      for (let i = 0; i < 3; i++) {
+        const a = (i * Math.PI * 2) / 3 + Math.PI / 6;
+        const leg = new THREE.Mesh(legGeo, castIron);
+        leg.position.set(Math.cos(a) * 0.48, 0.06, Math.sin(a) * 0.48);
+        leg.rotation.y = -a;
+        leg.castShadow = true;
+        leg.receiveShadow = true;
+        tripodStatic.add(leg);
+
+        const footX = Math.cos(a) * 0.88;
+        const footZ = Math.sin(a) * 0.88;
+        const pad = new THREE.Mesh(padGeo, darkSteel);
+        pad.position.set(footX, 0.018, footZ);
+        const screw = new THREE.Mesh(screwGeo, knurledBrass);
+        screw.position.set(footX, 0.09, footZ);
+        tripodStatic.add(pad, screw);
       }
 
-      // Rotating assembly group
+      // Precision vertical spindle column & lower ball-bearing housing
+      const bearingTower = new THREE.Mesh(vp.track(new THREE.CylinderGeometry(0.14, 0.17, 0.36, 32)), knurledSteel);
+      bearingTower.position.y = 0.30;
+      bearingTower.castShadow = true;
+      const bearingCollar = new THREE.Mesh(vp.track(new THREE.CylinderGeometry(0.16, 0.16, 0.05, 32)), brass);
+      bearingCollar.position.y = 0.49;
+      const outerShaft = new THREE.Mesh(vp.track(new THREE.CylinderGeometry(0.052, 0.052, 0.62, 24)), chrome);
+      outerShaft.position.y = 0.80;
+      outerShaft.castShadow = true;
+      tripodStatic.add(bearingTower, bearingCollar, outerShaft);
+
+      // Sliding brass pull-collar along the vertical shaft (visibly moves down to pull masses inward!)
+      const pullCollar = new THREE.Group();
+      const collarBody = new THREE.Mesh(vp.track(new THREE.CylinderGeometry(0.115, 0.115, 0.12, 28)), knurledBrass);
+      const collarFlangeT = new THREE.Mesh(vp.track(new THREE.CylinderGeometry(0.145, 0.145, 0.024, 28)), brass);
+      collarFlangeT.position.y = 0.06;
+      const collarFlangeB = new THREE.Mesh(vp.track(new THREE.CylinderGeometry(0.145, 0.145, 0.024, 28)), brass);
+      collarFlangeB.position.y = -0.06;
+      pullCollar.add(collarBody, collarFlangeT, collarFlangeB);
+      pullCollar.position.y = 0.72;
+      tripodStatic.add(pullCollar);
+
+      // U-shaped optical photogate sensor reading the rotary encoder disc at y = 0.36
+      const gateArm = new THREE.Mesh(vp.track(new THREE.BoxGeometry(0.08, 0.05, 0.34)), darkSteel);
+      gateArm.position.set(0, 0.18, 0.30);
+      const gatePost = new THREE.Mesh(vp.track(new THREE.BoxGeometry(0.08, 0.24, 0.09)), darkSteel);
+      gatePost.position.set(0, 0.29, 0.44);
+      const gateTop = new THREE.Mesh(vp.track(new THREE.BoxGeometry(0.10, 0.032, 0.18)), darkSteel);
+      gateTop.position.set(0, 0.40, 0.39);
+      const gateBot = new THREE.Mesh(vp.track(new THREE.BoxGeometry(0.10, 0.032, 0.18)), darkSteel);
+      gateBot.position.set(0, 0.31, 0.39);
+      const tachoLedMat = vp.track(new THREE.MeshStandardMaterial({
+        color: 0xef4444, emissive: 0xef4444, emissiveIntensity: 0.9, roughness: 0.2
+      }));
+      const tachoLed = new THREE.Mesh(vp.track(new THREE.SphereGeometry(0.018, 10, 8)), tachoLedMat);
+      tachoLed.position.set(0, 0.42, 0.44);
+      tripodStatic.add(gateArm, gatePost, gateTop, gateBot, tachoLed);
+
+      // Real coaxial BNC sensor cable curving along the walnut bench from photogate to lab console
+      addJumperCable(vp, tripodStatic, [0, 0.18, 0.46], [1.62, 0.12, -1.06], 0.14, 0x1e293b);
+
+      // --- Rotating Assembly Group (rotates by state.theta around Y) ---
       const rotor = new THREE.Group();
-      rotor.position.y = 0.45;
+      rotor.position.y = 0;
       vp.simRoot.add(rotor);
 
-      // Metallic turntable disc
-      const discMat = vp.track(new THREE.MeshStandardMaterial({ color: 0x64748b, roughness: 0.32, metalness: 0.55 }));
-      const disc = new THREE.Mesh(vp.track(new THREE.CylinderGeometry(2.15, 2.15, 0.12, 48)), discMat);
-      disc.receiveShadow = true;
-      rotor.add(disc);
+      // Mode A rotating parts: slotted optical encoder wheel + aluminum ruler crossbar + twin rails + pulleys + cords + carriages
+      const platformGroup = new THREE.Group();
+      rotor.add(platformGroup);
 
-      // Cross spokes on disc so rotation is unmistakably clear
-      const spokeMat = vp.track(new THREE.MeshStandardMaterial({ color: 0xe2e8f0, roughness: 0.4 }));
-      const bar1 = new THREE.Mesh(vp.track(new THREE.BoxGeometry(4.2, 0.05, 0.10)), spokeMat);
-      bar1.position.y = 0.08;
-      const bar2 = new THREE.Mesh(vp.track(new THREE.BoxGeometry(0.10, 0.05, 4.2)), spokeMat);
-      bar2.position.y = 0.08;
-      rotor.add(bar1, bar2);
+      // Optical encoder disc (y = 0.355) with 12 dark/silver sectors passing through the photogate
+      const encTex = makeRigCanvasTex(vp, 256, 256, (g, w, h) => {
+        const cx = w * 0.5, cy = h * 0.5, r = w * 0.48;
+        g.fillStyle = '#0f172a';
+        g.fillRect(0, 0, w, h);
+        for (let k = 0; k < 12; k++) {
+          g.fillStyle = k % 2 === 0 ? '#cbd5e1' : '#1e293b';
+          g.beginPath();
+          g.moveTo(cx, cy);
+          g.arc(cx, cy, r, (k * Math.PI) / 6, ((k + 1) * Math.PI) / 6);
+          g.closePath();
+          g.fill();
+        }
+        g.fillStyle = '#334155';
+        g.beginPath();
+        g.arc(cx, cy, r * 0.45, 0, Math.PI * 2);
+        g.fill();
+      });
+      const encDisc = new THREE.Mesh(
+        vp.track(new THREE.CylinderGeometry(0.36, 0.36, 0.016, 48)),
+        [steel, vp.track(new THREE.MeshStandardMaterial({ map: encTex, roughness: 0.4, metalness: 0.5 })), darkSteel]
+      );
+      encDisc.position.y = 0.355;
+      platformGroup.add(encDisc);
 
-      // Horizontal steel guide rod for sliding masses
-      const rodMat = vp.track(new THREE.MeshStandardMaterial({ color: 0x94a3b8, roughness: 0.25, metalness: 0.8 }));
-      const rod = new THREE.Mesh(vp.track(new THREE.CylinderGeometry(0.045, 0.045, 4.3, 18)), rodMat);
-      rod.rotation.z = Math.PI / 2;
-      rod.position.y = 0.32;
-      rotor.add(rod);
-      const stanchionGeometry = vp.track(new THREE.BoxGeometry(0.12, 0.27, 0.26));
-      for (const x of [-2.02, 2.02]) {
-        const post = new THREE.Mesh(stanchionGeometry, pbrMat(vp, 'darkSteel'));
-        post.position.set(x, 0.196, 0);
-        rotor.add(post);
+      // Central rotating shaft head & anodized aluminum T-slot crossbar (y = 1.12)
+      const hubHead = new THREE.Mesh(vp.track(new THREE.CylinderGeometry(0.14, 0.12, 0.14, 28)), darkSteel);
+      hubHead.position.y = 1.07;
+      platformGroup.add(hubHead);
+
+      // High-res engraved millimeter/meter ruler texture for the top of the aluminum crossbar
+      const rulerTex = makeRigCanvasTex(vp, 1024, 128, (g, w, h) => {
+        g.fillStyle = '#cbd5e1';
+        g.fillRect(0, 0, w, h);
+        for (let y = 0; y < h; y += 4) {
+          g.fillStyle = y % 8 === 0 ? 'rgba(255,255,255,0.16)' : 'rgba(15,23,42,0.05)';
+          g.fillRect(0, y, w, 2);
+        }
+        g.fillStyle = '#1e293b';
+        g.fillRect(0, h * 0.36, w, h * 0.28);
+        const cx = w * 0.5;
+        const halfSpan = w * 0.46;
+        g.strokeStyle = '#0f172a';
+        g.fillStyle = '#0f172a';
+        g.font = '700 18px "JetBrains Mono", monospace';
+        g.textAlign = 'center';
+        for (let cm = -20; cm <= 20; cm++) {
+          const x = cx + (cm / 20) * halfSpan;
+          const major = cm % 5 === 0;
+          const tickH = major ? 24 : 12;
+          g.lineWidth = major ? 2.6 : 1.4;
+          g.beginPath();
+          g.moveTo(x, 0); g.lineTo(x, tickH);
+          g.moveTo(x, h); g.lineTo(x, h - tickH);
+          g.stroke();
+          if (major && cm !== 0) {
+            g.fillText(`${(Math.abs(cm) * 0.1).toFixed(1)}m`, x, 38);
+          }
+        }
+      });
+      const rulerTopMat = vp.track(new PhysicalMat({
+        map: rulerTex, roughness: 0.34, metalness: 0.65, clearcoat: 0.22, envMapIntensity: 1.2
+      }));
+      const beam = new THREE.Mesh(
+        vp.track(new THREE.BoxGeometry(2.88, 0.065, 0.22)),
+        [darkSteel, darkSteel, rulerTopMat, darkSteel, steel, steel]
+      );
+      beam.position.y = 1.13;
+      beam.castShadow = true;
+      beam.receiveShadow = true;
+      platformGroup.add(beam);
+
+      // Twin precision chrome guide rods & sculpted end-stops on the crossbar
+      const railGeo = vp.track(new THREE.CylinderGeometry(0.018, 0.018, 2.78, 16));
+      for (const rz of [-0.078, 0.078]) {
+        const rail = new THREE.Mesh(railGeo, chrome);
+        rail.rotation.z = Math.PI / 2;
+        rail.position.set(0, 1.22, rz);
+        rail.castShadow = true;
+        platformGroup.add(rail);
+      }
+      const endStopGeo = vp.track(new THREE.BoxGeometry(0.07, 0.16, 0.24));
+      for (const sx of [-1.42, 1.42]) {
+        const stop = new THREE.Mesh(endStopGeo, darkSteel);
+        stop.position.set(sx, 1.20, 0);
+        stop.castShadow = true;
+        platformGroup.add(stop);
       }
 
-      // Two symmetric sliding spheres
-      const massMat = vp.track(new THREE.MeshStandardMaterial({
-        color: 0x06b6d4, roughness: 0.22, metalness: 0.25, emissive: 0x0891b2, emissiveIntensity: 0.18
+      // Twin miniature brass guide pulleys at the center hub routing the draw-cords down the hollow shaft
+      const pulleyGeo = vp.track(new THREE.CylinderGeometry(0.055, 0.055, 0.026, 24));
+      const clevisGeo = vp.track(new THREE.BoxGeometry(0.04, 0.10, 0.07));
+      for (const px of [-0.11, 0.11]) {
+        const clevis = new THREE.Mesh(clevisGeo, darkSteel);
+        clevis.position.set(px, 1.20, 0);
+        const pulley = new THREE.Mesh(pulleyGeo, brass);
+        pulley.rotation.x = Math.PI / 2;
+        pulley.position.set(px, 1.24, 0);
+        platformGroup.add(clevis, pulley);
+      }
+
+      // Real dark braided steel draw-cords
+      const realCordMat = vp.track(new THREE.MeshStandardMaterial({
+        color: 0x334155, roughness: 0.72, metalness: 0.28
       }));
-      const sphereGeo = vp.track(new THREE.SphereGeometry(0.24, 28, 20));
-      const mass1 = new THREE.Mesh(sphereGeo, massMat);
-      const mass2 = new THREE.Mesh(sphereGeo, massMat);
-      mass1.position.set((state?.r ?? 1.5), 0.32, 0);
-      mass2.position.set(-(state?.r ?? 1.5), 0.32, 0);
+      const hCordGeo = vp.track(new THREE.CylinderGeometry(0.008, 0.008, 1, 10));
+      const drawCord1 = new THREE.Mesh(hCordGeo, realCordMat);
+      drawCord1.rotation.z = Math.PI / 2;
+      drawCord1.position.y = 1.24;
+      const drawCord2 = new THREE.Mesh(hCordGeo, realCordMat);
+      drawCord2.rotation.z = Math.PI / 2;
+      drawCord2.position.y = 1.24;
+      const vCord1 = new THREE.Mesh(hCordGeo, realCordMat);
+      vCord1.position.set(0.068, 0.96, 0);
+      const vCord2 = new THREE.Mesh(hCordGeo, realCordMat);
+      vCord2.position.set(-0.068, 0.96, 0);
+      platformGroup.add(drawCord1, drawCord2, vCord1, vCord2);
+
+      // Precision low-friction linear carriages (darkSteel block + twin brass linear bushings)
+      const makeCarriage = () => {
+        const g = new THREE.Group();
+        const block = new THREE.Mesh(vp.track(new THREE.BoxGeometry(0.22, 0.085, 0.24)), darkSteel);
+        block.castShadow = true;
+        g.add(block);
+        const sleeveGeo = vp.track(new THREE.CylinderGeometry(0.032, 0.032, 0.25, 16));
+        for (const rz of [-0.078, 0.078]) {
+          const sleeve = new THREE.Mesh(sleeveGeo, brass);
+          sleeve.rotation.z = Math.PI / 2;
+          sleeve.position.set(0, 0, rz);
+          g.add(sleeve);
+        }
+        platformGroup.add(g);
+        return g;
+      };
+      const carriage1 = makeCarriage();
+      const carriage2 = makeCarriage();
+
+      // --- MODE B: Authentic Classroom Rotating Stool & Dumbbell Demonstration ---
+      const skaterStatic = new THREE.Group();
+      skaterStatic.visible = false;
+      vp.simRoot.add(skaterStatic);
+
+      // 5-star cast-aluminum & chrome rotating stool base on rubber glides
+      const stoolHub = new THREE.Mesh(vp.track(new THREE.CylinderGeometry(0.09, 0.11, 0.18, 24)), darkSteel);
+      stoolHub.position.y = 0.14;
+      skaterStatic.add(stoolHub);
+      const sLegGeo = vp.track(new THREE.BoxGeometry(0.46, 0.045, 0.055));
+      const glideGeo = vp.track(new THREE.CylinderGeometry(0.042, 0.048, 0.04, 16));
+      for (let i = 0; i < 5; i++) {
+        const a = (i * Math.PI * 2) / 5;
+        const sl = new THREE.Mesh(sLegGeo, steel);
+        sl.position.set(Math.cos(a) * 0.24, 0.08, Math.sin(a) * 0.24);
+        sl.rotation.y = -a;
+        sl.rotation.z = -0.14;
+        const glide = new THREE.Mesh(glideGeo, darkSteel);
+        glide.position.set(Math.cos(a) * 0.45, 0.02, Math.sin(a) * 0.45);
+        skaterStatic.add(sl, glide);
+      }
+      const gasCol = new THREE.Mesh(vp.track(new THREE.CylinderGeometry(0.042, 0.046, 0.44, 24)), chrome);
+      gasCol.position.y = 0.34;
+      skaterStatic.add(gasCol);
+
+      const skaterGroup = new THREE.Group();
+      skaterGroup.visible = false;
+      rotor.add(skaterGroup);
+
+      // Dark charcoal leather padded seat + chrome foot-ring
+      const leatherMat = vp.track(new PhysicalMat({
+        color: 0x1e293b, roughness: 0.62, metalness: 0.06, clearcoat: 0.18, clearcoatRoughness: 0.55
+      }));
+      const sweaterMat = vp.track(new THREE.MeshStandardMaterial({ color: 0x1e3a5f, roughness: 0.86, metalness: 0.02 }));
+      const trouserMat = vp.track(new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.88, metalness: 0.02 }));
+      const skinMat = vp.track(new THREE.MeshStandardMaterial({ color: 0xd9a982, roughness: 0.68, metalness: 0.02 }));
+      const hairMat = vp.track(new THREE.MeshStandardMaterial({ color: 0x292524, roughness: 0.82, metalness: 0.04 }));
+
+      const footRing = new THREE.Mesh(vp.track(new THREE.TorusGeometry(0.24, 0.016, 12, 36)), chrome);
+      footRing.rotation.x = Math.PI / 2;
+      footRing.position.y = 0.24;
+      const seat = new THREE.Mesh(vp.track(new THREE.CylinderGeometry(0.26, 0.25, 0.085, 36)), leatherMat);
+      seat.position.y = 0.56;
+      seat.castShadow = true;
+      const seatPiping = new THREE.Mesh(vp.track(new THREE.TorusGeometry(0.255, 0.012, 10, 36)), chrome);
+      seatPiping.rotation.x = Math.PI / 2;
+      seatPiping.position.y = 0.525;
+      skaterGroup.add(footRing, seat, seatPiping);
+
+      // Naturally proportioned seated demonstrator (legs resting on foot-ring, torso, head, arms)
+      for (const sx of [-0.11, 0.11]) {
+        const thigh = new THREE.Mesh(vp.track(new THREE.CylinderGeometry(0.072, 0.064, 0.30, 16)), trouserMat);
+        thigh.rotation.x = Math.PI / 2;
+        thigh.position.set(sx, 0.64, 0.14);
+        const shin = new THREE.Mesh(vp.track(new THREE.CylinderGeometry(0.056, 0.046, 0.38, 16)), trouserMat);
+        shin.position.set(sx, 0.45, 0.27);
+        const shoe = new THREE.Mesh(vp.track(new THREE.BoxGeometry(0.085, 0.055, 0.15)), darkSteel);
+        shoe.position.set(sx, 0.26, 0.30);
+        skaterGroup.add(thigh, shin, shoe);
+      }
+
+      const torsoProfile = [
+        new THREE.Vector2(0.0, 0.0),
+        new THREE.Vector2(0.16, 0.02),
+        new THREE.Vector2(0.155, 0.18),
+        new THREE.Vector2(0.19, 0.38),
+        new THREE.Vector2(0.22, 0.56),
+        new THREE.Vector2(0.16, 0.66),
+        new THREE.Vector2(0.075, 0.70),
+        new THREE.Vector2(0.0, 0.70)
+      ];
+      const torso = new THREE.Mesh(vp.track(new THREE.LatheGeometry(torsoProfile, 32)), sweaterMat);
+      torso.position.y = 0.62;
+      torso.castShadow = true;
+      const neck = new THREE.Mesh(vp.track(new THREE.CylinderGeometry(0.052, 0.060, 0.09, 18)), skinMat);
+      neck.position.y = 1.35;
+      const head = new THREE.Mesh(vp.track(new THREE.SphereGeometry(0.125, 28, 22)), skinMat);
+      head.scale.set(0.92, 1.08, 0.96);
+      head.position.y = 1.49;
+      head.castShadow = true;
+      const hairCap = new THREE.Mesh(vp.track(new THREE.SphereGeometry(0.130, 24, 16, 0, Math.PI * 2, 0, Math.PI * 0.58)), hairMat);
+      hairCap.scale.set(0.94, 1.06, 0.99);
+      hairCap.position.set(0, 1.505, -0.015);
+      skaterGroup.add(torso, neck, head, hairCap);
+
+      const limbGeo = vp.track(new THREE.CylinderGeometry(0.044, 0.036, 1, 16));
+      const elbowGeo = vp.track(new THREE.SphereGeometry(0.044, 14, 12));
+      const handGeo = vp.track(new THREE.SphereGeometry(0.040, 14, 12));
+      const makeArm = (side) => {
+        const shoulder = new THREE.Mesh(vp.track(new THREE.SphereGeometry(0.058, 16, 12)), sweaterMat);
+        shoulder.position.set(side * 0.22, 1.22, 0.02);
+        const upper = new THREE.Mesh(limbGeo, sweaterMat);
+        const forearm = new THREE.Mesh(limbGeo, sweaterMat);
+        const elbow = new THREE.Mesh(elbowGeo, sweaterMat);
+        const hand = new THREE.Mesh(handGeo, skinMat);
+        upper.castShadow = true;
+        forearm.castShadow = true;
+        skaterGroup.add(shoulder, upper, forearm, elbow, hand);
+        return { upper, forearm, elbow, hand };
+      };
+      const armR = makeArm(1);
+      const armL = makeArm(-1);
+
+      // Machined lathe-turned brass laboratory calibration masses (mass1 & mass2 — required handle for parity tests)
+      const weightProfile = [
+        new THREE.Vector2(0.0, 0.0),
+        new THREE.Vector2(0.145, 0.0),
+        new THREE.Vector2(0.16, 0.022),
+        new THREE.Vector2(0.16, 0.17),
+        new THREE.Vector2(0.13, 0.21),
+        new THREE.Vector2(0.055, 0.22),
+        new THREE.Vector2(0.055, 0.26),
+        new THREE.Vector2(0.085, 0.285),
+        new THREE.Vector2(0.085, 0.315),
+        new THREE.Vector2(0.0, 0.315)
+      ];
+      const weightGeo = vp.track(new THREE.LatheGeometry(weightProfile, 36));
+      const mass1 = new THREE.Mesh(weightGeo, knurledBrass);
+      const mass2 = new THREE.Mesh(weightGeo, knurledBrass);
+      mass1.castShadow = true;
+      mass2.castShadow = true;
+      const massBandGeo = vp.track(new THREE.TorusGeometry(0.158, 0.011, 10, 32));
+      const m1Band = new THREE.Mesh(massBandGeo, chrome);
+      m1Band.rotation.x = Math.PI / 2;
+      m1Band.position.y = 0.095;
+      mass1.add(m1Band);
+      const m2Band = new THREE.Mesh(massBandGeo, chrome);
+      m2Band.rotation.x = Math.PI / 2;
+      m2Band.position.y = 0.095;
+      mass2.add(m2Band);
       rotor.add(mass1, mass2);
 
-      // Dynamic radius indicator ring
-      const ringMat = vp.track(new THREE.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.55, side: THREE.DoubleSide }));
-      const ring = new THREE.Mesh(vp.track(new THREE.RingGeometry(0.97, 1.03, 64)), ringMat);
-      ring.rotation.x = -Math.PI / 2;
-      ring.position.y = 0.09;
-      rotor.add(ring);
+      // Clean, slender 3D Physics Vector Arrows (no neon clutter)
+      const arrowL = vp.makeArrow3D(0x6366f1, 0.040);      // Conserved L (vertical on axis)
+      const arrowOmega = vp.makeArrow3D(0xf97316, 0.028);  // Dynamic omega (beside L)
+      const arrowV1 = vp.makeArrow3D(0x10b981, 0.024);     // Tangential velocity v1
+      const arrowV2 = vp.makeArrow3D(0x10b981, 0.024);     // Tangential velocity v2
 
-      // 3D Vector arrows
-      const arrowL = vp.makeArrow3D(0x6366f1, 0.055);      // Conserved L (vertical center)
-      const arrowOmega = vp.makeArrow3D(0xf97316, 0.036);  // Angular velocity omega (offset slightly)
-      const arrowV1 = vp.makeArrow3D(0x10b981, 0.032);     // Tangential velocity of mass 1
-      const arrowV2 = vp.makeArrow3D(0x10b981, 0.032);     // Tangential velocity of mass 2
+      // Benchtop Digital Tachometer & Telemetry Console (grounded physically on the walnut bench)
+      const consoleGroup = new THREE.Group();
+      consoleGroup.position.set(1.90, 0, -1.24);
+      consoleGroup.rotation.y = -0.44;
+      vp.simRoot.add(consoleGroup);
 
-      const readout = addInstrumentDisplay(vp, vp.simRoot, [1.79, 1.18, -1.91], 1.68, 0.67);
-      const _simPtLight = new THREE.PointLight(0xfff7ed, 0.9, 10);
-      _simPtLight.position.set(1.8, 2.8, 2.4);
-      vp.simRoot.add(_simPtLight);
-      return { rotor, mass1, mass2, ring, arrowL, arrowOmega, arrowV1, arrowV2, readout };
+      const caseBody = new THREE.Mesh(vp.track(new THREE.BoxGeometry(1.18, 0.34, 0.62)), darkSteel);
+      caseBody.position.y = 0.19;
+      caseBody.castShadow = true;
+      caseBody.receiveShadow = true;
+      const caseBezel = new THREE.Mesh(vp.track(new THREE.BoxGeometry(1.20, 0.03, 0.64)), steel);
+      caseBezel.position.y = 0.36;
+      const bncJack = new THREE.Mesh(vp.track(new THREE.CylinderGeometry(0.022, 0.022, 0.06, 14)), chrome);
+      bncJack.rotation.x = Math.PI / 2;
+      bncJack.position.set(-0.42, 0.12, 0.32);
+      const pwrLed = new THREE.Mesh(
+        vp.track(new THREE.SphereGeometry(0.018, 10, 8)),
+        vp.track(new THREE.MeshStandardMaterial({ color: 0x10b981, emissive: 0x10b981, emissiveIntensity: 1.4 }))
+      );
+      pwrLed.position.set(0.46, 0.12, 0.315);
+      const standPost = new THREE.Mesh(vp.track(new THREE.CylinderGeometry(0.035, 0.042, 0.42, 16)), chrome);
+      standPost.position.set(0, 0.56, -0.05);
+      consoleGroup.add(caseBody, caseBezel, bncJack, pwrLed, standPost);
+
+      const readout = addInstrumentDisplay(vp, vp.simRoot, [1.90, 1.24, -1.24], 1.78, 0.98);
+
+      // Natural warm studio key light + subtle cool fill light
+      const keyLight = new THREE.PointLight(0xfff5e4, 1.25, 12);
+      keyLight.position.set(2.6, 3.8, 3.0);
+      const rimLight = new THREE.PointLight(0xdbeafe, 0.65, 10);
+      rimLight.position.set(-2.8, 2.5, -2.2);
+      vp.simRoot.add(keyLight, rimLight);
+
+      return {
+        rotor, tripodStatic, platformGroup, skaterStatic, skaterGroup,
+        pullCollar, drawCord1, drawCord2, vCord1, vCord2,
+        carriage1, carriage2, armR, armL, tachoLedMat,
+        mass1, mass2, arrowL, arrowOmega, arrowV1, arrowV2, readout,
+        _vUp: new THREE.Vector3(0, 1, 0),
+        _vDir: new THREE.Vector3()
+      };
     },
     update3D(vp, ctx3D, state) {
       if (!ctx3D || !ctx3D.rotor) return;
       const I0 = 0.8;
-      const I = I0 + 2 * state.m * (state?.r ?? 1.5) * (state?.r ?? 1.5);
-      const omega = state.L / I;
+      const r = state?.r ?? 1.5;
+      const L = Number(state.L) || 8;
+      const I = I0 + 2 * state.m * r * r;
+      const omega = L / I;
+      const eRot = 0.5 * I * omega * omega;
+      const isSkater = state.apparatus === 'skater';
 
-      ctx3D.rotor.rotation.y = state.theta;
+      ctx3D.rotor.rotation.y = state.theta || 0;
+      ctx3D.tripodStatic.visible = !isSkater;
+      ctx3D.platformGroup.visible = !isSkater;
+      ctx3D.skaterStatic.visible = isSkater;
+      ctx3D.skaterGroup.visible = isSkater;
 
-      const scaleM = 0.72 + state.m * 0.18;
-      ctx3D.mass1.position.set((state?.r ?? 1.5), 0.32, 0);
-      ctx3D.mass2.position.set(-(state?.r ?? 1.5), 0.32, 0);
+      // Photogate optical encoder red LED flickers as the 12-sector encoder disc spins
+      if (ctx3D.tachoLedMat) {
+        const slot = Math.sin((state.theta || 0) * 6) > 0;
+        ctx3D.tachoLedMat.emissiveIntensity = slot ? 1.8 : 0.2;
+      }
+
+      // Realistic tabletop visual radius mapping (physics r ∈ [0.35, 2.0])
+      const rNorm = clamp((r - 0.35) / (2.0 - 0.35), 0, 1);
+      const scaleM = 0.78 + state.m * 0.13;
+      let visR, massY;
+
+      if (!isSkater) {
+        visR = 0.26 + rNorm * 1.02;
+        massY = 1.26;
+        ctx3D.carriage1.position.set(visR, 1.22, 0);
+        ctx3D.carriage2.position.set(-visR, 1.22, 0);
+
+        // Horizontal braided cords from central pulleys (±0.11) to carriages (±visR)
+        const cordLen = Math.max(0.04, visR - 0.11);
+        ctx3D.drawCord1.scale.set(1, cordLen, 1);
+        ctx3D.drawCord1.position.set(0.11 + cordLen * 0.5, 1.24, 0);
+        ctx3D.drawCord2.scale.set(1, cordLen, 1);
+        ctx3D.drawCord2.position.set(-(0.11 + cordLen * 0.5), 1.24, 0);
+
+        // Vertical sliding pull-collar drops downward as r decreases (physically pulling the cords!)
+        const collarY = 0.58 + rNorm * 0.34;
+        ctx3D.pullCollar.position.y = collarY;
+        const vLen = Math.max(0.1, 1.24 - collarY);
+        ctx3D.vCord1.scale.set(1, vLen, 1);
+        ctx3D.vCord1.position.set(0.068, collarY + vLen * 0.5, 0);
+        ctx3D.vCord2.scale.set(1, vLen, 1);
+        ctx3D.vCord2.position.set(-0.068, collarY + vLen * 0.5, 0);
+      } else {
+        // Realistic human arm span: 0.28 (pulled in to chest) to 0.86 (arms outstretched)
+        visR = 0.28 + rNorm * 0.58;
+        massY = 0.96;
+        const placeSegment = (mesh, x1, y1, z1, x2, y2, z2) => {
+          const dx = x2 - x1, dy = y2 - y1, dz = z2 - z1;
+          const len = Math.max(0.04, Math.hypot(dx, dy, dz));
+          mesh.position.set((x1 + x2) * 0.5, (y1 + y2) * 0.5, (z1 + z2) * 0.5);
+          mesh.scale.set(1, len, 1);
+          ctx3D._vDir.set(dx, dy, dz).normalize();
+          mesh.quaternion.setFromUnitVectors(ctx3D._vUp, ctx3D._vDir);
+        };
+        const updateArm = (arm, side) => {
+          const sx = side * 0.22, sy = 1.22, sz = 0.02;
+          const hx = side * visR, hy = 1.08, hz = 0.14 * (1 - rNorm) + 0.02;
+          const dist = Math.hypot(hx - sx, hy - sy, hz - sz);
+          const segL = Math.max(0.36, dist * 0.52);
+          const halfD = Math.min(dist * 0.5, segL - 0.005);
+          const drop = Math.sqrt(Math.max(0, segL * segL - halfD * halfD));
+          const ex = (sx + hx) * 0.5;
+          const ey = (sy + hy) * 0.5 - drop * 0.72;
+          const ez = (sz + hz) * 0.5 - drop * 0.22;
+          placeSegment(arm.upper, sx, sy, sz, ex, ey, ez);
+          placeSegment(arm.forearm, ex, ey, ez, hx, hy, hz);
+          arm.elbow.position.set(ex, ey, ez);
+          arm.hand.position.set(hx, hy, hz);
+        };
+        updateArm(ctx3D.armR, 1);
+        updateArm(ctx3D.armL, -1);
+      }
+
+      const handZ = isSkater ? (0.14 * (1 - rNorm) + 0.02) : 0;
+      ctx3D.mass1.position.set(visR, massY, handZ);
+      ctx3D.mass2.position.set(-visR, massY, handZ);
       ctx3D.mass1.scale.setScalar(scaleM);
       ctx3D.mass2.scale.setScalar(scaleM);
-      ctx3D.ring.scale.setScalar((state?.r ?? 1.5));
 
-      // Constant L vector at center (+Y axis by right-hand rule for CCW rotation)
-      const lenL = clamp(state.L * 0.22, 0.5, 3.2);
-      ctx3D.arrowL.set([0, 0.52, 0], [0, lenL, 0]);
+      // Clean vertical L (constant) and ω (dynamic) arrows above the rotation axis
+      const vecBaseY = isSkater ? 1.72 : 1.42;
+      const lenL = clamp(L * 0.085, 0.45, 1.85);
+      const lenW = clamp(omega * 0.14, 0.18, 1.95);
+      ctx3D.arrowL.set([0, vecBaseY, 0], [0, lenL, 0]);
+      ctx3D.arrowOmega.set([0.20, vecBaseY, 0], [0, lenW, 0]);
 
-      // Dynamic omega vector slightly offset so both L and omega are clearly visible
-      const lenW = clamp(omega * 0.32, 0.25, 3.4);
-      ctx3D.arrowOmega.set([0.24, 0.52, 0], [0, lenW, 0]);
+      // Clean tangential velocity vectors on the two masses
+      const cosT = Math.cos(state.theta || 0);
+      const sinT = Math.sin(state.theta || 0);
+      const vMag = clamp(omega * r * 0.18, 0.16, 1.35);
+      const wx1 = visR * cosT + handZ * sinT;
+      const wz1 = -visR * sinT + handZ * cosT;
+      const vx1 = -sinT * vMag;
+      const vz1 = -cosT * vMag;
+      const vY = massY + 0.28 * scaleM;
+      ctx3D.arrowV1.set([wx1, vY, wz1], [vx1, 0, vz1]);
+      ctx3D.arrowV2.set([-visR * cosT + handZ * sinT, vY, visR * sinT + handZ * cosT], [-vx1, 0, -vz1]);
 
-      // Tangential velocity vectors on masses (world coordinates)
-      const cosT = Math.cos(state.theta);
-      const sinT = Math.sin(state.theta);
-      // In Three.js Y-up, rotating (+x,0,0) by +theta around +Y gives (cosT, 0, -sinT)
-      // Velocity direction d/dtheta = (-sinT, 0, -cosT)
-      const vMag = clamp(omega * (state?.r ?? 1.5) * 0.28, 0.2, 2.2);
-      const x1 = (state?.r ?? 1.5) * cosT, z1 = -(state?.r ?? 1.5) * sinT;
-      const vx1 = -sinT * vMag, vz1 = -cosT * vMag;
-      ctx3D.arrowV1.set([x1, 0.77, z1], [vx1, 0, vz1]);
-      ctx3D.arrowV2.set([-x1, 0.77, -z1], [-vx1, 0, -vz1]);
-      const speed = fmt(omega, 2);
-      ctx3D.readout.paint(speed, g => {
-        g.font = '600 40px system-ui';
-        g.fillStyle = '#dbeafe';
-        g.fillText('Açısal momentum korunur', 25, 67, 460);
-        g.fillStyle = '#fdba74';
-        g.fillText(`Dönme hızı: ${speed} rad/s`, 25, 132, 460);
+      // Paint crisp lab tachometer LCD display
+      const paintKey = `${fmt(r, 2)}|${fmt(I, 2)}|${fmt(omega, 2)}|${fmt(L, 1)}|${fmt(eRot, 1)}`;
+      ctx3D.readout.paint(paintKey, (g) => {
+        const drawPill = (x, y, w, h, rad) => {
+          g.beginPath();
+          if (typeof g.roundRect === 'function') g.roundRect(x, y, w, h, rad);
+          else g.rect(x, y, w, h);
+          g.fill();
+        };
+        g.font = '700 22px system-ui, sans-serif';
+        g.fillStyle = '#c7d2fe';
+        g.fillText('OPTİK TAKOMETRE · AÇISAL MOMENTUM', 20, 36, 472);
+
+        g.font = '700 20px "JetBrains Mono", monospace';
+        g.fillStyle = '#e0e7ff';
+        g.fillText(`r: ${fmt(r, 2)} m  ·  L: ${fmt(L, 1)} kg·m²/s`, 20, 66, 472);
+
+        const iMax = I0 + 2 * 3.0 * 4.0;
+        const bars = [
+          { lbl: 'L (Sabit)', val: `${fmt(L, 1)} kg·m²/s`, frac: clamp(L / 22, 0.08, 1), col: '#818cf8' },
+          { lbl: 'I (Eylemsizlik)', val: `${fmt(I, 2)} kg·m²`, frac: clamp(I / iMax, 0.06, 1), col: '#38bdf8' },
+          { lbl: 'ω (Açısal Hız)', val: `${fmt(omega, 2)} rad/s`, frac: clamp(omega / 18, 0.06, 1), col: '#fb923c' },
+          { lbl: 'E_k (Dönme En.)', val: `${fmt(eRot, 1)} J`, frac: clamp(eRot / 120, 0.06, 1), col: '#34d399' }
+        ];
+        bars.forEach((b, idx) => {
+          const y = 102 + idx * 42;
+          g.font = '600 18px system-ui, sans-serif';
+          g.fillStyle = '#cbd5e1';
+          g.textAlign = 'left';
+          g.fillText(b.lbl, 20, y);
+          g.font = '700 18px "JetBrains Mono", monospace';
+          g.fillStyle = b.col;
+          g.textAlign = 'right';
+          g.fillText(b.val, 492, y);
+          g.textAlign = 'left';
+
+          g.fillStyle = 'rgba(148, 163, 184, 0.22)';
+          drawPill(20, y + 8, 472, 12, 6);
+          g.fillStyle = b.col;
+          drawPill(20, y + 8, Math.max(12, 472 * b.frac), 12, 6);
+        });
       });
     },
     measure(state) {
       const I0 = 0.8;
-      const I = I0 + 2 * state.m * (state?.r ?? 1.5) * (state?.r ?? 1.5);
-      const omega = state.L / I;
+      const r = state?.r ?? 1.5;
+      const L = Number(state.L) || 8;
+      const I = I0 + 2 * state.m * r * r;
+      const omega = L / I;
       const eRot = 0.5 * I * omega * omega;
       return {
         metrics: [
-          { label: 'Eksene uzaklık', value: fmt((state?.r ?? 1.5), 2), unit: 'm' },
+          { label: 'Eksene uzaklık (r)', value: fmt(r, 2), unit: 'm' },
           { label: 'Eylemsizlik Momenti (I)', value: fmt(I, 2), unit: 'kg·m²' },
-          { label: 'Dönme hızı', value: fmt(omega, 2), unit: 'rad/s' },
+          { label: 'Açısal Hız (ω)', value: fmt(omega, 2), unit: 'rad/s' },
           { label: 'Dönme Kinetik Enerjisi', value: fmt(eRot, 1), unit: 'J', energyKind: 'ek', joules: eRot },
-          { label: 'Açısal momentum', value: 'Korunuyor', unit: '' }
+          { label: 'Açısal Momentum (L)', value: fmt(L, 1), unit: 'kg·m²/s (Sabit)' }
         ],
-        headers: ['Eksene uzaklık (m)', 'Kütle (kg)', 'I (kg·m²)', 'Dönme hızı (rad/s)', 'E_dönme (J)'],
-        row: [fmt((state?.r ?? 1.5), 2), fmt(state.m, 1), fmt(I, 2), fmt(omega, 2), fmt(eRot, 1)],
+        headers: ['Eksene uzaklık (m)', 'Kütle (kg)', 'I (kg·m²)', 'Açısal hız (rad/s)', 'E_dönme (J)'],
+        row: [fmt(r, 2), fmt(state.m, 1), fmt(I, 2), fmt(omega, 2), fmt(eRot, 1)],
         plot: {
           title: 'Açısal Hız – Yarıçap İlişkisi',
           xLabel: 'Yarıçap r (m)',
-          yLabel: 'Açısal hız (rad/s)',
+          yLabel: 'Açısal hız ω (rad/s)',
           xMin: 0.35,
           xMax: 2.0,
           yMin: 0,
-          yMax: Math.ceil((state.L / (I0 + 2 * state.m * 0.35 * 0.35)) * 1.1),
+          yMax: Math.ceil((L / (I0 + 2 * state.m * 0.35 * 0.35)) * 1.1),
           color: PALETTE.orange,
-          curveFn: (rv) => state.L / (I0 + 2 * state.m * rv * rv),
-          point: { x: (state?.r ?? 1.5), y: omega }
+          curveFn: (rv) => L / (I0 + 2 * state.m * rv * rv),
+          point: { x: r, y: omega }
         }
       };
     }

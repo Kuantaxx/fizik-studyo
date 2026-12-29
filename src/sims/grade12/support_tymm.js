@@ -438,7 +438,14 @@ export const GRADE12_SUPPORT_SIMS = [
         ctx.lineTo(xm, whole ? beamH * 0.5 : 0);
         ctx.stroke();
         if (whole && m !== 0) {
-          richText(ctx, `${Math.abs(m / 2)}m`, xm, beamH * 0.5 + 11, `700 ${compact ? 7.2 : 8.4}px ${FONT_MONO}`, dark ? '#f8fafc' : '#0f172a');
+          const ly = -beamH * 0.5 - 10;
+          if (dark) {
+            ctx.fillStyle = 'rgba(15, 23, 42, 0.85)';
+            ctx.beginPath();
+            ctx.roundRect(xm - 10, ly - 6, 20, 12, 3);
+            ctx.fill();
+          }
+          richText(ctx, `${Math.abs(m / 2)}m`, xm, ly, `700 8.4px ${FONT_MONO}`, dark ? '#f8fafc' : '#0f172a');
         }
       }
 

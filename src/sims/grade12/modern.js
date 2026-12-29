@@ -1081,12 +1081,16 @@ export const GRADE12_MODERN = [
     },
     update(state, dt) {
       const { ekMax } = photoelectricReading(state);
+      const nextRand = () => {
+        state._rng = (((state._rng >>> 0) || 0x13579bdf) * 1664525 + 1013904223) >>> 0;
+        return state._rng / 4294967296;
+      };
       if (ekMax > 0) {
         state.spawnAcc += state.intensity / 100 * 14 * dt;
         while (state.spawnAcc >= 1) {
           state.spawnAcc -= 1;
-          const energy = ekMax * Math.random();
-          state.electrons.push({ x: CATHODE_X, y: (Math.random() - 0.5) * 1.5,
+          const energy = ekMax * nextRand();
+          state.electrons.push({ x: CATHODE_X, y: (nextRand() - 0.5) * 1.5,
             vx: ELECTRON_SPEED_SCALE * Math.sqrt(energy) });
         }
       }

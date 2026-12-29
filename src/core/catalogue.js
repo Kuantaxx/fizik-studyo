@@ -1,5 +1,5 @@
 import { cataloguePrompt, questionByCode } from './student_questions.js';
-import { curriculumCodes, curriculumLabel, REVISED_SIM_CODES } from '../sims/index.js';
+import { curriculumCodes, curriculumLabel, REVISED_SIM_CODES } from '../sims/meta_helpers.js';
 
 const searchTextBySimulation = new WeakMap();
 
@@ -16,7 +16,9 @@ export function createCatalogueMatcher(query) {
       const question = questionByCode.get(sim.code);
       const searchFields = [question?.keywords, question?.title, sim.keywords, cataloguePrompt(sim), sim.code, curriculumLabel(sim), ...curriculumCodes(sim), ...formerCodes, sim.title, sim.theme,
         `${sim.grade}. sınıf`, sim.outcome, sim.skill, sim.study ? (sim.projectName || 'Fizik Bilim Şenliği') + ' bilim portfolyom' : '',
-        sim.enrichment ? 'zenginleştirme derinleşme farklılaştırma' : '',
+        sim.deepening ? 'derinleşme farklılaştırma' : '',
+        sim.deepeningRef || '',
+        sim.enrichment ? 'zenginleştirme zenginleşme farklılaştırma' : '',
         sim.fenLisesi ? 'fen lisesi yıldızlı' : '',
         sim.enrichmentRef || '',
         sim.support ? 'destekleme pekiştirme rehberli farklılaştırma temel' : '',
@@ -30,8 +32,8 @@ export function createCatalogueMatcher(query) {
 
 export function catalogueViewLabel(sim) {
   const views = [];
-  if (typeof sim.render2D === 'function') views.push('2B');
-  if (typeof sim.setup3D === 'function' || typeof sim.render3D === 'function') views.push('3B');
+  if (typeof sim.render2D === 'function' || sim.has2D) views.push('2B');
+  if (typeof sim.setup3D === 'function' || typeof sim.render3D === 'function' || sim.has3D) views.push('3B');
   return views.join(' + ');
 }
 

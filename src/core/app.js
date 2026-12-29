@@ -47,17 +47,41 @@ import { createEkinFizCompanion } from './companion_ekin_fiz.js';
 import { createTurkishNarratorController } from './turkish_narrator.js';
 import { createEventSnapController, createPinNotesController, createCommandPalette } from './stage_ux_tools.js';
 import { openSchoolCampus } from './school_campus.js';
-import { createHomeTF7 } from './home_tf7.js';
+import { guides as zirveGuides } from './zirve/guides.js';
 import { bindGuidePreference, createZirveHome } from './zirve/home.js';
+import { lessonRoute, lessonUrl, linkedExperiment, siteRoot } from './zirve/routes.js';
 import {
   announceA11y,
   initUnitConverterDrawer,
   initOfflinePwaSupport
 } from './extra_lab_tools.js';
-import { ALL_SIMS, resolveEnvPresetMatches, LEGACY_SIM_CODES, PREVIOUS_SIM_CODES, REVISED_SIM_CODES, canonicalSimCode, evidenceQuestion, curriculumCode, curriculumLabel, enrichmentBadgeText, supportBadgeText } from '../sims/index.js';
+import { SIM_CATALOG_MANIFEST } from '../sims/catalog_manifest.js';
+import { resolveEnvPresetMatches, LEGACY_SIM_CODES, PREVIOUS_SIM_CODES, REVISED_SIM_CODES, canonicalSimCode, evidenceQuestion, curriculumCode, curriculumLabel, enrichmentBadgeText, supportBadgeText } from '../sims/meta_helpers.js';
+
+const ALL_SIMS = SIM_CATALOG_MANIFEST.map((m) => ({ ...m }));
+let simRuntimePromise = null;
+let simRuntimeLoaded = false;
+let pendingSimLoadSeq = 0;
+
+function ensureSimRuntime() {
+  if (simRuntimeLoaded) return Promise.resolve(ALL_SIMS);
+  if (!simRuntimePromise) {
+    simRuntimePromise = import('../sims/index.js').then((mod) => {
+      ALL_SIMS.splice(0, ALL_SIMS.length, ...mod.ALL_SIMS);
+      simRuntimeLoaded = true;
+      if (typeof window !== 'undefined') window.__ALL_SIMS__ = ALL_SIMS;
+      return ALL_SIMS;
+    }).catch((err) => {
+      simRuntimePromise = null;
+      throw err;
+    });
+  }
+  return simRuntimePromise;
+}
 
 if (typeof window !== 'undefined') {
   window.__ALL_SIMS__ = ALL_SIMS;
+  window.__ensureSimRuntime__ = ensureSimRuntime;
 }
 
 const catalogueCodes = new Set(ALL_SIMS.map(sim => sim.code));
@@ -417,6 +441,7 @@ function filteredSims() {
     if (pf === 'anadolu' && s.fenLisesi) return false;
     if (pf === 'fen' && !s.fenLisesi) return false;
     if (pf === 'destek' && !(s.support || s.supportOnly || s.code.includes('-destek'))) return false;
+    if (pf === 'derin' && !s.deepening) return false;
     if (pf === 'zengin' && !(s.enrichment || s.enrichmentOnly || s.code.includes('-zengin'))) return false;
     return matchesQuery(s);
   });
@@ -507,7 +532,7 @@ function renderCatalog() {
     button.innerHTML = `
       <span class="cat-item-content">
         <span class="cat-item-title">${formatMathHTML(sim.title)}</span>
-        <span class="cat-item-sub">${escapeHTML([`${sim.grade}. sınıf`, sim.theme].filter(Boolean).join(' · '))}${enrichText ? ` <span class="${enrichCls}" title="${escapeHTML(sim.enrichmentRef || enrichmentBadgeText(sim))}">${escapeHTML(enrichText)}</span>` : ''}${supportText ? ` <span class="${supportCls}" title="${escapeHTML(sim.supportRef || supportBadgeText(sim))}">${escapeHTML(supportText)}</span>` : ''}</span>
+        <span class="cat-item-sub">${escapeHTML([`${sim.grade}. sınıf`, sim.theme].filter(Boolean).join(' · '))}${enrichText ? ` <span class="${enrichCls}" title="${escapeHTML(sim.deepeningRef || sim.enrichmentRef || enrichmentBadgeText(sim))}">${escapeHTML(enrichText)}</span>` : ''}${supportText ? ` <span class="${supportCls}" title="${escapeHTML(sim.supportRef || supportBadgeText(sim))}">${escapeHTML(supportText)}</span>` : ''}</span>
       </span>
       <span class="code-badge">${escapeHTML(curriculumLabel(sim))}</span>
     `;
@@ -576,7 +601,7 @@ function syncBookmarkUI() {
   }
 }
 
-function toggleLessonPlan(code) {
+function toggleLessonPlan(code, opts = {}) {
   if (!code) return;
   const idx = appState.lessonPlan.indexOf(code);
   if (idx >= 0) {
@@ -586,7 +611,9 @@ function toggleLessonPlan(code) {
   }
   const saved = saveLessonPlan(appState.lessonPlan);
   const change = idx >= 0 ? 'ders planından çıkarıldı' : 'ders planına eklendi';
-  showToast(saved ? `${code} ${change}` : 'Ders planındaki değişiklik kaydedilemedi. Yalnızca bu sayfada geçerli.');
+  if (!opts?.silent) {
+    showToast(saved ? `${code} ${change}` : 'Ders planındaki değişiklik kaydedilemedi. Yalnızca bu sayfada geçerli.');
+  }
   syncBookmarkUI();
 }
 
@@ -620,7 +647,57 @@ const fairs = new Map(PROJECTS.map(project => [project.id || project.unit, creat
 }, project)]));
 const fairFor = sim => fairs.get(sim.projectUnit || 1);
 
+const THEME_META_COLORS = {
+  'okul-lab': '#0f6b63',
+  sepia: '#9a3f06',
+  projector: '#1746b3',
+  chalkboard: '#14261e',
+  blueprint: '#0b1b33',
+  'monochrome-pure': '#09090b',
+  midnight: '#0a0f18'
+};
+const HOME_THEME_COLOR = '#080d14';
+
 let homeShowcaseCtrl = null;
+function resumeHomeIfVisible() {
+  if (!dom.homeView || dom.homeView.classList.contains('hidden')) return;
+  if (document.querySelector('#schoolCampus[open], #sandboxLabModal:not(.hidden), #socraticHubModal:not(.hidden), #modeChooser[open]')) return;
+  if (homeCityCtrl?.isOpen?.()) return;
+  homeShowcaseCtrl?.start?.();
+}
+
+if (typeof document !== 'undefined') {
+  const modeDlg = document.getElementById('modeChooser');
+  modeDlg?.addEventListener('close', () => queueMicrotask(resumeHomeIfVisible));
+  const homeSoftLockWatch = new MutationObserver(() => {
+    if (dom.homeView && !dom.homeView.classList.contains('hidden')) resumeHomeIfVisible();
+  });
+  for (const id of ['sandboxLabModal', 'socraticHubModal']) {
+    const el = document.getElementById(id);
+    if (el) homeSoftLockWatch.observe(el, { attributes: true, attributeFilter: ['class'] });
+  }
+}
+
+function createLegacyHomeProxy(opts) {
+  let real = null;
+  let wantRender = false;
+  let wantStart = false;
+  ensureLegacyHomeCss();
+  import('./home_tf7.js').then(({ createHomeTF7 }) => {
+    real = createHomeTF7(opts);
+    if (typeof window !== 'undefined') window.__homeShowcase__ = real;
+    if (wantRender) real.render();
+    if (wantStart) real.start();
+  }).catch((err) => console.error('Klasik ana sayfa yüklenemedi:', err));
+  return {
+    render() { if (real) real.render(); else wantRender = true; },
+    start() { if (real) real.start(); else wantStart = true; },
+    stop() { wantStart = false; real?.stop?.(); },
+    stopGuideAudio() { real?.stopGuideAudio?.(); },
+    syncTheme(t) { real?.syncTheme?.(t); },
+  };
+}
+
 function ensureHomeShowcase10() {
   if (!homeShowcaseCtrl) {
     const rootEl = document.getElementById('homeShowcaseRoot');
@@ -632,31 +709,45 @@ function ensureHomeShowcase10() {
         registry: ALL_SIMS,
         getVisitedSims: loadVisitedSims,
         createGuide(code) {
+          ensureSimRuntime().catch(() => {});
           const guide = document.querySelector('#modeChooser .mode-guide').cloneNode(true);
           renderExperimentGuide(guide, ALL_SIMS.find(sim => sim.code === code));
           return guide;
         },
         getPlan: () => appState.lessonPlan,
         onBookmark: toggleLessonPlan,
-        onStart(code, screen) {
+        async onStart(code, screen, opts = {}) {
+          try {
+            await ensureSimRuntime();
+          } catch (err) {
+            console.error('Deney çalışma zamanı yüklenemedi:', err);
+            return;
+          }
           const sim = ALL_SIMS.find(item => item.code === code);
           if (!sim) return;
           closeHomeView();
-          if (!appState.smartboardMode) setLearningMode('simulation', false);
-          loadSimulation(sim, screen ? { screen } : null, '2d');
+          const targetView = opts?.switching ? (appState.viewMode || '2d') : '2d';
+          if (!opts?.switching && !appState.smartboardMode) setLearningMode('simulation', false);
+          loadSimulation(sim, screen ? { screen } : null, targetView);
           document.getElementById('stageRoot')?.focus({ preventScroll: true });
         },
         onReturn() {
           stopActiveExperimentMedia();
           openClassicCatalog();
         },
-        onCampus: openCampusHomepage,
+        onCampus(id) {
+          if (id === 'scientists') return openMuseumHomepage();
+          if (id === 'tua') return openTuaHomepage();
+          if (id === 'technology') return openTy100Homepage();
+          if (id === 'workshop') return openSandbox3DHomepage();
+          return openCampusHomepage(id);
+        },
         onWorkshop: () => sandboxLabCtrl?.open('mechanics', '2d'),
         onMissions: () => socraticMissionsCtrl?.open('missions')
       });
       window.__homeShowcase__ = homeShowcaseCtrl;
     } else if (rootEl) {
-      homeShowcaseCtrl = createHomeTF7({
+      homeShowcaseCtrl = createLegacyHomeProxy({
         rootEl,
         getSims: () => ALL_SIMS,
         getAppState: () => appState,
@@ -754,6 +845,12 @@ function ensureLazyStylesheet(id, href) {
   link.rel = 'stylesheet';
   link.href = `${href}${getStylesheetVersionSuffix()}`;
   document.head.appendChild(link);
+}
+
+function ensureLegacyHomeCss() {
+  ensureLazyStylesheet('legacyHomeTf7Css', 'css/home-tf7.css');
+  ensureLazyStylesheet('legacyHomeOptikCss', 'css/home-optik.css');
+  ensureLazyStylesheet('legacyStudentHomeCss', 'css/student-home.css');
 }
 
 function ensureHomeCityCss() {
@@ -949,6 +1046,22 @@ async function openTy100Homepage() {
   }
 }
 
+async function openSandbox3DHomepage() {
+  const seq = ++homeCityOpenSeq;
+  ensureHomeCityCss();
+  homeShowcaseCtrl?.stop?.();
+  try {
+    const ctrl = await ensureHomeCityWebGL();
+    if (seq !== homeCityOpenSeq || !ctrl) return;
+    clearCityReloadRetry();
+    setExperimentWorkspaceInactive(true);
+    ctrl.openSandbox3D?.('pendulum');
+  } catch (err) {
+    if (seq !== homeCityOpenSeq) return;
+    recoverCityModuleLoadError('Deneyap 3B Atölyesi', err);
+  }
+}
+
 if (typeof window !== 'undefined') {
   window.__openCityHome__ = openCampusHomepage;
 }
@@ -966,6 +1079,9 @@ function openClassicCatalog() {
   if (showcase) {
     showcase.render();
     showcase.start();
+  }
+  if (document.documentElement.dataset.zirveHome === '1') {
+    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', HOME_THEME_COLOR);
   }
 }
 
@@ -991,6 +1107,8 @@ function closeHomeView(keepSession = false) {
     document.body.classList.remove('home-open');
     setExperimentWorkspaceInactive(false);
   }
+  const activeMetaColor = THEME_META_COLORS[appState.theme] || '#0f6b63';
+  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', activeMetaColor);
   syncStageLayout(true);
   requestRender(2);
 }
@@ -1044,6 +1162,7 @@ function openGuideModal(sim, shared = null, resume = false) {
   const curriculumRoute = document.getElementById('guideCurriculumRoute');
   if (curriculumRoute) {
     const routeParts = [];
+    if (sim.deepeningRef) routeParts.push(sim.deepeningRef);
     if (sim.enrichmentRef) routeParts.push(sim.enrichmentRef);
     if (sim.supportRef) routeParts.push(sim.supportRef);
     curriculumRoute.textContent = routeParts.join(' · ');
@@ -1053,7 +1172,7 @@ function openGuideModal(sim, shared = null, resume = false) {
   if (guideEnrich) {
     const fullBadge = enrichmentBadgeText(sim);
     guideEnrich.textContent = fullBadge;
-    guideEnrich.title = sim.enrichmentRef || fullBadge;
+    guideEnrich.title = sim.deepeningRef || sim.enrichmentRef || fullBadge;
     guideEnrich.classList.toggle('hidden', !fullBadge);
     guideEnrich.classList.toggle('is-fl', Boolean(sim.enrichmentOnly && sim.fenLisesi));
     guideEnrich.classList.toggle('is-inline', Boolean(sim.enrichment && !sim.enrichmentOnly));
@@ -1261,12 +1380,20 @@ function selectSimulation(sim, question) {
 
 function chooseExperimentMode(sim, question) {
   homeShowcaseCtrl?.stopGuideAudio();
+  ensureSimRuntime().catch(() => {});
   const dialog = document.getElementById('modeChooser');
-  const open = mode => {
+  const open = async mode => {
+    try {
+      await ensureSimRuntime();
+    } catch (err) {
+      console.error('Deney çalışma zamanı yüklenemedi:', err);
+      return;
+    }
+    const live = ALL_SIMS.find((item) => item.code === sim.code) || sim;
     closeHomeView();
-    const same = !question && appState.activeSim === sim && Boolean(appState.simState);
+    const same = !question && appState.activeSim?.code === live.code && simRuntimeLoaded && Boolean(appState.simState);
     if (!appState.smartboardMode) setLearningMode(mode, Boolean(same));
-    if (!same) loadSimulation(sim, question?.values);
+    if (!same) loadSimulation(live, question?.values);
   };
   if (appState.smartboardMode || appState.skipModeChoice) {
     open(appState.learningMode);
@@ -1307,12 +1434,19 @@ function chooseExperimentMode(sim, question) {
   dialog.querySelector('[data-choose="simulation"]').focus({ preventScroll: true });
 }
 
-function resumeLastExperiment(sim) {
+async function resumeLastExperiment(sim) {
   if (!sim) return;
   document.getElementById('catalogLinkNotice').hidden = true;
+  try {
+    await ensureSimRuntime();
+  } catch (err) {
+    console.error('Deney çalışma zamanı yüklenemedi:', err);
+    return;
+  }
+  const live = ALL_SIMS.find((item) => item.code === sim.code) || sim;
   closeHomeView();
-  if (appState.activeSim !== sim || !appState.simState) {
-    loadSimulation(sim);
+  if (appState.activeSim?.code !== live.code || !appState.simState) {
+    loadSimulation(live);
     setPlayState(false);
   }
   handleResize();
@@ -2190,6 +2324,19 @@ function showSimLoadErrorBanner(sim, urlOverrides, viewMode) {
 
 function loadSimulation(sim, urlOverrides = null, viewMode = null, resetControls = false) {
   if (!sim) return;
+  if (!simRuntimeLoaded || (typeof sim.render2D !== 'function' && typeof sim.setup3D !== 'function')) {
+    const seq = ++pendingSimLoadSeq;
+    const targetCode = sim.code;
+    ensureSimRuntime().then(() => {
+      if (seq !== pendingSimLoadSeq) return;
+      const live = ALL_SIMS.find((s) => s.code === targetCode) || ALL_SIMS[0];
+      if (live) loadSimulation(live, urlOverrides, viewMode, resetControls);
+    }).catch((err) => {
+      console.error('Deney çalışma zamanı yüklenemedi:', err);
+    });
+    return;
+  }
+  pendingSimLoadSeq += 1;
   if (fieldContext && fieldContext.code !== sim.code) {
     fieldContext = null;
     document.getElementById('fieldContext').hidden = true;
@@ -2214,6 +2361,17 @@ function loadSimulation(sim, urlOverrides = null, viewMode = null, resetControls
   stage?.style.setProperty('--exhibit-light-metal', finish.lightMetal);
   stage?.style.setProperty('--exhibit-dark-metal', finish.darkMetal);
   ekinFizCompanion?.setSimulation(sim);
+  const relatedButton = document.getElementById('btnRelatedExperiments');
+  const family = sim.supplementary ? sim.outcomeCode : sim.code;
+  const count = ALL_SIMS.filter((other) => other.code !== sim.code &&
+    (other.supplementary ? other.outcomeCode : other.code) === family).length;
+  const sameUnit = ALL_SIMS.filter((other) => other.grade === sim.grade && other.theme === sim.theme && other.code !== sim.code);
+  const relatedLabel = count ? 'İlgili deneyler' : 'Ünite deneyleri';
+  relatedButton.querySelector('.related-label').textContent = relatedLabel;
+  relatedButton.querySelector('.related-number').textContent = count || sameUnit.length;
+  relatedButton.querySelector('.related-topic').textContent = sim.theme;
+  relatedButton.title = relatedLabel + ' · ' + sim.theme;
+  relatedButton.setAttribute('aria-label', relatedLabel + ' (' + (count || sameUnit.length) + ')');
   const collapsed = window.innerWidth < 1280;
   dom.controlCard?.classList.toggle('is-graph-collapsed', collapsed);
   if (typeof window !== 'undefined' && typeof window.dispatchEvent === 'function') {
@@ -2262,6 +2420,9 @@ function loadSimulation(sim, urlOverrides = null, viewMode = null, resetControls
   appState.simState = st;
 
   document.getElementById('activeCover')?.setAttribute('src', `assets/zirve/scenes/${sim.code.slice(4)}.webp`);
+  if (dom.homeView?.classList.contains('hidden')) {
+    document.title = `${sim.title} — Fizik Atlası`;
+  }
   dom.activeCodePill.textContent = curriculumLabel(sim);
   dom.activeTitlePill.innerHTML = formatMathHTML(sim.shortTitle || sim.title);
   dom.activeTitlePill.title = sim.title;
@@ -2274,7 +2435,7 @@ function loadSimulation(sim, urlOverrides = null, viewMode = null, resetControls
   if (enrichEl) {
     const badgeLabel = enrichmentBadgeText(sim, { compact: true });
     enrichEl.textContent = badgeLabel;
-    enrichEl.title = sim.enrichmentRef || enrichmentBadgeText(sim);
+    enrichEl.title = sim.deepeningRef || sim.enrichmentRef || enrichmentBadgeText(sim);
     enrichEl.classList.toggle('hidden', !badgeLabel);
     enrichEl.classList.toggle('is-fl', Boolean(sim.enrichmentOnly && sim.fenLisesi));
     enrichEl.classList.toggle('is-inline', Boolean(sim.enrichment && !sim.enrichmentOnly));
@@ -3077,8 +3238,9 @@ const compactTransportTools = document.getElementById('compactTransportTools');
 const transportBar = stageBottomBars[0];
 const transportActions = [
   ['speedControlWrap', 'btnRecordPoint'],
-  ['btnExportReport', 'experimentToolsMenu'],
-  ['btnToggleTimeline', 'experimentToolsMenu']
+  ['btnExportReport', 'legendDock'],
+  ['btnToggleTimeline', 'legendDock'],
+  ['btnRelatedExperiments', 'relatedSlot']
 ].map(([action, before]) => [document.getElementById(action), document.getElementById(before)]);
 
 function syncCompactTools(width, height) {
@@ -3112,6 +3274,7 @@ function syncCompactTools(width, height) {
   compactTransportTools.hidden = !mobileTransport;
   for (const [action, before] of transportActions) {
     if (mobileTransport) compactTransportTools.append(action);
+    else if (before.id === 'relatedSlot') before.append(action);
     else transportBar.insertBefore(action, before);
   }
 }
@@ -3317,8 +3480,45 @@ function hideStudioDialog(dialog) {
   if (opener?.getClientRects().length) opener.focus();
 }
 
+function renderBookReflection(book) {
+  const section = document.getElementById('bookReflection');
+  const sim = appState.activeSim;
+  const [record, previous] = book.records.filter((r) =>
+    r.source === 'lab' && r.simCode === sim?.code && r.schema === appState.measurementKey);
+  const headers = record?.headers;
+  const last = record?.row;
+  const prior = previous?.row;
+  const valid = (v) => v != null && !['', '—', '-', 'NaN', 'undefined', 'null'].includes(String(v).trim());
+  const comparable = headers?.flatMap((h, i) =>
+    valid(last?.[i]) && valid(prior?.[i]) ? [i] : []) || [];
+  section.hidden = !comparable.length;
+  if (section.hidden) {
+    const input = document.getElementById('bookObservation');
+    input.value = '';
+    input.onchange = input.oninput = null;
+    return;
+  }
+  const changes = comparable.filter((i) => prior[i] !== last[i]);
+  const reading = (value) => String(value).replace(/(\d)\.(?=\d)/g, '$1,');
+  const field = (i) => headers[i] + ' ' + reading(prior[i]) + ' → ' + reading(last[i]);
+  const pair = changes.length ? changes.slice(0, 2).map(field).join(' · ')
+    : headers[comparable[0]] + ' iki ölçümde de ' + reading(last[comparable[0]]) + '. Tek bir ayarı değiştirip yeniden ölç.';
+  document.getElementById('bookQuestion').textContent = zirveGuides[sim.code]?.prompt || sim.title;
+  document.getElementById('bookCompare').textContent = 'Son iki ölçümün · ' + pair;
+  const input = document.getElementById('bookObservation');
+  const status = document.getElementById('bookObservationStatus');
+  if (input.value !== (record.reflection || '')) input.value = record.reflection || '';
+  status.textContent = '';
+  input.oninput = () => {
+    status.textContent = book.annotate(record, input.value) ? 'Defterim güncellendi' : 'Not bu oturumda saklandı. Yedek için JSON indir.';
+  };
+  input.onchange = () => renderBookList(document.getElementById('bookEntries'),
+    document.getElementById('bookCurrent').checked ? sim.code : null);
+}
+
 function renderSharedBook() {
   const book=measurementBook();
+  renderBookReflection(book);
   const root=document.getElementById('sharedBook');
   if(book.pending.size)root.open=true;
   const filter=document.getElementById('bookCurrent').checked;
@@ -3406,10 +3606,10 @@ function renderCatalogRecentStrip() {
   ).join('');
 }
 
-function switchWorkspaceExperiment(next) {
+function switchWorkspaceExperiment(next, related = false) {
   const showcase = ensureHomeShowcase10();
   if (!showcase?.switchExperiment || !appState.activeSim) return false;
-  const button = dom.btnOpenCatalog;
+  const button = related ? document.getElementById('btnRelatedExperiments') : dom.btnOpenCatalog;
   if (button.getAttribute('aria-expanded') === 'true') return true;
   const state = appState.simState;
   const resume = appState.playing;
@@ -3417,7 +3617,7 @@ function switchWorkspaceExperiment(next) {
   button.setAttribute('aria-controls', 'zirveSwitcher');
   button.setAttribute('aria-haspopup', 'dialog');
   button.setAttribute('aria-expanded', 'true');
-  showcase.switchExperiment(appState.activeSim.code, next?.code).finally(() => {
+  showcase.switchExperiment(appState.activeSim.code, next?.code, related).finally(() => {
     button.setAttribute('aria-expanded', 'false');
     if (resume && appState.simState === state && dom.homeView.classList.contains('hidden')) {
       setPlayState(true);
@@ -3493,8 +3693,8 @@ function bindEvents() {
         return;
       }
       stopActiveExperimentMedia();
-      if (new URLSearchParams(location.search).has('sim') || location.hash.startsWith('#sim=')) {
-        if (location.protocol !== 'file:') history.replaceState(null, '', location.pathname);
+      if (decodeSimURL() || linkedExperiment(lessonRoute(location), ALL_SIMS)) {
+        if (location.protocol !== 'file:') history.replaceState(null, '', siteRoot(location.href));
       }
       openClassicCatalog();
     });
@@ -4419,7 +4619,8 @@ function bindEvents() {
     document.documentElement.classList.add('theme-switching');
     document.documentElement.setAttribute('data-theme', t);
     document.documentElement.setAttribute('data-theme-mode', pref);
-    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', meta.meta);
+    const isZirveHome = document.documentElement.dataset.zirveHome === '1' && dom.homeView && !dom.homeView.classList.contains('hidden');
+    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', isZirveHome ? HOME_THEME_COLOR : meta.meta);
     void document.documentElement.offsetHeight;
     lab2D.theme = t;
     vp3D.setTheme(t);
@@ -4589,6 +4790,10 @@ function bindEvents() {
     });
   }
 
+  document.getElementById('btnRelatedExperiments').addEventListener('click', () => {
+    document.getElementById('experimentToolsMenu').open = false;
+    if (!switchWorkspaceExperiment(null, true)) openCatalog();
+  });
   const openMeasurementTable = () => openInquiryModal('data');
   document.getElementById('btnOpenMeasurementTable').addEventListener('click', openMeasurementTable);
   document.getElementById('btnTelemetryData').addEventListener('click', openMeasurementTable);
@@ -5249,6 +5454,7 @@ function bindEvents() {
       if (uModal && !uModal.classList.contains('hidden')) hideStudioDialog(uModal);
     }
     const isAnyModalOpen = () => {
+      if (document.getElementById('zirveSwitcher')?.shadowRoot?.querySelector('dialog[open]')) return true;
       if (document.querySelector(
         '.modal-overlay:not(.hidden), #socraticHubModal:not(.hidden), #ekinFizHomeModal:not(.hidden), #sandboxLabModal:not(.hidden), #tf7CmdPalette.is-open, #classroomSessionModal[open]'
       )) return true;
@@ -5602,28 +5808,41 @@ if (ALL_SIMS.length > 0) {
       }
     }
   } catch (_) {}
-  const shared = decodeSimURL();
+  const routePath = lessonRoute(location);
+  const linked = linkedExperiment(routePath, ALL_SIMS);
+  if (linked && location.hash.startsWith('#/') && location.protocol !== 'file:') {
+    const canonical = lessonUrl(location.href, routePath);
+    canonical.search = location.search;
+    history.replaceState(history.state, '', canonical);
+  }
+  const shared = decodeSimURL() || linked;
+  // Reattach browser history handling after refreshing a Zirve experiment.
+  if (linked) ensureHomeShowcase10();
   const normalize = value => value?.trim().toLocaleUpperCase('tr-TR').replaceAll('I', 'İ');
   const code = normalize(shared?.code);
   const normalized = code && !code.startsWith('FİZ.') ? `FİZ.${code}` : code;
   const aliasFor = table => [...table].find(([key]) => normalize(key) === normalized)?.[1];
   const revised = aliasFor(REVISED_SIM_CODES);
-  const direct = ALL_SIMS.find(sim => normalize(sim.code) === normalize(revised || normalized));
-  const previous = [aliasFor(PREVIOUS_SIM_CODES), aliasFor(LEGACY_SIM_CODES)]
+  const directMeta = ALL_SIMS.find(sim => normalize(sim.code) === normalize(revised || normalized));
+  const previousMeta = [aliasFor(PREVIOUS_SIM_CODES), aliasFor(LEGACY_SIM_CODES)]
     .map(replacement => ALL_SIMS.find(sim => sim.code === canonicalSimCode(replacement))).filter(Boolean);
-  const matchedPrevious = previous.find(sim => sim.controls.some(control =>
-    Object.hasOwn(shared.overrides, control.id) && !direct?.controls.some(item => item.id === control.id)));
-  const targetSim = matchedPrevious ?? direct ?? previous[0];
-  if (targetSim) {
-    closeHomeView();
-    loadSimulation(targetSim, shared.overrides, shared.viewMode);
-    setPlayState(false);
-    if (!pollLink && shared.poe) {
-      openGuideModal(targetSim, shared);
-    }
+  if (shared?.code && (directMeta || previousMeta.length)) {
+    ensureSimRuntime().then(() => {
+      const direct = ALL_SIMS.find(sim => normalize(sim.code) === normalize(revised || normalized));
+      const previous = [aliasFor(PREVIOUS_SIM_CODES), aliasFor(LEGACY_SIM_CODES)]
+        .map(replacement => ALL_SIMS.find(sim => sim.code === canonicalSimCode(replacement))).filter(Boolean);
+      const matchedPrevious = previous.find(sim => sim.controls?.some(control =>
+        Object.hasOwn(shared.overrides, control.id) && !direct?.controls?.some(item => item.id === control.id)));
+      const targetSim = matchedPrevious ?? direct ?? previous[0];
+      if (!targetSim) return;
+      closeHomeView();
+      loadSimulation(targetSim, shared.overrides, shared.viewMode);
+      setPlayState(false);
+      if (!pollLink && shared.poe) {
+        openGuideModal(targetSim, shared);
+      }
+    }).catch((err) => console.error('Deney çalışma zamanı yüklenemedi:', err));
   } else {
-    loadSimulation(ALL_SIMS[0]);
-    setPlayState(false);
     if (shared?.code) {
       openClassicCatalog();
       const notice = document.getElementById('catalogLinkNotice');
@@ -5649,6 +5868,11 @@ if (ALL_SIMS.length > 0) {
         openClassicCatalog();
         if (route.get('gorunum') === 'kampus' && !pollLink) openCampusHomepage();
       }
+    }
+    if (typeof requestAnimationFrame === 'function') {
+      requestAnimationFrame(() => setTimeout(() => {
+        ensureSimRuntime().catch(() => {});
+      }, 1200));
     }
   }
 }
@@ -5698,4 +5922,23 @@ if (typeof window !== 'undefined') {
   };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start, { once: true });
   else start();
+})();
+
+(function installRuntimeResilienceGuards() {
+  if (typeof document !== 'undefined') {
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden && typeof app !== 'undefined' && app && app.playing) {
+        app.playing = false;
+        if (typeof syncPlayButtons === 'function') syncPlayButtons();
+      }
+    });
+  }
+  if (typeof window !== 'undefined') {
+    window.addEventListener('error', (ev) => {
+      console.error('[FizikLab GlobalError]', ev.error || ev.message);
+    });
+    window.addEventListener('unhandledrejection', (ev) => {
+      console.error('[FizikLab UnhandledRejection]', ev.reason);
+    });
+  }
 })();

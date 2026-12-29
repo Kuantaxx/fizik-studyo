@@ -1,0 +1,19 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <title>Fizik Atlası — Yönlendiriliyor</title>
+  <script>
+    (function () {
+      var segs = location.pathname.split('/').filter(Boolean);
+      var base = segs.length && segs[0] === 'fizik-studyo' ? '/fizik-studyo/' : '/';
+      var rel = location.pathname.indexOf(base) === 0 ? location.pathname.slice(base.length) : location.pathname.replace(/^\//, '');
+      try {
+        sessionStorage.setItem('tymm_spa_redirect', rel + location.search + location.hash);
+      } catch (e) {}
+      location.replace(base + 'index.html');
+    })();
+  </script>
+</head>
+<body>Yönlendiriliyor...</body>
+</html>

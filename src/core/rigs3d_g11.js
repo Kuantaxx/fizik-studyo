@@ -1702,9 +1702,11 @@ export function createGrade11Rig3D(sim) {
             ctx.rayIn.group.visible = ctx.rayOut.group.visible = false;
           }
 
+          const imgRayMode = screen === 'combined' ? 'none' : (st.imageRays || 'two');
           for (const [index, ray] of ctx.imageRays.entries()) {
-            ray.extension.visible = showImage;
-            if (!showImage) {
+            const rayActive = showImage && (imgRayMode === 'two' || (imgRayMode === 'one' && index === 0));
+            ray.extension.visible = rayActive;
+            if (!rayActive) {
               ray.incoming.group.visible = ray.outgoing.group.visible = false;
               continue;
             }
@@ -1753,9 +1755,10 @@ export function createGrade11Rig3D(sim) {
           };
           const shoot = (ray, [x, y], [tx, ty]) => ray.set([x * scale, axisY + y * scale, 0],
             [(tx - x) * scale, (ty - y) * scale, 0]);
+          const activeRay = st.rayMode || 'parallel';
           for (const [index, path] of sphericalMirrorRays(focus).entries()) {
             const ray = ctx.specialRays[index];
-            const show = st.rayMode === 'all' || st.rayMode === path.id;
+            const show = activeRay === 'all' || activeRay === path.id;
             ray.emitter.visible = ray.incoming.group.visible = ray.outgoing.group.visible = show;
             ray.extension.visible = Boolean(show && path.extension);
             if (!show) continue;
@@ -1775,10 +1778,11 @@ export function createGrade11Rig3D(sim) {
               ray.extension.computeLineDistances();
             }
           }
-          ctx.curvatureReadout.paint([focus, st.rayMode].join('/'), g => {
+          const rayLabel = { parallel: '1. Paralel', focus: '2. Odak', center: '3. Merkez', vertex: '4. Tepe', all: 'Tümü (4)' }[activeRay] || '1. Paralel';
+          ctx.curvatureReadout.paint([focus, activeRay].join('/'), g => {
             g.fillStyle = '#9cd8cc';
-            g.font = '650 28px system-ui';
-            g.fillText(concave ? 'ÇUKUR AYNA' : 'TÜMSEK AYNA', 23, 46);
+            g.font = '650 26px system-ui';
+            g.fillText(`${concave ? 'ÇUKUR AYNA' : 'TÜMSEK AYNA'} · ${rayLabel}`, 23, 46);
             g.fillStyle = '#e6f3ee';
             g.font = '700 34px system-ui';
             g.fillText(`|f| = ${fmt(st.fMag, 1)} m`, 23, 101);
@@ -2154,6 +2158,10 @@ export function createGrade11Rig3D(sim) {
         }
       });
 
+      const rayStep = st.rayStep || 'ray1';
+      const showR1 = rayStep === 'ray1' || rayStep === 'two' || rayStep === 'three';
+      const showR2 = rayStep === 'ray2' || rayStep === 'two' || rayStep === 'three';
+      const showR3 = rayStep === 'three';
       const clippedX = (y, slope, limitX) => {
         const endY = y + limitX * slope;
         if (endY < 0.16) return (0.16 - y) / slope;
@@ -2164,14 +2172,25 @@ export function createGrade11Rig3D(sim) {
       const centerSlope = (yO - axisY) / xO;
       const end1 = clippedX(yO, parallelSlope, 3.35);
       const end2 = clippedX(axisY, centerSlope, 3.35);
-      ctx.r1.set([xO, yO, 0], [-xO, 0, 0]);
-      ctx.r2.set([0, yO, 0], [end1, end1 * parallelSlope, 0]);
-      ctx.centerRay?.set([xO, yO, 0], [end2 - xO, axisY + end2 * centerSlope - yO, 0]);
-      const throughAperture = !atFocus && Math.abs(imageHeight) < 0.80;
-      ctx.farFocusIn?.set([xO, yO, 0], throughAperture ? [-xO, tipY - yO, 0] : [0, 0, 0]);
-      ctx.farFocusOut?.set([0, throughAperture ? tipY : axisY, 0], [throughAperture ? 3.35 : 0, 0, 0]);
+      ctx.r1.group.visible = ctx.r2.group.visible = showR1;
+      if (showR1) {
+        ctx.r1.set([xO, yO, 0], [-xO, 0, 0]);
+        ctx.r2.set([0, yO, 0], [end1, end1 * parallelSlope, 0]);
+      }
+      if (ctx.centerRay) {
+        ctx.centerRay.group.visible = showR2;
+        if (showR2) ctx.centerRay.set([xO, yO, 0], [end2 - xO, axisY + end2 * centerSlope - yO, 0]);
+      }
+      const throughAperture = showR3 && !atFocus && Math.abs(imageHeight) < 0.80;
+      if (ctx.farFocusIn) ctx.farFocusIn.group.visible = throughAperture;
+      if (ctx.farFocusOut) ctx.farFocusOut.group.visible = throughAperture;
+      if (throughAperture) {
+        ctx.farFocusIn?.set([xO, yO, 0], [-xO, tipY - yO, 0]);
+        ctx.farFocusOut?.set([0, tipY, 0], [3.35, 0, 0]);
+      }
+      const extActive = [showR1, showR2, throughAperture];
       ctx.extensions?.forEach((line, i) => {
-        line.visible = !atFocus && !isReal && (i !== 2 || throughAperture);
+        line.visible = extActive[i] && !atFocus && !isReal;
         if (!line.visible) return;
         const y = [yO, axisY, tipY][i];
         const slope = [parallelSlope, centerSlope, 0][i];

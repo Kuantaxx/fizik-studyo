@@ -1019,69 +1019,24 @@ export class LabViewport3D {
     }
   }
 
-  _exhibitBackdrop(theme) {
-    if (typeof document === 'undefined') return null;
-    const style = this.exhibitStyle;
-    const key = [theme.canvas, theme.light, style.id, this._galleryLighting].join('|');
-    if (this._exhibitBackdropKey === key) return this._exhibitBackdropTexture;
-    const canvas = document.createElement('canvas');
-    canvas.width = 256;
-    canvas.height = 192;
-    const ctx = canvas.getContext('2d');
-    if (!ctx) return null;
-    const pool = ctx.createRadialGradient(128, 48, 2, 128, 72, 160);
-    pool.addColorStop(0, theme.light ? style.lightWall : style.darkWall);
-    pool.addColorStop(1, theme.canvas);
-    ctx.fillStyle = pool;
-    ctx.fillRect(0, 0, canvas.width, canvas.height);
-    const wash = ctx.createLinearGradient(0, 0, 0, 192);
-    wash.addColorStop(0, theme.light ? '#38536d9c' : '#03081877');
-    wash.addColorStop(.38, theme.light ? '#d6e5ed75' : style.lightMetal + '19');
-    wash.addColorStop(1, theme.light ? '#7690a833' : '#03081855');
-    ctx.fillStyle = wash;
-    ctx.fillRect(0, 0, 256, 192);
-    this._exhibitBackdropTexture?.dispose();
-    this._exhibitBackdropTexture = this._applyColorSpace(new this.THREE.CanvasTexture(studioSet(this._galleryLighting, theme.light)?.plate || canvas));
-    this._exhibitBackdropKey = key;
-    return this._exhibitBackdropTexture;
+  _exhibitBackdrop(_theme) {
+    return null;
   }
 
   _applyExhibitFinish() {
     if (!this.exhibitStyle || !this.scene || !this.THREE) return;
     const theme = getStudioTheme(this.theme);
     const cfg = THEME_CONFIGS[this.theme] || (theme.light ? THEME_CONFIGS.daylight : THEME_CONFIGS.midnight);
-    const contrast = typeof document !== 'undefined' && document.documentElement.dataset.a11yContrast === 'more';
-    const metal = new this.THREE.Color(theme.light ? this.exhibitStyle.darkMetal : this.exhibitStyle.lightMetal);
-    const wall = new this.THREE.Color(theme.light ? this.exhibitStyle.lightWall : this.exhibitStyle.darkWall);
-    if (this._exhibitInlay) this._exhibitInlay.visible = !contrast;
-    if (this._roomFloor) this._roomFloor.visible = contrast || !this._galleryLighting;
-    this._setStudioFloor(contrast ? null : studioSet(this._galleryLighting, theme.light), theme.light);
-    if (contrast) {
-      this.scene.background = new this.THREE.Color(theme.canvas);
-      this.scene.fog?.color.set(theme.canvas);
-      this._roomFloor?.material.color.set(theme.canvas);
-      this.stageFloor?.material.color.setHex(cfg.floorTint);
-      this.stageRim?.material.color.setHex(cfg.rimTint);
-      this.rim?.color.setHex(cfg.rimColor);
-      if (this._exhibitSeams) this._exhibitSeams.visible = false;
-      return;
-    }
-    const room = new this.THREE.Color(theme.canvas).lerp(wall, 0.42);
-    this.scene.background = this._exhibitBackdrop(theme) ?? room;
-    this.scene.fog?.color.copy(room);
-    this._roomFloor?.material.color.copy(room);
-    this.stageFloor?.material.color.setHex(cfg.floorTint).lerp(wall, .16).multiplyScalar(theme.light ? .69 : 1);
-    if (this._galleryLighting) {
-      this.stageFloor?.material.color.setScalar(theme.light ? .72 : .44);
-      this._roomFloor?.material.color.setHex(theme.light ? 0x485761 : 0x162433);
-    }
-    this.stageRim?.material.color.setHex(cfg.rimTint).lerp(metal, theme.light ? 0.23 : 0.50);
-    this._exhibitInlay?.material.color.copy(metal);
-    if (this._exhibitSeams) {
-      this._exhibitSeams.visible = true;
-      this._exhibitSeams.material.color.copy(metal);
-    }
-    this.rim?.color.setHex(cfg.rimColor).lerp(metal, 0.29);
+    if (this._exhibitInlay) this._exhibitInlay.visible = false;
+    if (this._roomFloor) this._roomFloor.visible = false;
+    this._setStudioFloor(null, theme.light);
+    this.scene.background = new this.THREE.Color(theme.canvas);
+    this.scene.fog?.color.set(theme.canvas);
+    this._roomFloor?.material.color.set(theme.canvas);
+    this.stageFloor?.material.color.setHex(cfg.floorTint);
+    this.stageRim?.material.color.setHex(cfg.rimTint);
+    this.rim?.color.setHex(cfg.rimColor);
+    if (this._exhibitSeams) this._exhibitSeams.visible = false;
   }
 
   setTheme(theme) {

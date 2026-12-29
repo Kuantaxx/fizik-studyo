@@ -1458,8 +1458,9 @@ export const GRADE10_KINEMATICS = [
         lab.drawLightRay(-2.2, y, xA, y, { color: PALETTE.amber, dashed: true });
       }
 
-      lab.drawMechanicsBody(-2.2, y, 0, { color: '#64748b', minPx: 9.2, disk: true, label: 'B' });
-      lab.drawMechanicsBody(xA, y, 0, { color: '#6366f1', minPx: 9.2, disk: true, label: 'A' });
+      const bodyMinPx = lab.width < 440 ? 6.0 : 9.2;
+      lab.drawMechanicsBody(-2.2, y, 0, { color: '#64748b', minPx: bodyMinPx, disk: true, label: 'B' });
+      lab.drawMechanicsBody(xA, y, 0, { color: '#6366f1', minPx: bodyMinPx, disk: true, label: 'A' });
       lab.registerHandle('H_drag', -2.2, state.H, (_wx, wy) => {
         state.H = clamp(Math.round(wy), 15, 55);
         state.simT = 0;
@@ -1477,11 +1478,11 @@ export const GRADE10_KINEMATICS = [
       }, { color: PALETTE.red, hint: 'v_0x', getValue: () => state.v0x });
 
       // Velocity vectors on A (v_x, v_y, v) and B (v_y)
-      lab.drawVector(xA, y, vx * vScale, 0, { color: PALETTE.red, label: 'v_x' });
+      lab.drawVector(xA + 0.55, y, vx * vScale, 0, { color: PALETTE.red, label: 'v_x' });
       if (Math.abs(vy) > 0.4) {
-        lab.drawVector(xA, y, 0, vy * vScale, { color: PALETTE.blue, label: 'v_y' });
-        lab.drawVector(xA, y, vx * vScale, vy * vScale, { color: PALETTE.emerald, label: 'v' });
-        lab.drawVector(-2.2, y, 0, vy * vScale, { color: PALETTE.blue, label: 'v_y' });
+        lab.drawVector(xA, y - 0.55, 0, vy * vScale, { color: PALETTE.blue, label: 'v_y' });
+        lab.drawVector(xA + 0.42, y - 0.42, vx * vScale, vy * vScale, { color: PALETTE.emerald, label: 'v' });
+        lab.drawVector(-2.2, y - 0.55, 0, vy * vScale, { color: PALETTE.blue, label: 'v_y' });
       }
     },
     measure(state) {

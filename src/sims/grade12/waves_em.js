@@ -221,6 +221,26 @@ export const GRADE12_WAVES_EM = [
       const tankH = pBR.y - pTL.y;
 
       ctx.save();
+      // Brushed anodized aluminum outer ripple-tank frame + 4 corner brass hex bolts
+      const frameGrad = ctx.createLinearGradient(pTL.x - 8, pTL.y - 8, pBR.x + 8, pBR.y + 8);
+      frameGrad.addColorStop(0, '#475569');
+      frameGrad.addColorStop(0.5, '#94a3b8');
+      frameGrad.addColorStop(1, '#1e293b');
+      ctx.fillStyle = frameGrad;
+      ctx.beginPath();
+      ctx.roundRect(pTL.x - 8, pTL.y - 8, tankW + 16, tankH + 16, 11);
+      ctx.fill();
+      [[pTL.x - 3, pTL.y - 3], [pBR.x + 3, pTL.y - 3], [pTL.x - 3, pBR.y + 3], [pBR.x + 3, pBR.y + 3]].forEach(([bx, by]) => {
+        const bg = ctx.createRadialGradient(bx - 1, by - 1, 0.4, bx, by, 3.8);
+        bg.addColorStop(0, '#fef08a');
+        bg.addColorStop(0.65, '#d97706');
+        bg.addColorStop(1, '#78350f');
+        ctx.fillStyle = bg;
+        ctx.beginPath();
+        ctx.arc(bx, by, 3.4, 0, Math.PI * 2);
+        ctx.fill();
+      });
+
       const waterGrad = ctx.createLinearGradient(pTL.x, pTL.y, pBR.x, pBR.y);
       waterGrad.addColorStop(0, lab.isDark ? '#082f49' : '#0c4a6e');
       waterGrad.addColorStop(0.5, lab.isDark ? '#0c4a6e' : '#0369a1');
@@ -1687,7 +1707,7 @@ export const GRADE12_WAVES_EM = [
         ctx.fillStyle = PALETTE.amber;
         ctx.font = '700 10px "JetBrains Mono", monospace';
         ctx.textAlign = 'center';
-        ctx.fillText(`λ = ${band.lambdaStr}`, (pC1.x + pC2.x) * 0.5, pC1.y - 8);
+        ctx.fillText(`λ = ${band.lambdaStr}`, (pC1.x + pC2.x) * 0.5, Math.max(pC1.y - 8, chTL.y + 46));
       }
 
       // E ⊥ B ⊥ c Orthogonal Triad Badge (top-left of chamber)

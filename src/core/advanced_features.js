@@ -443,7 +443,7 @@ export function createExperimentReportController({
       bodyEl.querySelector('#btnShareLessonPlan')?.addEventListener('click', async () => {
         const codes = typeof getLessonPlanCodes === 'function' ? (getLessonPlanCodes() || []) : [];
         if (!codes.length) return;
-        const url = `${window.location.origin}${window.location.pathname}?plan=${encodeURIComponent(codes.join(','))}`;
+        const url = `${document.baseURI.split(/[?#]/)[0]}?plan=${encodeURIComponent(codes.join(','))}`;
         try {
           await navigator.clipboard.writeText(url);
           onToast?.(`Ders planı bağlantısı kopyalandı (${codes.length} deney).`);

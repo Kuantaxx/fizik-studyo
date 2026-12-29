@@ -551,7 +551,6 @@ export const CURRENT_LESSONS = {
     "fiz-12-1-4",
     "fiz-12-1-4-zengin",
     "fiz-12-1-5",
-    "fiz-12-1-6",
     "fiz-12-2-1",
     "fiz-12-2-1-destek",
     "fiz-12-2-2",
@@ -746,7 +745,6 @@ export const CURRENT_LESSONS = {
     "fiz-12-1-4",
     "fiz-12-1-4-zengin",
     "fiz-12-1-5",
-    "fiz-12-1-6",
     "fiz-12-2-1",
     "fiz-12-2-1-destek",
     "fiz-12-2-2",
@@ -942,7 +940,6 @@ export const AUDIO_REVISIONS = {
   "tr/fiz-12-1-4": "a313317c78c0",
   "tr/fiz-12-1-4-zengin": "211ffb986dba",
   "tr/fiz-12-1-5": "333b3320edbe",
-  "tr/fiz-12-1-6": "0b7e28d2fe0d",
   "tr/fiz-12-2-1": "d1ddf66ce4f9",
   "tr/fiz-12-2-1-destek": "967a2fe9ee15",
   "tr/fiz-12-2-2": "5779445dd118",
@@ -1135,7 +1132,6 @@ export const AUDIO_REVISIONS = {
   "tr-ahmet/fiz-12-1-4": "87afb72636c2",
   "tr-ahmet/fiz-12-1-4-zengin": "e0149e358f25",
   "tr-ahmet/fiz-12-1-5": "cee29bba4f69",
-  "tr-ahmet/fiz-12-1-6": "2bf5664d6c40",
   "tr-ahmet/fiz-12-2-1": "8a68a701b4db",
   "tr-ahmet/fiz-12-2-1-destek": "df53b4feb31f",
   "tr-ahmet/fiz-12-2-2": "96ebeeee7a47",
@@ -1175,7 +1171,6 @@ export const AUDIO_REVISIONS = {
   "ekin/11": "8d784114761f",
   "ekin/12": "e17011a12160",
   "ekin/all": "8bee64b8f296",
-  "ekin/enrichment": "ecc8fc8518bb",
   "ekin/support": "2695094e9397",
   "ekin/plan": "d6ced7ff03ba",
   "ekin/recent": "9efb79a1fca4"
@@ -1223,14 +1218,6 @@ export const GUIDE_MOTION = {
     ],
     "levels": "00005aed88a5db30000000002dfeaa412cc97200000008d7ff95debdd98c88e338aa500075100000000000000000058cdd888b878610000000002cedddca999924433200000000000000009ffc10efb15bc9ac8688646fd709a6200000000000496cb266bfa3798852acb8100000000000895fffef95eeb700797bc587656fcd9ab3276017310000000008eced806fffbb799a938a303885eb701860499de63878628604579206aa99b50027542000000000000005b602bda000000000001ffb86ba77a600994009710267200000000005dd719a8400eec2153000000007ef8012ffddddca7aba9500ee6789744330000000000",
     "cues": "._....._..m.e..r..h.a..b.a......_............._..b.e...n...e..k...i...n......_........._..b.u..d..a.....d.e..n.e.y...ro...b.o..t..u..mu..z....f..i...z........_........................_................................_............_........................................._....................._.....s..a..ğ....s..a.y...f..ay.a..d.a....bi..r....g..ö...z.....a..t......._............_.f.i..z..i..k...ş...e.h..r.i..n.i...g...e....z......._............._...u..z...a.y...a...j..a...n..s...ı.n..da.....bi.r....g.ö.r..e..v.e...k..a..t..ı..l....._............._.b.i.l..i..m..t..a......ri..h.i..m.ü.z...e...s..i.....v.e.....t..e..k...n.o.l.o...j..i...mü..z..e..s..i..d.e...s..e.n.i...be..k...l.i.y.o..r......_...................._.p.e...k...i........_............_.....s..e..n....ha...n..gi....s.ı.n.ı.f...ta....s...ı.n....._............._...s.ı.n.ı.f..ı.n.ı....s....e...ç.........._.........._...i..l..k....d.e..n.e..yi.n.i...bi..r.li.k...t.e...b.u.l.a..l.ı..m...._............._."
-  },
-  "enrichment": {
-    "step": 40,
-    "starts": [
-      0
-    ],
-    "levels": "0000003beefe7adc777cd7b55801aa71272005ccb99710056300000000000039ffc7fe848ba7ddaaaa8accb602ab9cba504a4057009b938b9998793049a69a680178877b89a60178588775200000000000005fdeffffd43afebdff90398dea5ec10785caaba98cbba48aa60049b6002cc3009ddebcb720169aabb34a66758840016620000000000000",
-    "cues": "._........_...b.i.r...a..d.ı...m...i.l..e.r.i...gi...t..m.e..k....i..s....t.e....r..m.i...s..i..n....._...................._..y..ı.l...d.ı..z...l.ı.....d.e..n.e..y...l..e..r....f..e...n...l.i....s..e..s..i....p..r.o..g..r.a..m.ı.n..d.a...k.i...i..l.e..ri....k.o..n.u..l.a..rı...i..ç...e.r..i..y.o...r......_..................._..d.e.r.i.n..l..e..ş....m.e......a...r.t...ı...r.o...z...e.t..l.i...d.e..n.e..y...l.e...r...d.e...i....s..e.............e...k....bi.r...a.r.a...ş...t.ı.r..m.a..y.a..p.a..b.i..l..i.r....s..i.n......_..................._."
   },
   "support": {
     "step": 40,

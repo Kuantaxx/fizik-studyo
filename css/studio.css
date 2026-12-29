@@ -5178,3 +5178,12 @@ body[data-view-mode="2d"] .study-reading { display: none; }
 .math-sqrt { display: inline-flex; align-items: stretch; vertical-align: middle; margin: 0 0.14em; }
 .math-sqrt-sign { font-size: 1.15em; line-height: 1; padding-right: 1px; display: inline-flex; align-items: flex-end; }
 .math-radicand { border-top: 1.3px solid currentColor; padding: 1px 3px 0 2px; line-height: 1.2; display: inline-flex; align-items: center; }
+
+/* Extracted from legacy student-home.css for #modeChooser */
+#modeStarter {
+  line-height: 1.45;
+  font-weight: 550;
+  padding: 12px 14px;
+  background: var(--well);
+  border-radius: 10px;
+}

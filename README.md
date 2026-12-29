@@ -12,7 +12,7 @@
 ### Quickstart & 2-Minute Jury Demo
 
 ```bash
-python3 -m http.server 8080
+python3 Fizik*.command --no-open
 # Open index.html on port 8080 with ?lang=en
 ```
 
@@ -28,6 +28,8 @@ python3 -m http.server 8080
 TYMM Sanal Fizik Laboratuarı, Türkiye Yüzyılı Maarif Modeli (TYMM) 9–12. sınıf fizik programına yönelik 193 etkileşimli deney sunar. Deney kataloğundan 2B ve 3B düzeneklere, serbest laboratuvara, fizik şehrine ve Bilim Tarihi Müzesi'ne ulaşabilirsiniz.
 
 Zirve 4 ana sayfasında sınıf ve ünite seçin. Bir deney kartını açtığınızda klasik katalogdaki deney adımlarının tamamı görünür. **Senaryo ve öğrenme hedefi** bölümünü açarak ayrıntıları okuyabilirsiniz. **Deneyi başlat** ile 2B düzeneğe geçebilirsiniz. Yer imleri mevcut ders planına kaydedilir. **Keşfet** menüsünden klasik kataloğa ve ders planına ulaşabilirsiniz.
+
+Zirve’de kapak, ünite listesi ve deney için ayrı adresler bulunur. Örneğin `/9-sinif/kuvvet-ve-hareket`, `/9-sinif/kuvvet-ve-hareket/deneyler` ve `/9-sinif/kuvvet-ve-hareket/deney/kumpas-ve-mikrometre` aynı üniteye aittir. Mac başlatıcısı ve Vercel yapılandırması bu adreslerde `index.html` sunar. Başka bir sunucu kullanıyorsanız [Vercel kurallarındaki](vercel.json) üç ders yolu için aynı yönlendirmeyi tanımlayın. Eski kapak ve ünite bağlantıları yeni adreslere otomatik geçer.
 
 Yeni bir deney için [kart listesine](src/core/zirve/guides.js) deney kodunu ve kartta görünecek soruyu ekleyin. Her iki katalog da yönergeleri deneyin `steps` alanından alır. [Kapak klasörüne](assets/zirve/scenes) kodun `FİZ.` öneki olmadan adlandırılmış bir WebP dosyası koyun. Ardından `npm run build` çalıştırın. Ana sayfa ve klasik katalog testlerini yerel sunucu açıkken `npm run test:home` ile çalıştırabilirsiniz.
 
@@ -57,7 +59,7 @@ Yeni bir deney için [kart listesine](src/core/zirve/guides.js) deney kodunu ve 
 - **Dosyadan** · [index.html](index.html) dosyasına çift tıklayın. Bu kullanım yerel [tarayıcı paketini](vendor/app-bundle.js) ve Three.js dosyasını yükler.
 - **Mac'te yerel sunucu** · [Fizik-Stüdyo.command](Fizik-Stüdyo.command) dosyasına çift tıklayın. Terminalde açmak için `./Fizik-Stüdyo.command` komutunu kullanın.
 - **Yerel ağ** · Aynı ağdaki bir telefondan erişmek için Mac'te `./Fizik-Stüdyo.command --lan --no-open` çalıştırıp terminalde yazan adresi açın.
-- **Geliştirme sunucusu** · Proje kökünde `python3 -m http.server 8080` çalıştırıp [yerel adresi](http://127.0.0.1:8080/) açın.
+- **Geliştirme sunucusu** · Proje kökünde `python3 Fizik*.command --no-open` çalıştırıp [yerel adresi](http://127.0.0.1:8080/) açın.
 
 HTTPS veya localhost üzerinden ilk çevrimiçi açılış tamamlanınca deneyler ve Ekin’in dokuz ana sayfa anlatımı çevrimdışı kullanıma hazır olur. Ekin yalnızca **Ekin’den dinle** seçildiğinde konuşur.
 

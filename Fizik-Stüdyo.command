@@ -5,6 +5,7 @@ import asyncio
 import hashlib
 import ipaddress
 import json
+import re
 from functools import partial
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -57,6 +58,10 @@ async def _synth_neural_tts_bounded(text, voice):
     return await asyncio.wait_for(_synth_neural_tts(text, voice), timeout=TTS_TIMEOUT_SEC)
 
 
+# Only curriculum routes use the app shell. Missing files and API paths stay 404.
+LESSON_PATH = re.compile(r'/(?:9|10|11|12)-sinif/[a-z0-9-]+(?:/deneyler|/deney/[a-z0-9-]+)?/?')
+
+
 class StudioServer(ThreadingHTTPServer):
     request_queue_size = 64
 
@@ -66,6 +71,8 @@ class StudioHandler(SimpleHTTPRequestHandler):
         raw_path = urlparse(self.path).path or ''
         if raw_path.startswith('//') or '\x00' in raw_path or '..' in raw_path.split('/'):
             return False
+        if LESSON_PATH.fullmatch(raw_path):
+            return True
         try:
             path = Path(self.translate_path(self.path)).resolve()
         except (ValueError, OSError):
@@ -85,6 +92,8 @@ class StudioHandler(SimpleHTTPRequestHandler):
         if raw_path.startswith('//') or '\x00' in raw_path or '..' in raw_path.split('/'):
             self.send_error(404)
             return None
+        if LESSON_PATH.fullmatch(raw_path):
+            self.path = raw_path = '/index.html'
         path = raw_path.lower()
         self._no_cache = path in ('', '/') or path.endswith(('.html', '.js', '.mjs', '.css', '.json', '.webmanifest'))
         return super().send_head()

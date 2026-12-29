@@ -422,7 +422,7 @@ export const GRADE9_ENRICHMENT_SIMS = [
       ctx.font = '700 11px "Outfit", system-ui, sans-serif';
       ctx.fillStyle = dark ? '#94a3b8' : '#334155';
       ctx.textAlign = 'right';
-      ctx.fillText('+x (br)', xEnd.x - 4, xEnd.y + 15);
+      ctx.fillText('+x (br)', xEnd.x - 4, xEnd.y - 8);
       ctx.textAlign = 'center';
       ctx.fillText('+y (br)', yEnd.x, yEnd.y - 7);
 
@@ -538,18 +538,20 @@ export const GRADE9_ENRICHMENT_SIMS = [
         if (Math.abs(s.rx) > 0.25 && Math.abs(s.ry) > 0.35) {
           const rxMidX = (p0.x + pRx.x) * 0.5;
           const nearAxisLabel = Math.abs(rxMidX - (xEnd.x - 24)) < 54;
-          const rxY = pRx.y + ((s.ry >= 0 && !nearAxisLabel) ? 16 : -16);
+          const rxY = pRx.y + ((s.ry >= 0 && !nearAxisLabel) ? 28 : -20);
           drawPill(ctx, rxMidX, rxY, `Rₓ=${fmt(s.rx, 1)}`, PALETTE.emerald, dark, { fontSize: 9.6, height: 18, padX: 7, mono: true });
         }
         if (Math.abs(s.ry) > 0.25) {
-          const rightLimit = lab.width - (lab.insets?.right || 0) - 220;
-          const ryPlaceLeft = s.rx < 0 || pRx.x + 64 > rightLimit;
-          const ryX = pRx.x + (ryPlaceLeft ? -34 : 34);
-          let ryY = (pRx.y + pR.y) * 0.5;
-          if (Math.abs(ryY - (xEnd.y + 15)) < 18 && ryX > xEnd.x - 72) {
-            ryY -= 20;
+          const rightLimit = frame.x + frame.w - clamp(frame.w * 0.255, 168, 212) - 20;
+          const ryPlaceLeft = s.rx < 0 || pRx.x + 48 > rightLimit;
+          if (!(s.rx >= 0 && pRx.x + 48 > rightLimit)) {
+            const ryX = pRx.x + (ryPlaceLeft ? -36 : 34);
+            let ryY = (pRx.y + pR.y) * 0.5 + (ryPlaceLeft ? -16 : 0);
+            if (Math.abs(ryY - (xEnd.y + 15)) < 18 && ryX > xEnd.x - 72) {
+              ryY -= 20;
+            }
+            drawPill(ctx, ryX, ryY, `Rᵧ=${fmt(s.ry, 1)}`, PALETTE.emerald, dark, { fontSize: 9.6, height: 18, padX: 7, mono: true });
           }
-          drawPill(ctx, ryX, ryY, `Rᵧ=${fmt(s.ry, 1)}`, PALETTE.emerald, dark, { fontSize: 9.6, height: 18, padX: 7, mono: true });
         }
 
         // Resultant azimuth angle wedge
@@ -595,7 +597,8 @@ export const GRADE9_ENRICHMENT_SIMS = [
         const mx = (a.x + b.x) * 0.5;
         const my = (a.y + b.y) * 0.5;
         const nx = -(b.y - a.y) / len;
-        const ny = (b.x - a.x) / len;
+        let ny = (b.x - a.x) / len;
+        if (!isRes && Math.abs(b.y - a.y) < 4 && ny > 0) ny = -ny;
         const off = isRes ? -16 : 15;
         drawPill(ctx, mx + nx * off, my + ny * off, label, color, dark, {
           fontSize: isRes ? 10.6 : 9.8,
@@ -1933,16 +1936,7 @@ export const GRADE9_ENRICHMENT_SIMS = [
         0.58
       );
       if (outCold) {
-        ctx.save();
-        ctx.globalAlpha = dark ? 0.34 : 0.42;
-        drawSkyBackdrop(ctx, x4 - 2, fy, fx + fw - x4 + 4, fh, {
-          mode: 'winter',
-          t: phase,
-          dark,
-          horizonFrac: 0.78,
-          radius: 0
-        });
-        ctx.restore();
+        // Arka plan kaldırıldı (temiz stüdyo tuvali)
       }
 
       // Indoor finned steel radiator + soft rising warm convection ribbons

@@ -326,8 +326,8 @@ export const GRADE11_ENRICHMENT_SIMS = [
       drawArrowPx(ctx, pivotX - 24, pivotY - 56, fx + 18, pivotY - 56, PALETTE.violet, 2.2, 7, { outline: true });
       ctx.font = '700 9.2px "Outfit", sans-serif';
       ctx.fillStyle = toneColor(PALETTE.violet, dark);
-      ctx.textAlign = 'center';
-      ctx.fillText(`Merkez (R=${fmt(st.radius, 0)}m)`, (pivotX - 24 + fx + 18) * 0.5, pivotY - 64);
+      ctx.textAlign = 'left';
+      ctx.fillText(`Merkez (R=${fmt(st.radius, 0)}m)`, fx + 14, pivotY - 64);
 
       // Right elevated speed-window & telemetry panel
       const sideW = clamp(fw * 0.30, 194, 242);
@@ -1065,7 +1065,8 @@ export const GRADE11_ENRICHMENT_SIMS = [
         ctx.arc(pEn.x, pEn.y, 32, Math.PI / 2 - s.rRad, Math.PI / 2);
         ctx.closePath(); ctx.fill();
         ctx.fillStyle = dark ? '#fde68a' : '#b45309';
-        ctx.fillText(`r=${fmt(s.rDeg, 1)}°`, pEn.x + Math.sin(s.rRad * 0.5) * 46 + 24, pEn.y + Math.cos(s.rRad * 0.5) * 44 + 6);
+        const rOffY = lab.width < 460 ? 28 : 44;
+        ctx.fillText(`r=${fmt(s.rDeg, 1)}°`, pEn.x + Math.sin(s.rRad * 0.5) * 46 + (lab.width < 460 ? 18 : 24), pEn.y + Math.cos(s.rRad * 0.5) * rOffY + 4);
       }
 
       // Unrefracted dashed straight continuation & exact perpendicular lateral shift (d) bracket
@@ -1100,7 +1101,7 @@ export const GRADE11_ENRICHMENT_SIMS = [
         }
         ctx.restore();
         drawArrowPx(ctx, pEx.x, pEx.y, pFoot.x, pFoot.y, PALETTE.emerald, 2.4, 6.5, { outline: true });
-        drawPill(ctx, (pEx.x + pFoot.x) * 0.5 + 28, (pEx.y + pFoot.y) * 0.5 - 6, `d=${fmt(s.dCm, 2)} cm`, PALETTE.emerald, dark, { fontSize: 9.8, height: 19, padX: 6, mono: true });
+        drawPill(ctx, (pEx.x + pFoot.x) * 0.5 + 28, (pEx.y + pFoot.y) * 0.5 + (lab.width < 460 ? 14 : -6), `d=${fmt(s.dCm, 2)} cm`, PALETTE.emerald, dark, { fontSize: 9.8, height: 19, padX: 6, mono: true });
       }
 
       // Faint Fresnel surface reflection ghost beam
@@ -1480,10 +1481,7 @@ for(let i=0;i<7;i++){
       // Inverted real intermediate image arrow + glowing shared focal marker
       drawArrowPx(ctx, focusX, axisY, focusX, imgTipY, PALETTE.red, 2.5, 6.5, { outline: true });
       drawShadedSphere(ctx, focusX, axisY, 4.2, PALETTE.amber, { glow: 0.65 });
-      ctx.font = '700 9.4px "JetBrains Mono", monospace';
-      ctx.fillStyle = toneColor(PALETTE.amber, dark);
-      ctx.textAlign = 'center';
-      drawRichCtxText(ctx, s.isScope ? 'Odaklar' : 'Ara Görüntü', focusX, axisY - 10);
+      drawPill(ctx, focusX, axisY - 14, s.isScope ? 'Odaklar' : 'Ara Görüntü', PALETTE.amber, dark, { fontSize: 9.2, height: 17, padX: 6, mono: true });
 
       // Photorealistic curved Fresnel biconvex lenses mounted inside threaded bezel rings
       const drawBiconvex = (px, hL, _thick, _rimTone) => {

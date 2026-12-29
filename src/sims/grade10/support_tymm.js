@@ -870,7 +870,7 @@ export const GRADE10_SUPPORT_SIMS = [
       drawArrowPx(ctx, gx0, gy0, gx0, gyTop - 3, axCol, 1.5, 5.5, { outline: false });
       drawArrowPx(ctx, gx0, gy0, gx0 + gw + 3, gy0, axCol, 1.5, 5.5, { outline: false });
       richText(ctx, 'x (m)', gx0 + 18, gyTop + 8, `700 ${compact ? 7.2 : 8.0}px ${FONT_MONO}`, axCol);
-      richText(ctx, 't (s)', gx0 + gw - 4, gy0 + (compact ? 17 : 20), `700 ${compact ? 7.2 : 8.0}px ${FONT_MONO}`, axCol, 'right');
+      richText(ctx, 't (s)', gx0 + gw - 2, compact ? gy0 - 9 : gy0 + 20, `700 ${compact ? 7.2 : 8.0}px ${FONT_MONO}`, axCol, 'right');
 
       const tickFont = `600 ${compact ? 7.2 : 8.2}px ${FONT_MONO}`;
       const tickCol = dark ? '#94a3b8' : '#475569';
@@ -893,14 +893,15 @@ export const GRADE10_SUPPORT_SIMS = [
 
       // 4) BOTTOM RIGHT: Stacked Anodized OLED Motion Instrument Rack
       const rackX = bodyX + graphBoxW + 14;
-      const mGap = 9;
-      const mH = Math.max(46, (botH - mGap * 2) / 3);
+      const mGap = compact ? 5 : 9;
+      const mH = Math.max(36, Math.floor((botH - mGap * 2) / 3));
+      const showSub = mH >= 48;
 
       drawDigitalMeter(ctx, rackX, botY, rackW, mH, {
         title: 'ANLIK KONUM x(t)',
         value: fmt(xCur, isPlaying ? 1 : 0),
         unit: 'm',
-        sub: `Başlangıç x₀: ${fmt(x0, 0)} m`,
+        sub: showSub ? `Başlangıç x₀: ${fmt(x0, 0)} m` : undefined,
         accent: '#0ea5e9',
         dark,
         ledOn: true,
@@ -910,7 +911,7 @@ export const GRADE10_SUPPORT_SIMS = [
         title: 'YER DEĞİŞTİRME Δx',
         value: `+${fmt(dx, isPlaying ? 1 : 0)}`,
         unit: 'm',
-        sub: `Süre Δt: ${fmt(tEff, isPlaying ? 1 : 0)} s`,
+        sub: showSub ? `Süre Δt: ${fmt(tEff, isPlaying ? 1 : 0)} s` : undefined,
         accent: '#22c55e',
         dark,
         ledOn: true,
@@ -920,7 +921,7 @@ export const GRADE10_SUPPORT_SIMS = [
         title: 'EĞİM · SABİT HIZ',
         value: fmt(v, 0),
         unit: 'm/s',
-        sub: `Her 1 s’de +${fmt(v, 0)} m`,
+        sub: showSub ? `Her 1 s’de +${fmt(v, 0)} m` : undefined,
         accent: '#f59e0b',
         dark,
         ledOn: true,
@@ -1510,7 +1511,7 @@ export const GRADE10_SUPPORT_SIMS = [
         ctx.beginPath(); ctx.moveTo(gridLeft, y); ctx.lineTo(gridRight, y); ctx.stroke();
         richText(ctx, j > 0 ? `+${j}` : `${j}`, gridLeft - 7, y, tickFont, tickCol, 'right');
       }
-      richText(ctx, 'y (cm)', gridLeft - 7, gridTop - 8, `700 8.5px ${FONT_MONO}`, tickCol, 'right');
+      richText(ctx, 'y (cm)', gridLeft - 7, gridTop - 15, `700 8.5px ${FONT_MONO}`, tickCol, 'right');
       richText(ctx, 'x (cm)', gridRight + 7, gridBot + 10, `700 8.5px ${FONT_MONO}`, tickCol, 'left');
 
       ctx.strokeStyle = dark ? 'rgba(125,211,252,0.58)' : 'rgba(54,83,20,0.68)';
@@ -1805,8 +1806,14 @@ export const GRADE10_SUPPORT_SIMS = [
       ctx.lineTo(hookX + dynLen - 10, hookY);
       ctx.stroke();
       ctx.restore();
+      const boardW2 = bBR.x - bTL.x;
+      const narrowWork = boardW2 < 420;
+      const mW = narrowWork ? 82 : 104, mH = narrowWork ? 44 : 54;
+      const barX = bTL.x + (narrowWork ? 10 : 18), barY = bTL.y + (narrowWork ? 14 : 20);
+      const barW = narrowWork ? Math.max(108, boardW2 - mW * 2 - 34) : 158;
+
       drawArrowPx(ctx, hookX + dynLen - 10, hookY, hookX + dynLen + 26, hookY, '#f59e0b', 3.4, 9, { outline: true });
-      drawPill(ctx, hookX + dynLen * 0.5 + 10, hookY - 22, `F = ${F} N`, '#f59e0b', dark, { fontSize: 9.8, height: 18, mono: true });
+      drawPill(ctx, hookX + dynLen * 0.5 + 10, Math.max(bTL.y + mH + 26, hookY - 22), `F = ${F} N`, '#f59e0b', dark, { fontSize: 9.8, height: 18, mono: true });
 
       if (curV > 0.15) {
         drawArrowPx(ctx, pX.x, floorY - boxH - 12, pX.x + Math.min(64, curV * 4.5), floorY - boxH - 12, '#38bdf8', 2.8, 7.5, { outline: true });
@@ -1816,23 +1823,21 @@ export const GRADE10_SUPPORT_SIMS = [
         drawDimBracket(ctx, p0.x, floorY + 28, pTarget.x, floorY + 28, `Δx = ${dx} m`, '#38bdf8', dark);
       }
 
-      const mW = 104, mH = 54;
-      drawDigitalMeter(ctx, bBR.x - mW * 2 - 22, bTL.y + 14, mW, mH, {
-        title: 'YAPILAN İŞ W', value: fmt(curW, 0), unit: 'J', accent: '#10b981', dark, radius: 8
+      drawDigitalMeter(ctx, bBR.x - mW * 2 - (narrowWork ? 16 : 22), bTL.y + 14, mW, mH, {
+        title: narrowWork ? 'İŞ (W)' : 'YAPILAN İŞ W', value: fmt(curW, 0), unit: 'J', accent: '#10b981', dark, radius: 8
       });
-      drawDigitalMeter(ctx, bBR.x - mW - 14, bTL.y + 14, mW, mH, {
-        title: 'ANLIK SÜRAT v', value: fmt(curV, 2), unit: 'm/s', accent: '#38bdf8', dark, radius: 8
+      drawDigitalMeter(ctx, bBR.x - mW - (narrowWork ? 10 : 14), bTL.y + 14, mW, mH, {
+        title: narrowWork ? 'SÜRAT v' : 'ANLIK SÜRAT v', value: fmt(curV, 2), unit: 'm/s', accent: '#38bdf8', dark, radius: 8
       });
 
-      const barX = bTL.x + 18, barY = bTL.y + 20, barW = 158;
       ctx.save();
       ctx.fillStyle = dark ? 'rgba(15,23,42,0.75)' : 'rgba(241,245,249,0.9)';
       rrect(ctx, barX, barY, barW, 38, 8);
       ctx.fill();
-      ctx.font = `700 9.5px ${FONT_UI}`;
+      ctx.font = `700 ${narrowWork ? '8.5' : '9.5'}px ${FONT_UI}`;
       ctx.fillStyle = dark ? '#cbd5e1' : '#334155';
       ctx.textAlign = 'left';
-      ctx.fillText(`Enerji Aktarımı (E_k): ${fmt(curW, 0)} / 500 J`, barX + 9, barY + 14);
+      ctx.fillText(narrowWork ? `E_k: ${fmt(curW, 0)} / 500 J` : `Enerji Aktarımı (E_k): ${fmt(curW, 0)} / 500 J`, barX + 8, barY + 14, barW - 14);
       ctx.fillStyle = dark ? '#1e293b' : '#e2e8f0';
       rrect(ctx, barX + 9, barY + 21, barW - 18, 9, 4);
       ctx.fill();
@@ -1986,7 +1991,8 @@ export const GRADE10_SUPPORT_SIMS = [
       drawPill(ctx, pRes.x, pRes.y - 24, `Direnç: ${R} Ω`, '#a855f7', dark, { fontSize: 9.8, height: 19, padX: 8, mono: true });
 
       // Unified studio analog ammeter on right edge
-      lab.drawAnalogGauge(xR, midY, 0.68, I, 12, 'Ampermetre', 'A', '#22c55e', false);
+      const narrowCirc = (bBR.x - bTL.x) < 430;
+      lab.drawAnalogGauge(xR, midY, narrowCirc ? 0.50 : 0.68, I, 12, 'Ampermetre', 'A', '#22c55e', false);
 
       // Unified E27 incandescent lamp wired strictly to its left & right brass socket posts on bottom wire
       const glowFrac = clamp(I / 6, 0.08, 1.0);
@@ -2016,21 +2022,24 @@ export const GRADE10_SUPPORT_SIMS = [
           }
           d -= segLens[s];
         }
+        const pBatC = lab.toScreen(xL, midY);
+        if (Math.abs(sx - pBatC.x) < 18 && Math.abs(sy - pBatC.y) < 36) continue;
         drawShadedSphere(ctx, sx, sy, 3.8, '#38bdf8', { glow: 0.45 });
       }
 
       // Right instrument rack: 3 recessed backlit digital meters
-      const mW = 122, mH = 58;
-      const mX = bBR.x - mW - 14;
-      const mY0 = bTL.y + 22;
+      const mW = narrowCirc ? 88 : 122, mH = narrowCirc ? 46 : 58;
+      const mStep = narrowCirc ? 52 : 68;
+      const mX = bBR.x - mW - (narrowCirc ? 8 : 14);
+      const mY0 = bTL.y + (narrowCirc ? 14 : 22);
       drawDigitalMeter(ctx, mX, mY0, mW, mH, {
-        title: 'AKIM ŞİDDETİ I', value: fmt(I, 2), unit: 'A', accent: '#38bdf8', dark, radius: 9
+        title: narrowCirc ? 'AKIM I' : 'AKIM ŞİDDETİ I', value: fmt(I, 2), unit: 'A', accent: '#38bdf8', dark, radius: 9
       });
-      drawDigitalMeter(ctx, mX, mY0 + 68, mW, mH, {
+      drawDigitalMeter(ctx, mX, mY0 + mStep, mW, mH, {
         title: 'GERİLİM V', value: fmt(V, 1), unit: 'V', accent: '#f59e0b', dark, radius: 9
       });
-      drawDigitalMeter(ctx, mX, mY0 + 136, mW, mH, {
-        title: 'ELEKTRİK GÜCÜ P', value: fmt(P, 1), unit: 'W', accent: '#10b981', dark, radius: 9
+      drawDigitalMeter(ctx, mX, mY0 + mStep * 2, mW, mH, {
+        title: narrowCirc ? 'GÜÇ P' : 'ELEKTRİK GÜCÜ P', value: fmt(P, 1), unit: 'W', accent: '#10b981', dark, radius: 9
       });
 
       lab.registerScrubHandle('volt_drag', xL, midY, (_dx, dy, startVal) => {

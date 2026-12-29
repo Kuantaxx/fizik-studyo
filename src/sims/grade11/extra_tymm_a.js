@@ -81,12 +81,14 @@ function drawPoleShoeA(lab, wx, wy, wWorld, hWorld, pole, benchY) {
   ctx.roundRect(x0 + 0.8, y0 + 0.8, pw - 1.6, ph - 1.6, 5.5);
   ctx.stroke();
 
-  ctx.fillStyle = 'rgba(0, 0, 0, 0.32)';
+  ctx.fillStyle = '#ffffff';
   ctx.font = '800 21px "Outfit", system-ui, sans-serif';
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
-  ctx.fillText(pole, p.x + 1, p.y + 2);
-  ctx.fillStyle = '#ffffff';
+  ctx.shadowColor = 'rgba(0, 0, 0, 0.38)';
+  ctx.shadowOffsetX = 1;
+  ctx.shadowOffsetY = 1.5;
+  ctx.shadowBlur = 1.5;
   ctx.fillText(pole, p.x, p.y + 0.5);
   ctx.restore();
 }
@@ -1290,7 +1292,7 @@ export const GRADE11_EXTRA_A = [
         const vDisp = clamp(0.65 + v * 0.085, 0.75, 2.0);
         const amDisp = clamp(0.45 + ac * 0.028, 0.55, Math.min(r * 0.72, 1.55));
         const fmDisp = clamp(0.60 + Fm * 0.012, 0.70, Math.min(r * 0.88, 1.95));
-        lab.drawVector(mx, my, tx * vDisp, ty * vDisp, { color: PALETTE.emerald, label: 'v' });
+        lab.drawVector(mx + tx * 0.36, my + ty * 0.36, tx * vDisp, ty * vDisp, { color: PALETTE.emerald, label: 'v' });
         lab.drawVector(mx + tx * 0.14, my + ty * 0.14, rx * fmDisp, ry * fmDisp, { color: PALETTE.red, label: 'Fₘ' });
         lab.drawVector(mx - tx * 0.28, my - ty * 0.28, rx * amDisp, ry * amDisp, { color: PALETTE.orange, label: 'a_m' });
 
@@ -2014,9 +2016,9 @@ export const GRADE11_EXTRA_A = [
     probe: {
       question: 'İki özdeş çubuk mıknatısın N kutupları birbirine bakacak şekilde yaklaştırıldığında tam orta noktadaki bileşke manyetik alan hakkında ne söylenebilir?',
       options: [
-        'Alan çizgileri dik kesişerek yukarı yönelir.',
-        'Alan yalnızca sol mıknatısın kutbuna bağlıdır.',
-        'İki mıknatısın alanları toplanarak maksimum olur.',
+        'İki mıknatısın alan çizgileri ortada dik kesişerek yukarı yönelir.',
+        'Orta noktadaki alan yalnızca sol taraftaki mıknatısın kutbuna bağlıdır.',
+        'İki mıknatısın alanları aynı yönde toplanarak maksimum değere ulaşır.',
         'İki mıknatısın alanları eşit ve zıt yönlü olduğu için bileşke alan sıfırdır.'
       ],
       correct: 3,
@@ -3791,11 +3793,28 @@ export const GRADE11_EXTRA_A = [
     init(st) {
       st.xMag = st.vMag === 0 ? 0 : -Math.sign(st.vMag) * 3.2;
       st.finished = false;
+      st.dragActive = false;
+      st.dragVel = 0;
+      st.dragTs = 0;
     },
     onControlChange(st, id) {
+      st.dragActive = false;
+      st.dragVel = 0;
+      st.dragTs = 0;
       if (st.finished || (id === 'vMag' && st.t === 0)) this.init(st);
     },
     update(st, dt) {
+      if (st.dragActive) {
+        const now = typeof performance !== 'undefined' ? performance.now() : Date.now();
+        if (now - (st.dragTs || 0) > 180) {
+          st.dragVel = (st.dragVel || 0) * Math.exp(-dt * 12);
+          if (Math.abs(st.dragVel) < 0.04) {
+            st.dragVel = 0;
+            st.dragActive = false;
+          }
+        }
+        return;
+      }
       if (st.finished) return;
       if (!st.vMag) { st.finished = true; return; }
       const next = st.xMag + st.vMag * dt;
@@ -3809,6 +3828,13 @@ export const GRADE11_EXTRA_A = [
       const w = 1.25;
       const R = 5.0;
       const x = st.xMag || 0;
+      if (st.dragActive) {
+        const nowTs = typeof performance !== 'undefined' ? performance.now() : Date.now();
+        if (nowTs - (st.dragTs || 0) > 220) {
+          st.dragVel = 0;
+          st.dragActive = false;
+        }
+      }
       const { fluxSlope: dPhiDx, emf, force: fLenz, velocity } = inductionCoilState(st);
       const peakRef = Math.max(0.5, st.N * st.B0 * A * (1.2 / w) * Math.max(1.5, Math.abs(st.vMag)));
       const emfNorm = clamp(Math.abs(emf) / peakRef, 0, 1.2);
@@ -3946,7 +3972,7 @@ export const GRADE11_EXTRA_A = [
       const visTurns = clamp(Math.round(st.N / 32) + 4, 6, 18);
       const pCen = lab.toScreen(0, coilY);
       ctx.save();
-      ctx.globalAlpha = 0.84;
+      ctx.globalAlpha = 0.65;
       ctx.translate(pCen.x, pCen.y);
       ctx.rotate(Math.PI / 2);
       ctx.translate(-pCen.x, -pCen.y);
@@ -3991,8 +4017,17 @@ export const GRADE11_EXTRA_A = [
       }
 
       lab.registerHandle('magnet', x, coilY, (wx) => {
-        st.xMag = Number(clamp(wx, -4.0, 4.0).toFixed(2));
-      }, { radius: 20, color: PALETTE.red, hint: 'Mıknatıs Konumu' });
+        const now = typeof performance !== 'undefined' ? performance.now() : Date.now();
+        const prevX = Number.isFinite(st.xMag) ? st.xMag : 0;
+        const nextX = Number(clamp(wx, -4.0, 4.0).toFixed(2));
+        const dtSec = st.dragTs ? Math.max(0.016, Math.min(0.2, (now - st.dragTs) / 1000)) : 0.032;
+        const instV = clamp((nextX - prevX) / dtSec, -6.0, 6.0);
+        st.xMag = nextX;
+        st.dragActive = true;
+        st.dragVel = st.dragTs && (now - st.dragTs) < 250 ? ((st.dragVel || 0) * 0.35 + instV * 0.65) : instV;
+        st.dragTs = now;
+        st.finished = false;
+      }, { radius: 22, color: PALETTE.red, hint: 'Mıknatısı Sürükle (ΔΦ/Δt)' });
     },
     measure(st) {
       const x = st.xMag || 0;

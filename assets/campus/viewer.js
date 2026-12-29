@@ -1,6 +1,6 @@
 import {buildingLabels} from './labels.js'
 import {adaptiveQuality} from './quality.js'
-import {showEntrance,visit,navigate,bindBuildings,sites,allSims,favoriteSites} from './destinations.js'
+import {showEntrance,visit,navigate,bindBuildings,sites,allSims,favoriteSites,expoPassportSummary} from './destinations.js'
 import {walking} from './walk.js'
 import {buildPark,parkViews,slugs,names,captureMetals} from './park.js'
 import {controlsForPark} from './controls.js'
@@ -12,6 +12,7 @@ import {loadCityGLB} from '../../src/core/city_webgl/postfx_and_glb.js'
 const T=window.THREE, scene=new T.Scene(), camera=new T.PerspectiveCamera(36,1,1,2300)
 camera.layers.enable(1)
 const retry=document.querySelector('#retry')
+const ac=new AbortController(),{signal}=ac
 let contextLost=false,campusPaused=false,rafId=0,disposed=false
 // The campus pass already resolves 4x MSAA. Only a full-screen quad reaches the canvas.
 let renderer
@@ -35,14 +36,14 @@ renderer.domElement.addEventListener('webglcontextlost',e=>{
  e.preventDefault()
  contextLost=true
  setLoad('Grafik bağlantısı kesildi.',100,true)
-})
+},{signal})
 renderer.domElement.addEventListener('webglcontextrestored',()=>{
  contextLost=false
  setLoad('',100)
  refresh=true
  renderer.shadowMap.needsUpdate=true
  dirty=true
-})
+},{signal})
 const controls=new T.OrbitControls(camera,renderer.domElement)
 controls.enableDamping=true
 controls.dampingFactor=.08
@@ -131,7 +132,7 @@ function setLoad(msg,pct,failed=false){
 }
 const shaded=createPass(T,renderer,camera)
 const quality=adaptiveQuality()
-const updateLabels=buildingLabels(camera,selectBuilding)
+const updateLabels=buildingLabels(camera,selectBuilding,signal)
 const graphics=document.querySelector('#graphics')
 const mode=document.querySelector('#quality')
 const help=document.querySelector('#walkKeys')
@@ -158,14 +159,14 @@ mode.onchange=()=>{
 }
 document.addEventListener('pointerdown',e=>{
  for(const popup of [graphics,help])if(popup.open&&!popup.contains(e.target))popup.open=false
-})
+},{signal})
 window.addEventListener('keydown',e=>{
  if(e.key!=='Escape')return
  for(const popup of [graphics,help])if(popup.open){
   e.preventDefault();e.stopImmediatePropagation()
   popup.open=false;popup.querySelector('summary').focus()
  }
-},true)
+},{capture:true,signal})
 function requestDraw(){dirty=moving=true}
 function draw(level=0){
  if(contextLost||disposed)return
@@ -214,7 +215,7 @@ const experiment=controlsForPark(renderer.domElement,camera,(skipShadow=false)=>
 const facilities=document.querySelector('select[data-campus]')
 const valleyMenu=document.querySelector('#valley-menu')
 valleyMenu.onchange=()=>{if(valleyMenu.value){dismissHint();angle(+valleyMenu.value)}}
-facilities.onchange=()=>{if(facilities.value){dismissHint();angle(+facilities.value)}}
+facilities.onchange=()=>{if(!facilities.value)return;dismissHint();if(facilities.value==='acoustics'){angle(14);visit('acoustics');return}angle(+facilities.value)}
 function angle(i,smooth=true){
  refresh=true
  showEntrance(current,i)
@@ -262,8 +263,8 @@ function resize(){
 }
 controls.addEventListener('change',requestDraw)
 controls.addEventListener('start',()=>{cancelGlide();cameraView.value=''})
-window.addEventListener('resize',resize)
-bindBuildings(renderer.domElement,camera,()=>walker.active||current==='park'?null:city,selectBuilding)
+window.addEventListener('resize',resize,{signal})
+bindBuildings(renderer.domElement,camera,()=>walker.active||current==='park'?null:city,selectBuilding,signal)
 function selectBuilding(area,view){
  // Only the separate entrance button opens a hall or catalogue.
  dismissHint()
@@ -628,6 +629,7 @@ function renderSearch(){
    items.push({fav:isFav,title:(isFav?'★ ':'')+label,tag:s.area==='vadi'?'Vadi':'Kampüs',go:()=>{selectBuilding(s.area,s.view)}})
   }
  }
+ if(!q||'akustik ve ses fiziği sergisi'.includes(q))items.push({fav:false,title:'Akustik ve Ses Fiziği Sergisi',tag:'Kampüs · Sergi',go:()=>{selectBuilding('kampus',14);visit('acoustics')}})
  if(!q)items.sort((a,b)=>Number(b.fav)-Number(a.fav))
  names.forEach((n,i)=>{
   if(!q||n.toLocaleLowerCase('tr').includes(q))items.push({title:n,tag:'Fizik Parkı',go:()=>navigate('park/'+slugs[i])})
@@ -687,7 +689,7 @@ if(searchInput){
 }
 document.addEventListener('pointerdown',e=>{
  if(searchBox&&!searchBox.hidden&&!searchBox.contains(e.target)&&e.target!==searchToggle&&!searchToggle.contains(e.target))searchBox.hidden=true
-})
+},{signal})
 document.querySelectorAll('[data-city]').forEach(el=>el.onclick=()=>{dismissHint();navigate(el.dataset.city);if(current===el.dataset.city)angle(0)})
 cameraView.onchange=()=>{if(current)angle(+cameraView.value)}
 function openHash(){
@@ -696,7 +698,7 @@ function openHash(){
  const first=id==='kampus'?23:id==='vadi'?11:0
  show(id,id==='vadi'&&preset==='yuz'?13:id==='vadi'&&preset==='portre'?14:id==='kampus'&&preset==='bank'?25:id==='park'?slugs.indexOf(preset)+1:first&&preset==='insanlar'?first:first&&preset==='agaclar'?first+1:0,preset==='yuru')
 }
-window.addEventListener('hashchange',openHash)
+window.addEventListener('hashchange',openHash,{signal})
 // 2D Minimap / Compass
 const minimap=document.querySelector('#minimap'),mmCtx=minimap?.getContext('2d')
 const mapX=x=>((x+210)/760)*308,mapY=z=>((z+215)/400)*148
@@ -749,10 +751,16 @@ if(minimap){
  minimap.onclick=openMinimap
  minimap.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();openMinimap(e)}}
 }
+const mapToggle=document.querySelector('#map-toggle')
+if(mapToggle)mapToggle.onclick=()=>{
+ const on=document.body.classList.toggle('show-minimap')
+ mapToggle.setAttribute('aria-pressed',String(on))
+ if(on){lastMapKey='';drawMinimap()}
+}
 // Teacher Tour / Presentation Mode
 const tourToggle=document.querySelector('#tour-toggle'),tourBar=document.querySelector('#tour-bar')
 const tourPreset=document.querySelector('#tour-preset'),tourStepEl=document.querySelector('#tour-step')
-const tourPrev=document.querySelector('#tour-prev'),tourNext=document.querySelector('#tour-next'),tourAdd=document.querySelector('#tour-add'),tourDel=document.querySelector('#tour-del'),tourClear=document.querySelector('#tour-clear'),tourClose=document.querySelector('#tour-close')
+const tourPrev=document.querySelector('#tour-prev'),tourNext=document.querySelector('#tour-next'),tourAdd=document.querySelector('#tour-add'),tourDel=document.querySelector('#tour-del'),tourClear=document.querySelector('#tour-clear'),tourExport=document.querySelector('#tour-export'),tourImport=document.querySelector('#tour-import'),tourClose=document.querySelector('#tour-close')
 const tourPresets={
  temel:[{area:'kampus',view:4,name:'9. Sınıf'},{area:'kampus',view:8,name:'Ölçüm ve Metroloji Sergisi'},{area:'kampus',view:7,name:'Tıbbi Fizik Sergisi'},{area:'kampus',view:20,name:'10. Sınıf'}],
  dalga:[{area:'kampus',view:14,name:'Dalga Havuzu'},{area:'vadi',view:6,name:'Fotonik ve Fiber Optik'},{area:'vadi',view:7,name:'Deprem Sergisi'},{area:'park',view:1,name:'Fizik Parkı'}],
@@ -767,6 +775,8 @@ function renderTour(jump=false){
  const route=activeRoute()
  if(tourDel)tourDel.hidden=!isCustom||!route.length
  if(tourClear)tourClear.hidden=!isCustom||!route.length
+ if(tourExport)tourExport.hidden=!isCustom||!route.length
+ if(tourImport)tourImport.hidden=!isCustom
  if(!route.length){tourStepEl.textContent='Durak yok · Binaya tıkla ve + Durak de';return}
  tourIdx=((tourIdx%route.length)+route.length)%route.length
  const stop=route[tourIdx]
@@ -816,11 +826,41 @@ if(tourClear)tourClear.onclick=()=>{
  try{localStorage.setItem('campus.tour.custom','[]')}catch{}
  renderTour(false)
 }
+if(tourExport)tourExport.onclick=()=>{
+ if(!customTour.length)return
+ const blob=new Blob([JSON.stringify(customTour,null,2)],{type:'application/json'})
+ const url=URL.createObjectURL(blob)
+ const a=document.createElement('a')
+ a.href=url;a.download='ozel-ders-rotam.json'
+ document.body.append(a);a.click();a.remove()
+ setTimeout(()=>URL.revokeObjectURL(url),1000)
+ showToast('Özel rota dışa aktarıldı')
+}
+if(tourImport)tourImport.onclick=()=>{
+ const inp=document.createElement('input')
+ inp.type='file';inp.accept='application/json,.json'
+ inp.onchange=async()=>{
+  const f=inp.files?.[0];if(!f)return
+  try{
+   const parsed=JSON.parse(await f.text())
+   if(!Array.isArray(parsed))throw new Error('Geçersiz biçim')
+   const clean=parsed.filter(s=>s&&['kampus','vadi','park'].includes(s.area)&&Number.isFinite(Number(s.view)))
+    .map(s=>({area:s.area,view:Number(s.view),name:String(s.name||'Durak').slice(0,80)}))
+   if(!clean.length)throw new Error('Boş rota')
+   customTour=clean
+   try{localStorage.setItem('campus.tour.custom',JSON.stringify(customTour))}catch{}
+   if(tourPreset)tourPreset.value='ozel'
+   tourIdx=0;renderTour(true)
+   showToast(clean.length+' duraklı rota yüklendi')
+  }catch{showToast('Geçerli bir rota JSON dosyası seçin')}
+ }
+ inp.click()
+}
 const navKeys=new Set(),navFwd=new T.Vector3(),navRight=new T.Vector3(),navDelta=new T.Vector3()
 const navCodes=new Set(['KeyW','KeyA','KeyS','KeyD','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','ShiftLeft','ShiftRight'])
-window.addEventListener('keyup',e=>{navKeys.delete(e.code)})
-window.addEventListener('blur',()=>{navKeys.clear()})
-document.addEventListener('visibilitychange',()=>{if(document.hidden)navKeys.clear()})
+window.addEventListener('keyup',e=>{navKeys.delete(e.code)},{signal})
+window.addEventListener('blur',()=>{navKeys.clear()},{signal})
+document.addEventListener('visibilitychange',()=>{if(document.hidden)navKeys.clear()},{signal})
 // Toast feedback helper
 const toastEl=document.querySelector('#campus-toast')
 let toastTimer=0
@@ -830,6 +870,7 @@ function showToast(msg){
  clearTimeout(toastTimer)
  toastTimer=setTimeout(()=>{toastEl.hidden=true},2400)
 }
+window.addEventListener('campus-toast',e=>{if(e.detail)showToast(String(e.detail))},{signal})
 // Board / Projection Mode (H)
 const boardToggle=document.querySelector('#board-toggle'),boardExit=document.querySelector('#board-exit')
 function toggleBoardMode(force){
@@ -881,14 +922,21 @@ const questDefs={
   {id:'v3',label:'Fotonik ve Fiber Optik Sergisi',area:'vadi',view:6},
   {id:'v4',label:'Füzyon ve Plazma Fiziği Sergisi',area:'vadi',view:8}
  ],
- park:[
-  {id:'p1',label:(names[0]||'Foucault sarkacı')+' düzeneğini aç',area:'park',view:1},
-  {id:'p2',label:(names[1]||'Newton beşiği')+' düzeneğini aç',area:'park',view:2},
-  {id:'p3',label:(names[2]||'Prizma ve tayf')+' düzeneğini aç',area:'park',view:3}
+ park:names.map((n,idx)=>({id:'p'+(idx+1),label:n+' mini hedefini tamamla',area:'park',view:idx+1,parkIdx:idx})),
+ siniflar:[
+  {id:'s9',label:'9. Sınıf binasını ziyaret et',area:'kampus',view:4},
+  {id:'s10',label:'10. Sınıf binasını ziyaret et',area:'kampus',view:20},
+  {id:'s11',label:'11. Sınıf binasını ziyaret et',area:'kampus',view:18},
+  {id:'s12',label:'12. Sınıf binasını ziyaret et',area:'kampus',view:19},
+  {id:'sac',label:'Akustik ve Ses Fiziği Sergisini gez',area:'kampus',view:14,expo:'acoustics'}
  ]
 }
 let questDone=new Set()
 try{questDone=new Set(JSON.parse(localStorage.getItem(QUEST_KEY)||'[]'))}catch{}
+try{
+ const pDone=JSON.parse(localStorage.getItem('campus.park.done')||'[]')
+ if(Array.isArray(pDone))pDone.forEach(idx=>questDone.add('p'+(idx+1)))
+}catch{}
 function saveQuests(){try{localStorage.setItem(QUEST_KEY,JSON.stringify([...questDone]))}catch{}}
 function renderQuests(){
  if(!questStepsEl)return
@@ -908,7 +956,8 @@ function renderQuests(){
    const btn=document.createElement('button')
    btn.type='button';btn.textContent='Git →'
    btn.onclick=()=>{
-    if(st.area==='park')navigate('park/'+slugs[(st.view||1)-1])
+    if(st.expo){selectBuilding('kampus',14);visit(st.expo)}
+    else if(st.area==='park')navigate('park/'+slugs[(st.view||1)-1])
     else selectBuilding(st.area,st.view)
    }
    li.append(btn)
@@ -917,18 +966,33 @@ function renderQuests(){
  }
  if(questProgEl)questProgEl.textContent=doneCount===steps.length?'★ Görev tamamlandı!':doneCount+'/'+steps.length+' adım tamam'
 }
+function markQuestStep(steps,st){
+ if(questDone.has(st.id))return
+ questDone.add(st.id);saveQuests();renderQuests()
+ const allDone=steps.every(x=>questDone.has(x.id))
+ showToast(allDone?'★ Keşif görevi tamamlandı!':'✓ Görev adımı: '+st.label)
+}
 function checkQuestProgress(area,view){
  if(!area||!view)return
  for(const steps of Object.values(questDefs)){
   for(const st of steps){
-   if(st.area===area&&st.view===view&&!questDone.has(st.id)){
-    questDone.add(st.id);saveQuests();renderQuests()
-    const allDone=steps.every(x=>questDone.has(x.id))
-    showToast(allDone?'★ Keşif görevi tamamlandı!':'✓ Görev adımı: '+st.label)
-   }
+   if(st.parkIdx!=null||st.expo)continue
+   if(st.area===area&&st.view===view)markQuestStep(steps,st)
   }
  }
 }
+window.addEventListener('campus-park-done',e=>{
+ const idx=Number(e.detail)
+ const st=questDefs.park.find(x=>x.parkIdx===idx)
+ if(st)markQuestStep(questDefs.park,st)
+},{signal})
+window.addEventListener('campus-expo-progress',()=>{
+ const sum=expoPassportSummary().byHall
+ if(sum.acoustics?.done>0){
+  const st=questDefs.siniflar.find(x=>x.expo==='acoustics')
+  if(st)markQuestStep(questDefs.siniflar,st)
+ }
+},{signal})
 if(questToggle)questToggle.onclick=()=>{
  const opening=questBox.hidden
  questBox.hidden=!opening
@@ -973,16 +1037,18 @@ window.addEventListener('keydown',e=>{
  else if(e.key==='2')selectBuilding('kampus',20)
  else if(e.key==='3')selectBuilding('kampus',18)
  else if(e.key==='4')selectBuilding('kampus',19)
-})
+},{signal})
 window.addEventListener('campus-pause',e=>{
  campusPaused=Boolean(e.detail)
  if(!campusPaused){lastTick=0;dirty=true}
-})
+},{signal})
+const PBR_MAPS=['map','normalMap','roughnessMap','metalnessMap','aoMap','alphaMap','emissiveMap','bumpMap','lightMap','envMap']
 function disposeCampus(){
  if(disposed)return
  disposed=true
+ ac.abort()
  cancelAnimationFrame(rafId)
- walker.stop()
+ walker.dispose?.()
  experiment.dispose?.()
  shaded.dispose?.()
  disposeMaterials()
@@ -990,7 +1056,11 @@ function disposeCampus(){
   if(o.isMesh||o.isInstancedMesh){
    o.geometry?.dispose?.()
    const ms=Array.isArray(o.material)?o.material:[o.material]
-   for(const m of ms){m?.map?.dispose?.();m?.dispose?.()}
+   for(const m of ms){
+    if(!m)continue
+    for(const k of PBR_MAPS)m[k]?.dispose?.()
+    m.dispose?.()
+   }
   }
  })
  sky.material.uniforms.panorama.value?.dispose?.()
@@ -998,8 +1068,8 @@ function disposeCampus(){
  renderer.dispose?.()
  renderer.forceContextLoss?.()
 }
-window.addEventListener('campus-dispose',disposeCampus)
-window.addEventListener('pagehide',disposeCampus)
+window.addEventListener('campus-dispose',disposeCampus,{signal})
+window.addEventListener('pagehide',disposeCampus,{signal})
 let lastAmbient=0,lastTick=0
 function tick(now){
  if(disposed)return

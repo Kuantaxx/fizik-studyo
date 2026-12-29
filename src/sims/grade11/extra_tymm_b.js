@@ -1134,12 +1134,62 @@ export const GRADE11_EXTRA_B = [
       const botX = scrX - tx * halfH;
       const botY = -ty * halfH;
 
-      // Light rays from source to screen using lab.drawLightRay
-      for (const u of [-0.82, -0.41, 0, 0.41, 0.82]) {
-        const hitX = scrX + tx * halfH * u;
-        const hitY = ty * halfH * u;
-        lab.drawLightRay(srcX, 0, hitX, hitY, { color: PALETTE.amber, chevron: u === 0 });
+      // Subtle constant-flux spherical wavefront reference arcs (r = 1 m and r = 2 m)
+      ctx.save();
+      ctx.setLineDash([4, 5]);
+      ctx.lineWidth = 1.2;
+      for (const rM of [1, 2]) {
+        const rPx = rM * distanceScale * lab.scale;
+        const pC = lab.toScreen(srcX, 0);
+        ctx.strokeStyle = lab.isDark ? 'rgba(251,191,36,0.22)' : 'rgba(180,83,9,0.22)';
+        ctx.beginPath();
+        ctx.arc(pC.x, pC.y, rPx, -Math.PI * 0.30, Math.PI * 0.30);
+        ctx.stroke();
+        ctx.fillStyle = lab.isDark ? 'rgba(253,224,71,0.65)' : 'rgba(146,64,14,0.72)';
+        ctx.font = '600 9px "JetBrains Mono", monospace';
+        ctx.textAlign = 'center';
+        ctx.fillText(`r=${rM} m`, pC.x + rPx * Math.cos(0.46), pC.y - rPx * Math.sin(0.46) - 4);
       }
+      ctx.restore();
+
+      // Isotropic fixed-angle rays from source (total emitted flux Φ stays constant as d changes)
+      let hitCount = 0;
+      const totalRays = 13;
+      for (let i = 0; i < totalRays; i++) {
+        const deg = -48 + (i * 96) / (totalRays - 1);
+        const a = deg2rad(deg);
+        const dx = Math.cos(a);
+        const dy = Math.sin(a);
+        // Ray–segment intersection with tilted screen (bot -> top)
+        const sDx = topX - botX;
+        const sDy = topY - botY;
+        const denom = dx * sDy - dy * sDx;
+        let hitT = null;
+        if (Math.abs(denom) > 1e-6) {
+          const rx = botX - srcX;
+          const ry = botY - 0;
+          const tHit = (rx * sDy - ry * sDx) / denom;
+          const uHit = (rx * dy - ry * dx) / denom;
+          if (tHit > 0 && uHit >= 0 && uHit <= 1) hitT = tHit;
+        }
+        if (hitT !== null) {
+          hitCount++;
+          lab.drawLightRay(srcX, 0, srcX + dx * hitT, dy * hitT, {
+            color: PALETTE.amber,
+            chevron: i === Math.floor(totalRays / 2)
+          });
+        } else {
+          const farT = Math.max(4.6, (scrX - srcX) + 1.2);
+          ctx.save();
+          ctx.globalAlpha = 0.24;
+          lab.drawLightRay(srcX, 0, srcX + dx * farT, dy * farT, {
+            color: PALETTE.amber,
+            chevron: false
+          });
+          ctx.restore();
+        }
+      }
+      lab.queueLabel(`Φ sabit · Perdeye düşen: ${hitCount}/${totalRays} ışın`, (srcX + Math.min(scrX, srcX + 5.2)) * 0.5, 2.55, { color: PALETTE.amber });
 
       // Photorealistic incandescent point light source at (srcX, 0)
       const bulbBright = clamp(st.I / 320, 0.2, 1.25);
@@ -1284,7 +1334,18 @@ export const GRADE11_EXTRA_B = [
     ],
     controls: [
       {
+        id: 'viewMode',
+        type: 'select',
+        label: 'İnceleme Modu',
+        default: 'single',
+        options: [
+          { value: 'single', label: 'Tek Ayna (Adım Adım)' },
+          { value: 'compare', label: 'Çukur vs. Tümsek (Karşılaştır)' }
+        ]
+      },
+      {
         id: 'mirrorType',
+        visibleWhen: st => (st.viewMode || 'single') === 'single',
         type: 'select',
         label: 'Ayna Türü',
         default: 'concave',
@@ -1298,20 +1359,22 @@ export const GRADE11_EXTRA_B = [
         id: 'rayMode',
         type: 'select',
         label: 'Özel Işın',
-        default: 'all',
+        default: 'parallel',
         options: [
-          { value: 'all', label: 'Tümü' },
-          { value: 'parallel', label: '1. Paralel' },
-          { value: 'focus', label: '2. Odak' },
-          { value: 'center', label: '3. Merkez' },
-          { value: 'vertex', label: '4. Tepe Noktası' }
+          { value: 'parallel', label: '1. Paralel Işın' },
+          { value: 'focus', label: '2. Odak Işını' },
+          { value: 'center', label: '3. Merkez Işını' },
+          { value: 'vertex', label: '4. Tepe Noktası Işını' },
+          { value: 'all', label: 'Tümü (4 Işın)' }
         ]
       }
     ],
     presets: [
-      { label: 'Çukur – Tümü', values: { mirrorType: 'concave', fMag: 1.8, rayMode: 'all' } },
-      { label: 'Tümsek – Tümü', values: { mirrorType: 'convex', fMag: 1.8, rayMode: 'all' } },
-      { label: 'Paralel Işın', values: { mirrorType: 'concave', fMag: 2.0, rayMode: 'parallel' } }
+      { label: 'Çukur · Paralel', values: { viewMode: 'single', mirrorType: 'concave', fMag: 1.8, rayMode: 'parallel' } },
+      { label: 'Tümsek · Paralel', values: { viewMode: 'single', mirrorType: 'convex', fMag: 1.8, rayMode: 'parallel' } },
+      { label: 'Çukur vs. Tümsek', values: { viewMode: 'compare', fMag: 1.8, rayMode: 'parallel' } },
+      { label: 'Çukur · Odak', values: { viewMode: 'single', mirrorType: 'concave', fMag: 1.8, rayMode: 'focus' } },
+      { label: 'Çukur · Merkez', values: { viewMode: 'single', mirrorType: 'concave', fMag: 1.8, rayMode: 'center' } }
     ],
     probe: {
       question: 'Eğrilik yarıçapı R = 40 cm olan bir çukur aynanın asal eksenine paralel gelen ışın, aynadan yansıdıktan sonra tepe noktasından kaç cm uzakta asal ekseni keser?',
@@ -1337,6 +1400,74 @@ export const GRADE11_EXTRA_B = [
       const focus = isConcave ? -f : f;
       const halfAperture = 1.6;
       const housingScale = clamp(lab.scale * 0.023, 0.44, 1);
+      const activeRay = st.rayMode || 'parallel';
+      const colors = { parallel: PALETTE.red, focus: PALETTE.emerald, center: PALETTE.amber, vertex: PALETTE.violet };
+
+      // Side-by-side (top/bottom) TYMM Comparison Mode: Concave vs. Convex with identical |f| & active ray
+      if ((st.viewMode || 'single') === 'compare') {
+        const drawMirrorBand = (yOff, bandConcave, title) => {
+          const bFocus = bandConcave ? -f : f;
+          const bHalf = 1.05;
+          const bFx = bandConcave ? -f : f;
+          const bMx = bandConcave ? -R : R;
+          const pL = lab.toScreen(-5.8, yOff);
+          const pR = lab.toScreen(5.8, yOff);
+          ctx.save();
+          ctx.strokeStyle = c.axis;
+          ctx.lineWidth = 1.3;
+          ctx.setLineDash([6, 4]);
+          ctx.beginPath(); ctx.moveTo(pL.x, pL.y); ctx.lineTo(pR.x, pR.y); ctx.stroke();
+          ctx.restore();
+          const pts = Array.from({ length: 25 }, (_, i) => {
+            const dy = -bHalf + 2 * bHalf * i / 24;
+            return lab.toScreen(sphericalMirrorSurface(bFocus, dy), yOff + dy);
+          });
+          ctx.save();
+          ctx.lineCap = 'round';
+          for (const [off, th, col] of [[5, 8.5, '#304652'], [2, 5, '#83a8b6'], [0, 2.2, '#e2faff']]) {
+            ctx.beginPath();
+            pts.forEach((pt, idx) => idx === 0 ? ctx.moveTo(pt.x + off, pt.y) : ctx.lineTo(pt.x + off, pt.y));
+            ctx.lineWidth = th; ctx.strokeStyle = col; ctx.stroke();
+          }
+          ctx.restore();
+          for (const [px, lbl, col] of [[bFx, 'F', PALETTE.cyan], [bMx, 'M', PALETTE.amber], [0, 'T', PALETTE.emerald]]) {
+            const sp = lab.toScreen(px, yOff);
+            ctx.save();
+            ctx.fillStyle = col;
+            ctx.beginPath(); ctx.arc(sp.x, sp.y, 4.2, 0, Math.PI * 2); ctx.fill();
+            ctx.restore();
+            lab.queueLabel(lbl, px, yOff - 0.30, { color: col, size: 10.5, bold: true });
+          }
+          const rayFilter = activeRay === 'all' ? 'parallel' : activeRay;
+          for (const { id, start, hit, end, extension } of sphericalMirrorRays(bFocus)) {
+            if (activeRay !== 'all' && id !== rayFilter) continue;
+            const col = colors[id];
+            const sc = 0.68;
+            const sPt = [start[0], start[1] * sc];
+            const hPt = [hit[0], hit[1] * sc];
+            const ePt = [end[0], end[1] * sc];
+            const sClip = clipRaySeg(...hPt, ...sPt, -5.6, 5.6, -1.15, 1.15);
+            const eClip = clipRaySeg(...hPt, ...ePt, -5.6, 5.6, -1.15, 1.15);
+            lab.drawLightRay(sClip.x, yOff + sClip.y, hPt[0], yOff + hPt[1], { color: col, chevron: true });
+            lab.drawLightRay(hPt[0], yOff + hPt[1], eClip.x, yOff + eClip.y, { color: col, chevron: true });
+            if (extension) lab.drawLightRay(hPt[0], yOff + hPt[1], extension[0], yOff + extension[1] * sc, { color: col, dashed: true });
+          }
+          lab.queueLabel(title, -4.3, yOff + 1.08, { color: bandConcave ? PALETTE.emerald : PALETTE.cyan, size: 11.5, bold: true });
+        };
+        const dL = lab.toScreen(-5.9, 0);
+        const dR = lab.toScreen(5.9, 0);
+        ctx.save();
+        ctx.strokeStyle = lab.isDark ? 'rgba(148,163,184,0.28)' : 'rgba(71,85,105,0.28)';
+        ctx.lineWidth = 1.2;
+        ctx.beginPath(); ctx.moveTo(dL.x, dL.y); ctx.lineTo(dR.x, dR.y); ctx.stroke();
+        ctx.restore();
+        drawMirrorBand(1.42, true, 'Çukur Ayna (Yakınsak · Gerçek Odak)');
+        drawMirrorBand(-1.42, false, 'Tümsek Ayna (Iraksak · Sanal Odak)');
+        lab.queueLabel('Karşılaştırma: Her ikisinde de normal M’den geçer · Çukur toplar, tümsek dağıtır', 0, 2.75, {
+          color: PALETTE.amber, center: true, size: 11.5, bold: true
+        });
+        return;
+      }
 
       // Graduated optical bench rail + end-stop bumpers, leveling feet & mirror top/bottom gimbal clamps
       lab.drawLabBench(-2.6, -6.0, 6.0, { thickness: 0.34, ticks: true });
@@ -1447,17 +1578,43 @@ export const GRADE11_EXTRA_B = [
       ctx.restore();
       lab.queueLabel(`R = 2f = ${fmt(R, 1)} m`, mx * 0.5, brY - 0.30, { color: PALETTE.amber, size: 11 });
 
-      const colors = { parallel: PALETTE.red, focus: PALETTE.emerald, center: PALETTE.amber, vertex: PALETTE.violet };
       for (const { id, start, hit, end, extension } of sphericalMirrorRays(focus)) {
-        if (st.rayMode !== 'all' && st.rayMode !== id) continue;
+        if (activeRay !== 'all' && activeRay !== id) continue;
         const color = colors[id];
         const startClipped = clipRaySeg(...hit, ...start, -5.8, 5.8, -2.55, 2.75);
         const endClipped = clipRaySeg(...hit, ...end, -5.8, 5.8, -2.55, 2.75);
         const aim = Math.atan2(hit[1] - startClipped.y, hit[0] - startClipped.x);
+        if (activeRay !== 'all' && id !== 'center' && id !== 'vertex') {
+          const pMHit = lab.toScreen(mx, 0);
+          const pH = lab.toScreen(hit[0], hit[1]);
+          ctx.save();
+          ctx.strokeStyle = lab.isDark ? 'rgba(245, 158, 11, 0.55)' : 'rgba(180, 83, 9, 0.55)';
+          ctx.lineWidth = 1.25;
+          ctx.setLineDash([4, 4]);
+          ctx.beginPath(); ctx.moveTo(pMHit.x, pMHit.y); ctx.lineTo(pH.x, pH.y); ctx.stroke();
+          ctx.restore();
+          lab.queueLabel('Normal (M)', (mx + hit[0]) * 0.5, hit[1] * 0.5 + 0.22, { color: PALETTE.amber, size: 10 });
+        }
         lab.drawLightRay(startClipped.x, startClipped.y, ...hit, { color, chevron: true });
         lab.drawLightRay(...hit, endClipped.x, endClipped.y, { color, chevron: true });
         lab.drawLaserHousing(startClipped.x, startClipped.y, aim, color, housingScale);
         if (extension) lab.drawLightRay(...hit, ...extension, { color, dashed: true });
+      }
+
+      const stageNote = {
+        parallel: isConcave ? '1. Paralel Işın · Çukur aynada odaktan geçer' : '1. Paralel Işın · Tümsek aynada uzantısı odaktan geçer',
+        focus: '2. Odak Işını · Asal eksene paralel yansır',
+        center: '3. Merkez Işını · Kendi üzerinden geri yansır',
+        vertex: '4. Tepe Noktası Işını · Eşit açıyla simetrik yansır',
+        all: 'Karşılaştırma Modu · 4 Özel Işın'
+      }[activeRay];
+      if (stageNote) {
+        lab.queueLabel(stageNote, 0, 2.65, {
+          color: colors[activeRay] || PALETTE.cyan,
+          center: true,
+          size: 12,
+          bold: true
+        });
       }
 
       // Direct drag handle on focal point F to adjust focal length f
@@ -1476,7 +1633,7 @@ export const GRADE11_EXTRA_B = [
         focus: ['2. Odak', 'Asal eksene paralel yansır'],
         center: ['3. Merkez', 'Kendi üzerinden geri yansır'],
         vertex: ['4. Tepe Noktası', 'Eşit açıyla simetrik yansır']
-      }[st.rayMode || 'all'] || ['Tümü (4 Işın)', 'Tüm özel ışınlar'];
+      }[st.rayMode || 'parallel'] || ['1. Paralel', isConcave ? 'Gerçek odaktan geçer' : 'Sanal odaktan dağılır'];
       return {
         metrics: [
           { label: 'Odak Uzaklığı', value: fmt(fSigned, 2), unit: 'm' },
@@ -1914,7 +2071,7 @@ export const GRADE11_EXTRA_B = [
       st.pulseT = ((st.pulseT || 0) + dt * 0.65) % 1000;
     },
     render2D(lab, st) {
-      lab.setView(-0.25, 0, 13.7, '', 6);
+      lab.setView(-0.25, 0, 11.8, '', 5.1);
       lab.drawStudioBay({ mode: 'optics' });
       const ctx = lab.ctx;
       const xStart = -3.8;
@@ -2335,14 +2492,28 @@ export const GRADE11_EXTRA_B = [
           { value: 'concave', label: 'Kalın Kenarlı' }
         ]
       },
+      {
+        id: 'rayStep',
+        type: 'select',
+        label: 'Işın Adımı',
+        default: 'ray1',
+        options: [
+          { value: 'ray1', label: '1. Işın (Paralel → F)' },
+          { value: 'ray2', label: '2. Işın (Optik Merkez O)' },
+          { value: 'two', label: '2 Temel Işın (Kesişim)' },
+          { value: 'three', label: '3 Özel Işın (Doğrulama)' },
+          { value: 'none', label: 'Yalnızca Deney (Işınsız)' }
+        ]
+      },
       { id: 'fMag', label: 'Odak Uzaklığı', min: 1.0, max: 2.8, step: 0.2, default: 1.8, unit: 'm' },
       { id: 'dObj', label: 'Cisim Uzaklığı', min: 0.6, max: 5.2, step: 0.1, default: 1.1, unit: 'm' },
-      { id: 'hObj', label: 'Cisim Boyu', min: 0.5, max: 1.6, step: 0.1, default: 0.9, unit: 'm' }
+      { id: 'hObj', label: 'Cisim Boyu', min: 0.5, max: 1.6, step: 0.1, default: 0.9, unit: 'm' },
+      { id: 'dScreen', label: 'Perde Konumu', min: 0.8, max: 6.0, step: 0.1, default: 2.7, unit: 'm' }
     ],
     presets: [
-      { label: 'Büyüteç', values: { lensType: 'convex', fMag: 1.8, dObj: 1.1, hObj: 0.9 } },
-      { label: 'Gerçek Ters', values: { lensType: 'convex', fMag: 1.6, dObj: 4.0, hObj: 1.2 } },
-      { label: 'Kalın Kenarlı', values: { lensType: 'concave', fMag: 1.8, dObj: 3.0, hObj: 1.2 } }
+      { label: 'Büyüteç', values: { lensType: 'convex', fMag: 1.8, dObj: 1.1, hObj: 0.9, rayStep: 'two' } },
+      { label: 'Gerçek Ters', values: { lensType: 'convex', fMag: 1.6, dObj: 4.0, hObj: 1.2, dScreen: 2.7, rayStep: 'two' } },
+      { label: 'Kalın Kenarlı', values: { lensType: 'concave', fMag: 1.8, dObj: 3.0, hObj: 1.2, rayStep: 'two' } }
     ],
     probe: {
       question: 'Odak uzaklığı f = 15 cm olan ince kenarlı bir merceği büyüteç olarak kullanmak için cisim merceğe hangi mesafede tutulmalıdır?',
@@ -2387,7 +2558,7 @@ export const GRADE11_EXTRA_B = [
         const major = i % 4 === 0;
         ctx.moveTo(p.x, p.y + 2);
         ctx.lineTo(p.x, p.y - (major ? 8 : 3));
-        if (major) {
+        if (major && i !== 0) {
           ctx.fillStyle = lab.isDark ? '#d7e8df' : '#1e293b';
           ctx.font = '600 10px system-ui';
           ctx.textAlign = 'center';
@@ -2428,35 +2599,41 @@ export const GRADE11_EXTRA_B = [
       lab.drawLaserHousing(lampX, lampY, 0, PALETTE.amber, 0.70);
       drawOpticalArrow(lab, xObj, st.hObj, { color: PALETTE.amber, label: 'Cisim', benchY: -2.95, time: st.t || 0 });
 
-      // 3 Principal Rays using lab.drawLightRay (with clipped virtual extensions)
-      // Ray 1: Parallel to optical axis -> through far focus (convex) or away from near focus (concave)
-      lab.drawLightRay(xObj, st.hObj, 0, st.hObj, { color: PALETTE.red });
-      if (isConvex) {
-        const slope1 = (0 - st.hObj) / (st.fMag - 0);
-        const r1End = clipRaySeg(0, st.hObj, 6.0, st.hObj + slope1 * 6.0, 0, 6.2, -2.9, 3.2);
-        lab.drawLightRay(0, st.hObj, r1End.x, r1End.y, { color: PALETTE.red });
-        if (!sol.atFocus && !sol.isReal) {
-          const vp = clipRaySeg(0, st.hObj, sol.dImg, sol.hImg, -6.2, 0, -2.9, 3.2);
-          lab.drawLightRay(0, st.hObj, vp.x, vp.y, { color: PALETTE.violet, dashed: true });
+      // Progressive Principal Rays controlled by rayStep (zero clutter on open)
+      const rayStep = st.rayStep || 'ray1';
+      const showR1 = rayStep === 'ray1' || rayStep === 'two' || rayStep === 'three';
+      const showR2 = rayStep === 'ray2' || rayStep === 'two' || rayStep === 'three';
+      const showR3 = rayStep === 'three';
+
+      if (showR1) {
+        lab.drawLightRay(xObj, st.hObj, 0, st.hObj, { color: PALETTE.red });
+        if (isConvex) {
+          const slope1 = (0 - st.hObj) / (st.fMag - 0);
+          const r1End = clipRaySeg(0, st.hObj, 6.0, st.hObj + slope1 * 6.0, 0, 6.2, -2.9, 3.2);
+          lab.drawLightRay(0, st.hObj, r1End.x, r1End.y, { color: PALETTE.red });
+          if (!sol.atFocus && !sol.isReal) {
+            const vp = clipRaySeg(0, st.hObj, sol.dImg, sol.hImg, -6.2, 0, -2.9, 3.2);
+            lab.drawLightRay(0, st.hObj, vp.x, vp.y, { color: PALETTE.violet, dashed: true });
+          }
+        } else {
+          const slope1 = (st.hObj - 0) / (0 - -st.fMag);
+          const r1End = clipRaySeg(0, st.hObj, 6.0, st.hObj + slope1 * 6.0, 0, 6.2, -2.9, 3.2);
+          lab.drawLightRay(0, st.hObj, r1End.x, r1End.y, { color: PALETTE.red });
+          lab.drawLightRay(0, st.hObj, -st.fMag, 0, { color: PALETTE.violet, dashed: true });
         }
-      } else {
-        const slope1 = (st.hObj - 0) / (0 - -st.fMag);
-        const r1End = clipRaySeg(0, st.hObj, 6.0, st.hObj + slope1 * 6.0, 0, 6.2, -2.9, 3.2);
-        lab.drawLightRay(0, st.hObj, r1End.x, r1End.y, { color: PALETTE.red });
-        lab.drawLightRay(0, st.hObj, -st.fMag, 0, { color: PALETTE.violet, dashed: true });
       }
 
-      // Ray 2: Through optical center (0, 0) undeviated
-      const slope2 = -st.hObj / st.dObj;
-      const r2End = clipRaySeg(xObj, st.hObj, 6.0, slope2 * 6.0, -6.2, 6.2, -2.9, 3.2);
-      lab.drawLightRay(xObj, st.hObj, r2End.x, r2End.y, { color: PALETTE.emerald });
-      if (!sol.atFocus && !sol.isReal && sol.dImg < xObj) {
-        const vp = clipRaySeg(xObj, st.hObj, sol.dImg, sol.hImg, -6.2, 0, -2.9, 3.2);
-        lab.drawLightRay(xObj, st.hObj, vp.x, vp.y, { color: PALETTE.violet, dashed: true });
+      if (showR2) {
+        const slope2 = -st.hObj / st.dObj;
+        const r2End = clipRaySeg(xObj, st.hObj, 6.0, slope2 * 6.0, -6.2, 6.2, -2.9, 3.2);
+        lab.drawLightRay(xObj, st.hObj, r2End.x, r2End.y, { color: PALETTE.emerald });
+        if (!sol.atFocus && !sol.isReal && sol.dImg < xObj) {
+          const vp = clipRaySeg(xObj, st.hObj, sol.dImg, sol.hImg, -6.2, 0, -2.9, 3.2);
+          lab.drawLightRay(xObj, st.hObj, vp.x, vp.y, { color: PALETTE.violet, dashed: true });
+        }
       }
 
-      // Ray 3: Through near focus -> exits parallel (when well inside lens aperture ±2.7)
-      if (!sol.atFocus && Math.abs(sol.hImg) <= 2.6) {
+      if (showR3 && !sol.atFocus && Math.abs(sol.hImg) <= 2.6) {
         lab.drawLightRay(xObj, st.hObj, 0, sol.hImg, { color: PALETTE.cyan, chevron: false });
         lab.drawLightRay(0, sol.hImg, 6.0, sol.hImg, { color: PALETTE.cyan });
         if (!sol.isReal) {
@@ -2465,20 +2642,62 @@ export const GRADE11_EXTRA_B = [
         }
       }
 
-      // Draw Photorealistic Image candle if finite and within view
+      // Movable frosted-glass lab projection screen on optical bench (right side of lens)
+      const xScr = clamp(st.dScreen ?? 2.7, 0.8, 6.0);
+      const focusErr = (sol.isReal && !sol.atFocus) ? Math.abs(xScr - sol.dImg) : Infinity;
+      const isSharp = focusErr <= 0.25;
+      const scrTop = lab.toScreen(xScr, 1.45);
+      const scrBot = lab.toScreen(xScr, -2.05);
+      drawOpticalBenchMountB(lab, xScr, -2.05, -2.95, { stemW: 6, riderW: 24 });
+      ctx.save();
+      ctx.fillStyle = isSharp ? 'rgba(16, 185, 129, 0.16)' : (lab.isDark ? 'rgba(226, 232, 240, 0.10)' : 'rgba(15, 23, 42, 0.06)');
+      ctx.strokeStyle = isSharp ? PALETTE.emerald : '#94a3b8';
+      ctx.lineWidth = isSharp ? 2.2 : 1.5;
+      ctx.beginPath();
+      ctx.roundRect(scrTop.x - 10, scrTop.y, 20, Math.max(20, scrBot.y - scrTop.y), 3);
+      ctx.fill();
+      ctx.stroke();
+      if (sol.isReal && !sol.atFocus && !isSharp) {
+        const blurR = clamp(6 + focusErr * 9, 6, 26);
+        const pSpot = lab.toScreen(xScr, clamp(sol.hImg * 0.5, -1.7, 1.0));
+        const g = ctx.createRadialGradient(pSpot.x, pSpot.y, 1, pSpot.x, pSpot.y, blurR);
+        g.addColorStop(0, 'rgba(245, 158, 11, 0.45)');
+        g.addColorStop(1, 'rgba(245, 158, 11, 0)');
+        ctx.fillStyle = g;
+        ctx.beginPath(); ctx.arc(pSpot.x, pSpot.y, blurR, 0, Math.PI * 2); ctx.fill();
+      }
+      ctx.restore();
+      lab.queueLabel(
+        sol.isReal && !sol.atFocus
+          ? (isSharp ? 'Perde · Net Odak' : 'Perde · Bulanık')
+          : 'Perde (Düşmez)',
+        xScr, 1.72, { color: isSharp ? PALETTE.emerald : PALETTE.amber, size: 10.5, bold: isSharp }
+      );
+      lab.registerHandle('screen_pos', xScr, -0.35, (wx) => {
+        st.dScreen = Number(clamp(wx, 0.8, 6.0).toFixed(1));
+        if (st.syncUI) st.syncUI();
+      }, { radius: 15, color: isSharp ? PALETTE.emerald : PALETTE.cyan, hint: 'Perdeyi Kaydır' });
+
+      if (!sol.atFocus && !sol.isReal) {
+        const eyeX = Math.min(5.2, Math.max(2.2, st.fMag + 1.0));
+        const pEye = lab.toScreen(eyeX, 0.45);
+        ctx.save();
+        ctx.translate(pEye.x, pEye.y);
+        ctx.fillStyle = lab.isDark ? 'rgba(248,250,252,0.92)' : '#ffffff';
+        ctx.strokeStyle = '#64748b';
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.moveTo(-13, 0); ctx.quadraticCurveTo(1, -10, 14, -4); ctx.quadraticCurveTo(1, 10, -13, 0);
+        ctx.closePath(); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = '#38bdf8';
+        ctx.beginPath(); ctx.arc(-4.5, 0, 4.2, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#09090b';
+        ctx.beginPath(); ctx.arc(-5.5, 0, 2.0, 0, Math.PI * 2); ctx.fill();
+        ctx.restore();
+        lab.queueLabel('Gözlemci', eyeX, -0.15, { color: PALETTE.violet, size: 10.5 });
+      }
+
       if (!sol.atFocus && Math.abs(sol.dImg) <= 6.2 && Math.abs(sol.hImg) <= 3.1) {
-        if (sol.isReal) {
-          const a = lab.toScreen(sol.dImg, 0.22);
-          const b = lab.toScreen(sol.dImg, Math.min(-0.75, sol.hImg - 0.14));
-          ctx.save();
-          ctx.fillStyle = 'rgba(96, 186, 183, 0.16)';
-          ctx.strokeStyle = '#83bbb8';
-          ctx.beginPath();
-          ctx.roundRect(a.x - 12, a.y, 24, b.y - a.y, 3);
-          ctx.fill();
-          ctx.stroke();
-          ctx.restore();
-        }
         drawOpticalArrow(lab, sol.dImg, sol.hImg, {
           color: sol.isReal ? PALETTE.emerald : PALETTE.violet,
           dashed: !sol.isReal,

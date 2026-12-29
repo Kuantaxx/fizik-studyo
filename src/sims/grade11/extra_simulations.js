@@ -236,10 +236,11 @@ export const GRADE11_EXTRA_SIMS = [
 
       // Draw the moving shaft behind an open instrument cage.
       const narrowElev = fw < 540;
-      const sideW = clamp(fw * 0.29, narrowElev ? Math.min(138, fw * 0.36) : 178, 224);
-      const sideX = fx + fw - sideW - 14;
-      const shaftW = clamp(fw * 0.46, narrowElev ? Math.min(196, fw - sideW - 36) : 240, 320);
-      const shaftX = narrowElev ? fx + 12 : fx + fw * 0.42 - shaftW * 0.5;
+      const sideW = clamp(fw * 0.29, narrowElev ? Math.min(134, fw * 0.35) : 178, 224);
+      const sideX = fx + fw - sideW - 10;
+      const leftMargin = narrowElev ? 48 : 12;
+      const shaftW = clamp(fw * 0.46, narrowElev ? Math.min(176, fw - sideW - leftMargin - 18) : 240, 320);
+      const shaftX = narrowElev ? fx + leftMargin : fx + fw * 0.42 - shaftW * 0.5;
       ctx.fillStyle = dark ? '#10242a' : '#c5d3cd';
       ctx.fillRect(shaftX, fy, shaftW, fh);
       ctx.fillStyle = dark ? '#163037' : '#dae5de';
@@ -262,10 +263,10 @@ export const GRADE11_EXTRA_SIMS = [
 
       // Overhead hoistway machine room beam + spinning traction pulley + steel wire cables
       const cabCenterX = shaftX + shaftW * 0.5;
-      const cabW = shaftW - 56;
-      const cabH = clamp(fh * 0.62, 206, 250);
+      const cabW = Math.max(92, shaftW - (narrowElev ? 36 : 56));
+      const cabH = clamp(fh * 0.58, Math.min(148, fh - 54), 250);
       const cabX = cabCenterX - cabW * 0.5;
-      const cabY = fy + fh * 0.56 - cabH * 0.5;
+      const cabY = Math.max(fy + 38, fy + fh * 0.56 - cabH * 0.5);
 
       studioArt.surface(ctx,'alloy',shaftX,fy,shaftW,fh,.42);
       for(const x of [shaftX+12,shaftX+shaftW-18]){
@@ -397,17 +398,19 @@ export const GRADE11_EXTRA_SIMS = [
       }
 
       // Left-of-shaft kinematic motion (v) & acceleration (a) vector column
-      const kinX = shaftX - 38;
+      const kinX = Math.max(fx + 26, shaftX - (narrowElev ? 22 : 38));
+      const kinOff = narrowElev ? 11 : 18;
       const kinMidY = cabY + cabH * 0.5;
       if (lab.showVectors !== false) {
         const vDir = moveUp ? -1 : 1;
-        drawArrowPx(ctx, kinX - 18, kinMidY - vDir * 24, kinX - 18, kinMidY + vDir * 28, PALETTE.emerald, 3.0, 8.5, { outline: true });
-        drawPill(ctx, kinX - 18, kinMidY + vDir * 42, 'v⃗', PALETTE.emerald, dark, { fontSize: 10, height: 18, padX: 5 });
+        const vSpan = Math.min(26, cabH * 0.20);
+        drawArrowPx(ctx, kinX - kinOff, kinMidY - vDir * vSpan, kinX - kinOff, kinMidY + vDir * vSpan, PALETTE.emerald, 3.0, 8.5, { outline: true });
+        drawPill(ctx, kinX - kinOff, clamp(kinMidY + vDir * (vSpan + 14), fy + 16, fy + fh - 16), 'v⃗', PALETTE.emerald, dark, { fontSize: 10, height: 18, padX: 5 });
         if (Math.abs(st.a) > 0.08) {
           const aDir = st.a > 0 ? -1 : 1;
-          const aLen = clamp(Math.abs(st.a) * 5.2, 14, 46);
-          drawArrowPx(ctx, kinX + 12, kinMidY, kinX + 12, kinMidY + aDir * aLen, PALETTE.amber, 3.0, 8.5, { outline: true });
-          drawPill(ctx, kinX + 12, kinMidY + aDir * (aLen + 14), 'a⃗', PALETTE.amber, dark, { fontSize: 10, height: 18, padX: 5 });
+          const aLen = clamp(Math.abs(st.a) * 5.2, 12, Math.min(46, cabH * 0.28));
+          drawArrowPx(ctx, kinX + kinOff * 0.7, kinMidY, kinX + kinOff * 0.7, kinMidY + aDir * aLen, PALETTE.amber, 3.0, 8.5, { outline: true });
+          drawPill(ctx, kinX + kinOff * 0.7, clamp(kinMidY + aDir * (aLen + 14), fy + 16, fy + fh - 16), 'a⃗', PALETTE.amber, dark, { fontSize: 10, height: 18, padX: 5 });
         }
         // Free-body vectors on floor block (mg down vs N up)
         const fSc = 42 / Math.max(200, realWeight);
@@ -418,8 +421,15 @@ export const GRADE11_EXTRA_SIMS = [
         if (nL > 4) drawArrowPx(ctx, bxC - 6, byC, bxC - 6, byC - nL, PALETTE.emerald, 2.6, 7, { outline: true });
       }
 
-      // Right recessed digital studio telemetry stack
-      drawDigitalMeter(ctx, sideX, fy + 16, sideW, 74, {
+      // Right recessed digital studio telemetry stack (scales cleanly on narrow/short split & mobile)
+      const stackGap = fh < 250 ? 6 : 12;
+      const stackTop = fy + (fh < 250 ? 8 : 16);
+      const availStackH = fh - (fh < 250 ? 16 : 32);
+      const m1H = Math.min(74, Math.max(54, Math.floor((availStackH - stackGap * 2) * 0.35)));
+      const m2H = Math.min(66, Math.max(50, Math.floor((availStackH - stackGap * 2) * 0.31)));
+      const c3Y = stackTop + m1H + stackGap + m2H + stackGap;
+      const c3H = Math.min(74, Math.max(46, fy + fh - 8 - c3Y));
+      drawDigitalMeter(ctx, sideX, stackTop, sideW, m1H, {
         title: 'GÖRÜNÜR AĞIRLIK',
         value: fmt(apparentWeight, 0),
         unit: 'N',
@@ -428,7 +438,7 @@ export const GRADE11_EXTRA_SIMS = [
         dark,
         radius: 9
       });
-      drawDigitalMeter(ctx, sideX, fy + 102, sideW, 66, {
+      drawDigitalMeter(ctx, sideX, stackTop + m1H + stackGap, sideW, m2H, {
         title: 'GERÇEK AĞIRLIK',
         value: fmt(realWeight, 0),
         unit: 'N',
@@ -437,14 +447,14 @@ export const GRADE11_EXTRA_SIMS = [
         dark,
         radius: 9
       });
-      drawCard(ctx, sideX, fy + 180, sideW, 74, dark, { title: 'Ölçüm karşılaştırması', accent: stColor, radius: 10 });
-      ctx.font = '700 10.6px "JetBrains Mono", monospace';
+      drawCard(ctx, sideX, c3Y, sideW, c3H, dark, { title: 'Ölçüm karşılaştırması', accent: stColor, radius: 10 });
+      ctx.font = '700 10.2px "JetBrains Mono", monospace';
       ctx.fillStyle = dark ? '#e2e8f0' : '#0f172a';
       ctx.textAlign = 'center';
-      ctx.fillText('Baskül ve ağırlık', sideX + sideW * 0.5, fy + 218);
-      ctx.font = '600 9.4px "Outfit", sans-serif';
+      ctx.fillText('Baskül ve ağırlık', sideX + sideW * 0.5, c3Y + Math.min(36, c3H * 0.52), sideW - 14);
+      ctx.font = '600 9.2px "Outfit", sans-serif';
       ctx.fillStyle = toneColor(stColor, dark);
-      ctx.fillText(stateText, sideX + sideW * 0.5, fy + 240);
+      ctx.fillText(stateText, sideX + sideW * 0.5, c3Y + Math.min(56, c3H - 10), sideW - 14);
 
       ctx.restore();
       ctx.save();
@@ -1382,14 +1392,15 @@ export const GRADE11_EXTRA_SIMS = [
         ctx.fillStyle = '#fde047';
         for (let wx = 0; wx < 3; wx++) ctx.fillRect(plX + 33 + wx * 15, gndY - 36, 9, 11);
       }
-      const narrowGrid = fw < 540;
+      const pTUpPre = lab.toScreen(-3.75, -1.85);
+      const narrowGrid = lab.width < 680 || fw < 660 || (pTUpPre.x - (plX + 46)) < 120;
       ctx.font = narrowGrid ? '700 8.5px "Outfit", sans-serif' : '700 10.6px "Outfit", sans-serif';
       ctx.fillStyle = '#f8fafc';
       ctx.textAlign = 'center';
-      ctx.fillText('SANTRAL', narrowGrid ? plX + 32 : plX + 46, gndY + 15);
+      ctx.fillText('SANTRAL', narrowGrid ? plX + 26 : plX + 46, gndY + 15);
       ctx.font = narrowGrid ? '600 8.2px "JetBrains Mono", monospace' : '600 10px "JetBrains Mono", monospace';
       ctx.fillStyle = '#fde68a';
-      ctx.fillText(narrowGrid ? `${st.P_plant}MW` : `${st.P_plant} MW · 10 kV`, narrowGrid ? plX + 32 : plX + 46, gndY + 27);
+      ctx.fillText(narrowGrid ? `${st.P_plant}MW` : `${st.P_plant} MW · 10 kV`, narrowGrid ? plX + 26 : plX + 46, gndY + 27);
 
       // 2) Step-Up (left) & Step-Down (right) Substation Transformers using LabCanvas2D iron cores
       const tUpXW = -3.75, tDnXW = 3.55;
@@ -2418,12 +2429,14 @@ export const GRADE11_EXTRA_SIMS = [
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
         if (blurSpread > 0.2) {
-          ctx.fillStyle = isSharp ? PALETTE.emerald : (dark ? 'rgba(251, 191, 36, 0.20)' : 'rgba(217, 119, 6, 0.22)');
+          ctx.fillStyle = isSharp ? PALETTE.emerald : (dark ? '#fbbf24' : '#d97706');
+          ctx.globalAlpha = 0.20;
           for (let k = 0; k < 8; k++) {
             const a = (k * Math.PI) / 4;
             ctx.fillText('E', Math.cos(a) * blurSpread, Math.sin(a) * blurSpread);
           }
-          ctx.fillStyle = dark ? 'rgba(251, 191, 36, 0.48)' : 'rgba(180, 83, 9, 0.48)';
+          ctx.fillStyle = dark ? '#fbbf24' : '#b45309';
+          ctx.globalAlpha = 0.65;
           ctx.fillText('E', 0, 0);
         } else {
           ctx.fillStyle = dark ? '#34d399' : '#047857';

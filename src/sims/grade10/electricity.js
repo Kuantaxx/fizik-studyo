@@ -325,7 +325,7 @@ export const GRADE10_ELECTRICITY = [
       const usableW = lab.width - lab.insets.left - lab.insets.right;
       const usableH = lab.height - lab.insets.top - lab.insets.bottom;
       const stacked = usableW / Math.max(1, usableH) < 1.15;
-      lab.setView(0, 0, stacked ? 6.65 : 13.6, '', stacked ? 9.7 : 4.5);
+      lab.setView(0, 0, stacked ? 6.0 : 11.4, '', stacked ? 8.6 : 3.9);
       lab.drawStudioBay({ mode: 'em' });
       const { ctx, colors } = lab;
       const water = lab.isDark ? '#67e8f9' : '#075985';

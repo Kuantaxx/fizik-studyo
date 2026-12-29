@@ -1208,21 +1208,111 @@ export function createTymmEnrichmentRig3DB(sim) {
       const steel = pbrMat(vp, 'steel');
       const dark = pbrMat(vp, 'darkSteel');
       const brass = pbrMat(vp, 'brass');
+      const copper = pbrMat(vp, 'copper');
+      const castIron = pbrMat(vp, 'castIron');
+      const glassMat = pbrMat(vp, 'glass');
+      const glowAmber = pbrMat(vp, 'glow', 0xf59e0b);
+      const glowRed = pbrMat(vp, 'glow', 0xf43f5e);
+
+      // Precision optical breadboard base with corner hex bolts & twin rails
       box([6.62, 0.16, 3.72], dark, [-0.1, 0.10, 0]);
       for (const x of [-1.9, 1.9]) box([0.14, 0.09, 3.05], steel, [x, 0.21, 0]);
       for (const z of [-1.69, 1.69]) box([6.45, 0.025, 0.10], brass, [-0.1, 0.19, z]);
+      const boltGeo = vp.track(new THREE.CylinderGeometry(0.045, 0.045, 0.04, 6));
+      for (const bx of [-3.2, 3.0]) {
+        for (const bz of [-1.68, 1.68]) {
+          const bolt = new THREE.Mesh(boltGeo, brass);
+          bolt.position.set(bx, 0.20, bz);
+          root.add(bolt);
+        }
+      }
+
+      // Machined goniometer rotary stage & brass degree ring under glass slab
+      const stageDisk = new THREE.Mesh(vp.track(new THREE.CylinderGeometry(1.55, 1.62, 0.045, 48)), castIron);
+      stageDisk.position.set(cellX, 0.20, 0);
+      stageDisk.receiveShadow = true;
+      const gonioRing = new THREE.Mesh(vp.track(new THREE.TorusGeometry(1.52, 0.026, 12, 48)), brass);
+      gonioRing.rotation.x = Math.PI / 2;
+      gonioRing.position.set(cellX, 0.228, 0);
+      root.add(stageDisk, gonioRing);
+      const tickGeo = vp.track(new THREE.BoxGeometry(0.02, 0.012, 0.12));
+      for (let i = 0; i < 24; i++) {
+        const ang = (i / 24) * Math.PI * 2;
+        const tick = new THREE.Mesh(tickGeo, i % 6 === 0 ? brass : steel);
+        tick.position.set(cellX + Math.sin(ang) * 1.40, 0.226, Math.cos(ang) * 1.40);
+        tick.rotation.y = ang;
+        root.add(tick);
+      }
+
+      // Optical glass slab with chamfered brass clamps & side retainer brackets
       const slabMat = customMat(vp, { color: 0xbae6fd, transparent: true, opacity: 0.46, roughness: 0.08, depthWrite: false });
-      const slab = box([3.6, 0.65, 1], slabMat, [cellX, 0.51, 0]);
-      const faceRims = [-1, 1].map(() => box([3.64, 0.055, 0.045], brass, [cellX, 0.85, 0]));
-      const laser = new THREE.Mesh(vp.track(new THREE.CylinderGeometry(0.093, 0.125, 1, 18)), dark);
+      const slab = box([3.6, 0.65, 1], slabMat, [cellX, 0.54, 0]);
+      const faceRims = [-1, 1].map(() => box([3.64, 0.055, 0.045], brass, [cellX, 0.88, 0]));
+      const sideClampGeo = vp.track(new THREE.BoxGeometry(0.14, 0.72, 0.18));
+      const knobGeo = vp.track(new THREE.CylinderGeometry(0.055, 0.055, 0.08, 16));
+      for (const sx of [cellX - 1.84, cellX + 1.84]) {
+        const clampPost = new THREE.Mesh(sideClampGeo, castIron);
+        clampPost.position.set(sx, 0.54, 0);
+        clampPost.castShadow = true;
+        const knob = new THREE.Mesh(knobGeo, brass);
+        knob.position.set(sx, 0.94, 0);
+        root.add(clampPost, knob);
+      }
+
+      // CNC Laser Emitter Assembly (body + cooling fins + brass collimator collar + aperture glow)
+      const laser = new THREE.Group();
+      const laserBody = new THREE.Mesh(vp.track(new THREE.CylinderGeometry(0.095, 0.125, 1, 20)), dark);
+      laser.add(laserBody);
+      const finGeo = vp.track(new THREE.TorusGeometry(0.118, 0.015, 8, 20));
+      finGeo.rotateX(Math.PI / 2);
+      for (const fy of [-0.28, -0.14, 0.0, 0.14]) {
+        const fin = new THREE.Mesh(finGeo, steel);
+        fin.position.y = fy;
+        laser.add(fin);
+      }
+      const collar = new THREE.Mesh(vp.track(new THREE.CylinderGeometry(0.11, 0.11, 0.12, 20)), brass);
+      collar.position.y = 0.44;
+      const tipGlow = new THREE.Mesh(vp.track(new THREE.CylinderGeometry(0.042, 0.042, 0.03, 14)), glowRed);
+      tipGlow.position.y = 0.505;
+      laser.add(collar, tipGlow);
       root.add(laser);
+
       const rIn = makeSeg(vp, root, 0xfb7185, 0.023, 0.96);
       const rMid = makeSeg(vp, root, 0xfb7185, 0.023, 0.96);
       const rOut = makeSeg(vp, root, 0xfb7185, 0.023, 0.96);
       const rGhost = makeSeg(vp, root, 0xc5aaab, 0.012, 0.52);
       const shiftArr = makeSeg(vp, root, 0x7ff5c3, 0.019, 0.96);
-      const witness = [0, 1].map(() => box([0.095, 0.18, 0.095], steel, [0, beamY, 0]));
-      const receiver = box([0.16, 0.32, 0.39], brass, [0, beamY, 0]);
+
+      // Caliper witness jaws with brass micrometer screws
+      const witness = [0, 1].map(() => {
+        const g = new THREE.Group();
+        const jaw = new THREE.Mesh(vp.track(new THREE.BoxGeometry(0.095, 0.22, 0.095)), steel);
+        const cap = new THREE.Mesh(vp.track(new THREE.ConeGeometry(0.05, 0.09, 12)), brass);
+        cap.position.y = 0.15;
+        g.add(jaw, cap);
+        root.add(g);
+        return g;
+      });
+
+      // Optical Photodetector Receiver Assembly (housing + lens hood + glass optic + BNC terminal)
+      const receiver = new THREE.Group();
+      const recBody = new THREE.Mesh(vp.track(new THREE.BoxGeometry(0.22, 0.36, 0.42)), castIron);
+      const recBezel = new THREE.Mesh(vp.track(new THREE.TorusGeometry(0.11, 0.022, 10, 20)), brass);
+      recBezel.rotation.y = Math.PI / 2;
+      recBezel.position.x = -0.115;
+      const recLens = new THREE.Mesh(vp.track(new THREE.SphereGeometry(0.095, 16, 12)), glassMat);
+      recLens.scale.set(0.35, 1, 1);
+      recLens.position.x = -0.11;
+      const recLed = new THREE.Mesh(vp.track(new THREE.SphereGeometry(0.028, 10, 8)), glowAmber);
+      recLed.position.set(0.05, 0.19, 0.12);
+      const recBnc = new THREE.Mesh(vp.track(new THREE.CylinderGeometry(0.026, 0.026, 0.12, 12)), copper);
+      recBnc.rotation.z = Math.PI / 2;
+      recBnc.position.x = 0.16;
+      const recStand = new THREE.Mesh(vp.track(new THREE.CylinderGeometry(0.04, 0.07, 0.36, 14)), steel);
+      recStand.position.y = -0.34;
+      receiver.add(recBody, recBezel, recLens, recLed, recBnc, recStand);
+      root.add(receiver);
+
       const hud = makeHud(vp, root, [1.88, 1.82, -1.18], 2.64, 0.79);
       setCam(vp, 1.2, 6.35, 5.5, 0, 0.48, 0);
       return { slab, slabMat, faceRims, laser, rIn, rMid, rOut, rGhost, shiftArr, witness, receiver, hud, skipStudioPerimeter: true };

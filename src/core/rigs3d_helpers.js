@@ -1427,45 +1427,8 @@ const contrastBoards = new Set([
   '11.3.9', '11.3.10', '11.3.10-goz', '11.3.10-zengin'
 ]);
 
-function addReferenceBoard(vp, host, code) {
-  const T = vp.THREE;
-  if (!contrastBoards.has(code) || !T.PlaneGeometry || typeof document === 'undefined') return;
-  const canvas = document.createElement('canvas');
-  canvas.width = 1024;
-  canvas.height = 448;
-  const g = canvas.getContext('2d');
-  const wash = g.createLinearGradient(0, 0, 0, 448);
-  wash.addColorStop(0, '#142940');
-  wash.addColorStop(1, '#234862');
-  g.fillStyle = wash;
-  g.fillRect(0, 0, 1024, 448);
-  g.strokeStyle = '#87b4cc24';
-  g.beginPath();
-  for (let x = 0.5; x < 1024; x += 32) { g.moveTo(x, 0); g.lineTo(x, 448); }
-  for (let y = 0.5; y < 448; y += 32) { g.moveTo(0, y); g.lineTo(1024, y); }
-  g.stroke();
-  g.strokeStyle = '#527389';
-  g.lineWidth = 5;
-  g.strokeRect(4, 4, 1016, 440);
-  const map = vp.track(new T.CanvasTexture(canvas));
-  map.colorSpace = T.SRGBColorSpace;
-  const bench=vp._benchMeta;
-  const thermal=code.startsWith('9.4.');
-  const width=(bench?.width??8)-.54;
-  const height=thermal?2.12:Math.min(3.36,width*.43);
-  const board = new T.Mesh(vp.track(new T.PlaneGeometry(width,height)),
-    vp.track(new T.MeshBasicMaterial({map, toneMapped: false})));
-  board.name = 'studioReferenceBoard';
-  board.position.set(0,(bench?.yTop??0)+height/2+.07,-(bench?.depth??3)/2+.13);
-  const trim=pbrMat(vp,'darkSteel');
-  for(const sign of [-1,1]){
-    const post=new T.Mesh(vp.track(new T.BoxGeometry(.056,height+.1,.062)),trim);
-    post.position.set(sign*width/2,-.02,-.024);
-    const edge=new T.Mesh(vp.track(new T.BoxGeometry(width,.055,.062)),trim);
-    edge.position.set(0,sign*height/2,-.024);
-    board.add(post,edge);
-  }
-  host.add(board);
+function addReferenceBoard(_vp, _host, _code) {
+  // Decorative background reference board disabled.
 }
 
 export function attachStudioEnvironmentIfMissing(sim, vp, ctx) {

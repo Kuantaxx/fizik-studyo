@@ -14,8 +14,9 @@ const shapes={
   7:[20,20,13,'Deprem Sergisi'],8:[19,27,15,'Füzyon & Plazma'],10:[14,4,15]
  }
 }
-export function buildingLabels(camera,select){
+export function buildingLabels(camera,select,signal){
  const T=window.THREE
+ const opts=signal?{signal}:undefined
  const root=document.querySelector('#building-labels')
  const toggle=document.querySelector('#labels-enabled')
  const extraToggle=document.querySelector('#extra-labels-enabled')
@@ -109,9 +110,18 @@ export function buildingLabels(camera,select){
    }
    passportModal.hidden=!open
    passportPill.setAttribute('aria-expanded',String(open))
+   if(open)(passportClose||passportModal.querySelector('button'))?.focus()
   }
   if(passportClose)passportClose.onclick=()=>{passportModal.hidden=true;passportPill.setAttribute('aria-expanded','false');passportPill.focus()}
-  document.addEventListener('pointerdown',e=>{if(!passportModal.hidden&&!passportModal.contains(e.target)&&e.target!==passportPill){passportModal.hidden=true;passportPill.setAttribute('aria-expanded','false')}})
+  passportModal.addEventListener('keydown',e=>{
+   if(e.key!=='Tab'||passportModal.hidden)return
+   const focusables=[...passportModal.querySelectorAll('button:not([disabled]),[tabindex]:not([tabindex="-1"])')]
+   if(!focusables.length)return
+   const first=focusables[0],last=focusables[focusables.length-1]
+   if(e.shiftKey&&document.activeElement===first){e.preventDefault();last.focus()}
+   else if(!e.shiftKey&&document.activeElement===last){e.preventDefault();first.focus()}
+  },opts)
+  document.addEventListener('pointerdown',e=>{if(!passportModal.hidden&&!passportModal.contains(e.target)&&e.target!==passportPill){passportModal.hidden=true;passportPill.setAttribute('aria-expanded','false')}},opts)
  }
  let previousArea,previousWalk,previousExtra,width=0,height=0,badgeDirty=false
  function refreshBadges(){
@@ -147,9 +157,9 @@ export function buildingLabels(camera,select){
   if(previousArea)update(previousArea,previousWalk)
  }
  refreshBadges()
- window.addEventListener('focus',refreshBadges)
- window.addEventListener('campus-fav-change',refreshBadges)
- window.addEventListener('campus-expo-progress',refreshBadges)
+ window.addEventListener('focus',refreshBadges,opts)
+ window.addEventListener('campus-fav-change',refreshBadges,opts)
+ window.addEventListener('campus-expo-progress',refreshBadges,opts)
  const vp=new T.Matrix4(),lastVp=new T.Matrix4()
  const ray=new T.Ray(),hit=new T.Vector3(),point=new T.Vector3()
  const used=[]

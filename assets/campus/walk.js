@@ -1,4 +1,4 @@
-import {navigate,nearbySite,visit as enter} from './destinations.js'
+import {navigate,nearbySite,sites as campusSites,visit as enter} from './destinations.js'
 import {walkingGround} from './walk-ground.js'
 import {names,slugs} from './park.js'
 const T=window.THREE
@@ -9,7 +9,8 @@ const places={
 }
 const areas={kampus:'Bilim Lisesi',vadi:'Teknoloji Vadisi',park:'Fizik Parkı'}
 export function walking({camera,canvas,orbit,renderer,scene,sun,draw,exit}){
- const hud=document.querySelector('#walkHUD'),dial=hud.querySelector('#heading'),area=hud.querySelector('#area')
+ const ac=new AbortController(),{signal}=ac
+ const hud=document.querySelector('#walkHUD'),dial=hud.querySelector('#heading'),area=hud.querySelector('#area'),targetHint=hud.querySelector('#target-hint')
  const stick=hud.querySelector('#walkStick'),pad=stick.firstElementChild
  const explore=hud.querySelector('#explore')
  const sites=[[203,17],[225,17],[203,51],[225,51],[203,91],[225,91]]
@@ -75,6 +76,24 @@ export function walking({camera,canvas,orbit,renderer,scene,sun,draw,exit}){
    lastHeading=deg
    dial.textContent=['K','KD','D','GD','G','GB','B','KB'][Math.round(deg/45)%8]+'  '+deg+'°'
   }
+  if(targetHint){
+   let best=null,bestD=Infinity
+   if(zone==='park'){
+    sites.forEach(([sx,sz],idx)=>{const d=Math.hypot(sx-x,sz-z);if(d<bestD){bestD=d;best={title:names[idx],x:sx,z:sz}}})
+   }else{
+    for(const s of campusSites){
+     if(!s.action||s.area!==zone)continue
+     const d=Math.hypot(s.x-x,s.z-z)
+     if(d<bestD){bestD=d;best=s}
+    }
+   }
+   if(best&&bestD<180){
+    const rel=Math.atan2(best.x-x,-(best.z-z))+yaw
+    const arrows=['↑','↗','→','↘','↓','↙','←','↖']
+    const dirIdx=((Math.round(rel/(Math.PI/4))%8)+8)%8
+    targetHint.textContent=' · '+arrows[dirIdx]+' '+best.title+' ('+Math.round(bestD)+' m)'
+   }else targetHint.textContent=''
+  }
   // Recenter the full-resolution sun map in steps, preserving the current time-of-day light vector.
   if(!Number.isFinite(mx)||Math.hypot(x-mx,z-mz)>16){
    const offX=sun.position.x-sun.target.position.x
@@ -90,15 +109,23 @@ export function walking({camera,canvas,orbit,renderer,scene,sun,draw,exit}){
  function jump(id){
   const saved=id==='resume'?resume:null
   resume=null
-  const [x,z,a]=saved?[saved.x,saved.z,saved.yaw]:places[id]
+  const anchor=saved?[saved.x,saved.z,saved.yaw]:(places[id]||places.kampus)
+  let [x,z,a]=anchor
   let px=x,pz=z
   for(let i=1;ground(px,pz)<0&&i<300;i++){
    px=x+.21*Math.sqrt(i)*Math.cos(i*2.4)
    pz=z+.21*Math.sqrt(i)*Math.sin(i*2.4)
   }
-  if(ground(px,pz)<0)throw Error('Yürüyüş başlangıcı engelli: '+id)
+  if(ground(px,pz)<0){
+   ;[x,z,a]=places.kampus;px=x;pz=z
+   for(let i=1;ground(px,pz)<0&&i<300;i++){
+    px=x+.21*Math.sqrt(i)*Math.cos(i*2.4)
+    pz=z+.21*Math.sqrt(i)*Math.sin(i*2.4)
+   }
+   window.dispatchEvent(new CustomEvent('campus-toast',{detail:'Başlangıç noktası engelli, kampüs meydanına geçildi'}))
+  }
   resetInput();travel=0;yaw=a;pitch=saved?saved.pitch:id==='park'?.042:id==='istasyon'?.46:.01
-  alt=ground(px,pz)+1.61
+  alt=Math.max(0,ground(px,pz))+1.61
   camera.position.set(px,saved?.y??alt,pz)
   mx=NaN
   if(saved){
@@ -169,28 +196,28 @@ export function walking({camera,canvas,orbit,renderer,scene,sun,draw,exit}){
   if(e.code==='KeyF'&&!e.repeat){visit();return}
   if(e.code==='Escape'){e.preventDefault();e.stopImmediatePropagation();exit();return}
   if(keysUsed.includes(e.code)){e.preventDefault();keys.add(e.code);request()}
- })
- window.addEventListener('keyup',e=>{keys.delete(e.code);if(active)request()})
- window.addEventListener('blur',()=>{resetInput();request()})
- document.addEventListener('visibilitychange',resetInput)
+ },{signal})
+ window.addEventListener('keyup',e=>{keys.delete(e.code);if(active)request()},{signal})
+ window.addEventListener('blur',()=>{resetInput();request()},{signal})
+ document.addEventListener('visibilitychange',resetInput,{signal})
  canvas.addEventListener('pointerdown',e=>{
   if(!active||pan||document.pointerLockElement)return
   pan={id:e.pointerId,x:e.clientX,y:e.clientY};canvas.setPointerCapture(e.pointerId)
- })
+ },{signal})
  canvas.addEventListener('pointermove',e=>{
   if(!active||pan?.id!==e.pointerId||document.pointerLockElement)return
   look(e.clientX-pan.x,e.clientY-pan.y,e.pointerType==='touch'?.005:.0035)
   pan.x=e.clientX;pan.y=e.clientY
- })
- canvas.addEventListener('pointerup',e=>{if(pan?.id===e.pointerId)pan=null})
- canvas.addEventListener('pointercancel',e=>{if(pan?.id===e.pointerId)pan=null})
- canvas.addEventListener('lostpointercapture',()=>{pan=null})
+ },{signal})
+ canvas.addEventListener('pointerup',e=>{if(pan?.id===e.pointerId)pan=null},{signal})
+ canvas.addEventListener('pointercancel',e=>{if(pan?.id===e.pointerId)pan=null},{signal})
+ canvas.addEventListener('lostpointercapture',()=>{pan=null},{signal})
  canvas.addEventListener('dblclick',async()=>{
   if(active&&canvas.requestPointerLock)try{await canvas.requestPointerLock()}catch{/* drag remains available */}
- })
+ },{signal})
  document.addEventListener('mousemove',e=>{
   if(active&&document.pointerLockElement===canvas)look(e.movementX,e.movementY,.0024)
- })
+ },{signal})
  function stickMove(e){
   if(e.pointerId!==stickID)return
   const b=stick.getBoundingClientRect(),x=e.clientX-b.left-b.width/2,y=e.clientY-b.top-b.height/2
@@ -211,5 +238,5 @@ export function walking({camera,canvas,orbit,renderer,scene,sun,draw,exit}){
  stick.onlostpointercapture=()=>{stickID=null;dx=dy=0;pad.style.transform='';request()}
  hud.querySelectorAll('[data-place]').forEach(b=>b.onclick=()=>jump(b.dataset.place))
  hud.querySelector('#walkExit').onclick=exit
- return {start,stop,get active(){return active},get zone(){return zone}}
+ return {start,stop,dispose(){stop();ac.abort()},get active(){return active},get zone(){return zone}}
 }

@@ -293,17 +293,19 @@ export const ATOM_STRUCTURE_SIM = {
 
       // Left-side text block inside right viewport
       const tx = lab.toScreen(cardX - 2.52, h.cy).x;
+      const maxTxtW = Math.max(56, lab.toScreen(shellX - shellR * 0.85, h.cy).x - tx - 6);
+      const compactQ = lab.width < 440;
       ctx.textAlign = 'left';
       ctx.textBaseline = 'middle';
       ctx.fillStyle = dark ? h.shell : (h.shell === '#f97316' ? '#9a3412' : '#1d4ed8');
       ctx.font = `700 ${clamp(lab.scale * 0.22, 11, 14)}px "Outfit", system-ui, sans-serif`;
-      drawRichCtxText(ctx, h.name, tx, pc.y - 16);
+      drawRichCtxText(ctx, h.name, tx, pc.y - 16, maxTxtW);
       ctx.fillStyle = dark ? '#cbd5e1' : '#334155';
       ctx.font = `600 ${clamp(lab.scale * 0.165, 9.5, 11.5)}px "JetBrains Mono", monospace`;
-      drawRichCtxText(ctx, `Kuarklar: ${h.quarks.join(' · ')}`, tx, pc.y + 2);
+      drawRichCtxText(ctx, compactQ ? h.quarks.join(' · ') : `Kuarklar: ${h.quarks.join(' · ')}`, tx, pc.y + 2, maxTxtW);
       ctx.fillStyle = dark ? '#94a3b8' : '#475569';
       ctx.font = `500 ${clamp(lab.scale * 0.15, 8.8, 10.8)}px "JetBrains Mono", monospace`;
-      drawRichCtxText(ctx, h.sum, tx, pc.y + 18);
+      drawRichCtxText(ctx, h.sum, tx, pc.y + 18, maxTxtW);
     });
 
     // Subtle divider line between Proton and Nötron rows

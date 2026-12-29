@@ -567,19 +567,23 @@ export const G9_EXPANSION_SIMS = [
       }
 
       // Sağ Pro Telemetri Kulesi
-      const mx = st.x + st.w - 178;
-      const my = st.y + 62;
-      drawDigitalMeter(ctx, mx, my, 158, 44, { title: 'ANLIK SICAKLIK', value: `${fmt(T, 1)} °C`, accent: '#fb923c' });
+      const narrowExp = st.w < 430;
+      const mW = narrowExp ? 114 : 158;
+      const mH = narrowExp ? 38 : 44;
+      const mStep = narrowExp ? 44 : 54;
+      const mx = st.x + st.w - mW - (narrowExp ? 8 : 20);
+      const my = st.y + (narrowExp ? 54 : 62);
+      drawDigitalMeter(ctx, mx, my, mW, mH, { title: narrowExp ? 'SICAKLIK' : 'ANLIK SICAKLIK', value: `${fmt(T, 1)} °C`, accent: '#fb923c' });
       if (state.mode === 'su') {
         const rho = waterDensityKgM3(clamp(T, -6, 20));
-        drawDigitalMeter(ctx, mx, my + 54, 158, 44, { title: T <= 0 ? 'BUZ YOĞUNLUĞU' : 'SU YOĞUNLUĞU', value: `${fmt(rho, 2)} kg/m³`, accent: '#38bdf8' });
-        drawDigitalMeter(ctx, mx, my + 108, 158, 44, { title: 'TABAN SUYU', value: '+4,0 °C (999,98)', accent: '#34d399' });
+        drawDigitalMeter(ctx, mx, my + mStep, mW, mH, { title: T <= 0 ? 'BUZ YOĞ.' : 'SU YOĞ.', value: `${fmt(rho, 2)} kg/m³`, accent: '#38bdf8' });
+        drawDigitalMeter(ctx, mx, my + mStep * 2, mW, mH, { title: 'TABAN SUYU', value: '+4,0 °C (999,98)', accent: '#34d399' });
       } else if (state.mode === 'gravesande') {
-        drawDigitalMeter(ctx, mx, my + 54, 158, 44, { title: 'KÜRE ÇAPI (D)', value: `${fmt(grav.dBallMm, 3)} mm`, accent: grav.passes ? '#34d399' : '#fb923c' });
-        drawDigitalMeter(ctx, mx, my + 108, 158, 44, { title: 'HACİM ARTIŞI (3αΔT)', value: `${grav.volFracPct >= 0 ? '+' : ''}${fmt(grav.volFracPct, 3)} %`, accent: mat.accent });
+        drawDigitalMeter(ctx, mx, my + mStep, mW, mH, { title: 'KÜRE ÇAPI (D)', value: `${fmt(grav.dBallMm, 3)} mm`, accent: grav.passes ? '#34d399' : '#fb923c' });
+        drawDigitalMeter(ctx, mx, my + mStep * 2, mW, mH, { title: 'HACİM ARTIŞI', value: `${grav.volFracPct >= 0 ? '+' : ''}${fmt(grav.volFracPct, 3)} %`, accent: mat.accent });
       } else {
-        drawDigitalMeter(ctx, mx, my + 54, 158, 44, { title: 'UZAMA MİKTARI', value: `${fmt(dLmm, 3)} mm`, accent: '#34d399' });
-        drawDigitalMeter(ctx, mx, my + 108, 158, 44, { title: 'GENLEŞME KATSAYISI', value: `${fmt(mat.alpha * 1e6, 1)}×10⁻⁶ /°C`, accent: mat.accent });
+        drawDigitalMeter(ctx, mx, my + mStep, mW, mH, { title: narrowExp ? 'UZAMA ΔL' : 'UZAMA MİKTARI', value: `${fmt(dLmm, 3)} mm`, accent: '#34d399' });
+        drawDigitalMeter(ctx, mx, my + mStep * 2, mW, mH, { title: narrowExp ? 'KATSAYI α' : 'GENLEŞME KATSAYISI', value: `${fmt(mat.alpha * 1e6, 1)}×10⁻⁶ /°C`, accent: mat.accent });
       }
       ctx.restore();
     },
@@ -1108,10 +1112,10 @@ export const G11_EXPANSION_SIMS = [
     probe: {
       question: 'Nötr bir elektroskobun topuzuna eksi yüklü ebonit çubuk yaklaştırıldığında yaprakların açılma nedeni nedir?',
       options: [
-        'Protonların yapraklara inmesi',
+        'Topuzdaki pozitif protonların yapraklara doğru inmesi',
         'Topuzdaki serbest elektronların yapraklara itilmesi',
-        'Havadaki iyonların yaprakları çekmesi',
-        'Topuzun manyetik alan oluşturması'
+        'Havadaki serbest iyonların elektroskop yapraklarını çekmesi',
+        'Yüklü topuzun yapraklar çevresinde manyetik alan kurması'
       ],
       correct: 1,
       explanation: 'Eksi yüklü çubuk, topuzdaki serbest elektronları yapraklara doğru iter; aynı işaretli yüklenen yapraklar birbirini iterek açılır.'
@@ -1613,12 +1617,13 @@ export const G11_EXPANSION_SIMS = [
       },
       { id: 'areaCm2', label: 'Levha Alanı', min: 20, max: 200, step: 10, default: 100, unit: 'cm²' },
       { id: 'gapMm', label: 'Levha Aralığı', min: 1, max: 10, step: 0.5, default: 2, unit: 'mm' },
+      { id: 'resMOhm', label: 'Seri Direnç (R)', min: 1, max: 20, step: 1, default: 4, unit: 'MΩ' },
       { id: 'voltV', label: 'Kaynak Gerilimi', min: 3, max: 24, step: 1, default: 12, unit: 'V' }
     ],
     presets: [
-      { label: 'Hava Aralıklı Şarj', values: { swMode: 'sarj', dielectric: 'hava', areaCm2: 100, gapMm: 2, voltV: 12 } },
-      { label: 'Seramik Yüksek Sığa', values: { swMode: 'sarj', dielectric: 'seramik', areaCm2: 180, gapMm: 1, voltV: 12 } },
-      { label: 'RC Deşarj', values: { swMode: 'desarj', dielectric: 'cam', areaCm2: 120, gapMm: 2, voltV: 12 } }
+      { label: 'Hava Aralıklı Şarj', values: { swMode: 'sarj', dielectric: 'hava', areaCm2: 100, gapMm: 2, resMOhm: 4, voltV: 12 } },
+      { label: 'Seramik Yüksek Sığa', values: { swMode: 'sarj', dielectric: 'seramik', areaCm2: 180, gapMm: 1, resMOhm: 4, voltV: 12 } },
+      { label: 'RC Deşarj', values: { swMode: 'desarj', dielectric: 'cam', areaCm2: 120, gapMm: 2, resMOhm: 8, voltV: 12 } }
     ],
     probe: {
       question: 'Levhalar arası uzaklığı yarıya indirilen ve araya dielektrik katsayısı 3 olan madde konulan bir sığacın sığası kaç katına çıkar?',
@@ -1632,21 +1637,30 @@ export const G11_EXPANSION_SIMS = [
       const d = Math.max(0.5, Number(state.gapMm) || 2) * 1e-3;
       const eps0 = 8.854e-12;
       const C_pF = (diel.k * eps0 * A / d) * 1e12;
+      const R_MOhm = clamp(Number(state.resMOhm) || 4, 1, 20);
+      const tauUs = R_MOhm * C_pF * 1e-6 * 1e6; // MΩ × pF = µs
+      const tauS = clamp(tauUs / 1000, 0.3, 6.0);
       const V0 = Number(state.voltV) || 12;
       const Q_nC = C_pF * V0 * 1e-3;
       const E_kVm = (V0 / d) / 1000;
       const U_nJ = 0.5 * C_pF * V0 * V0 * 1e-3;
-      return { diel, C_pF, Q_nC, E_kVm, U_nJ, V0 };
+      return { diel, C_pF, Q_nC, E_kVm, U_nJ, V0, V: V0, R_MOhm, tauUs, tauS };
     },
     init(state) {
       state.animT = 0;
       state.vCap = state.swMode === 'desarj' ? (Number(state.voltV) || 12) : 0;
     },
+    onControlChange(state, key) {
+      if (key === 'swMode') {
+        state.animT = 0;
+        state.vCap = state.swMode === 'desarj' ? this.capInfo(state).V0 : 0;
+      }
+    },
     update(state, dt) {
       const dts = clamp(dt, 0, 0.05);
       state.animT = (state.animT || 0) + dts;
       const info = this.capInfo(state);
-      const tau = clamp(0.45 + info.C_pF / 900, 0.4, 3.0);
+      const tau = info.tauS;
       const targetV = state.swMode === 'sarj' ? info.V0 : 0;
       if (!Number.isFinite(state.vCap)) state.vCap = targetV * 0.65;
       state.vCap += (targetV - state.vCap) * (1 - Math.exp(-dts / tau));
@@ -1696,12 +1710,7 @@ export const G11_EXPANSION_SIMS = [
       ctx.moveTo(leftBus, cy + 22); ctx.lineTo(leftBus, botWire); ctx.lineTo(cx + gapPx * 0.5 + 12, botWire); ctx.lineTo(cx + gapPx * 0.5 + 12, cy + plateH * 0.5);
       ctx.stroke();
 
-      // DC Güç Kaynağı (sol) + Direnç (üst tel)
-      drawMetalRect(ctx, leftBus - 16, cy - 24, 32, 48, { radius: 5, base: state.swMode === 'sarj' ? '#1e3a5f' : '#334155' });
-      ctx.fillStyle = state.swMode === 'sarj' ? '#34d399' : '#94a3b8';
-      ctx.font = '700 9.5px "JetBrains Mono", monospace';
-      ctx.textAlign = 'center';
-      ctx.fillText(state.swMode === 'sarj' ? `${info.V0}V` : 'OFF', leftBus, cy + 3);
+      // Direnç (üst tel) — DC Güç Kaynağı plakalar çizildikten sonra çizilir ki 12V kapanmasın
       // Eksenel seramik direnç (üst telde)
       drawMetalRect(ctx, leftBus + 36, topWire - 7, 46, 14, { radius: 6, base: '#d97706' });
       ctx.fillStyle = '#0f172a';
@@ -1720,6 +1729,30 @@ export const G11_EXPANSION_SIMS = [
       ctx.fillStyle = info.diel.color;
       rrect(ctx, cx - gapPx * 0.45, cy - plateH * 0.46, gapPx * 0.90, plateH * 0.92, 4);
       ctx.fill();
+      // Dielectric polarization dipoles (− → + aligned against external E field)
+      if (info.diel.k > 1.05) {
+        const cols = gapPx > 66 ? 3 : 2;
+        const rows = Math.max(3, Math.floor(plateH / 30));
+        const dpAlpha = clamp(0.22 + frac * 0.68, 0.2, 0.9);
+        ctx.save();
+        ctx.globalAlpha = dpAlpha;
+        ctx.font = '700 8px "JetBrains Mono", monospace';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        for (let r = 0; r < rows; r++) {
+          const dy = cy - plateH * 0.36 + (r * plateH * 0.72) / Math.max(1, rows - 1);
+          for (let c = 0; c < cols; c++) {
+            const dx = cx - gapPx * 0.28 + (c * gapPx * 0.56) / Math.max(1, cols - 1);
+            ctx.fillStyle = 'rgba(15,23,42,0.72)';
+            ctx.beginPath(); ctx.ellipse(dx, dy, 8, 4.5, 0, 0, Math.PI * 2); ctx.fill();
+            ctx.strokeStyle = 'rgba(226,232,240,0.45)';
+            ctx.lineWidth = 0.8; ctx.stroke();
+            ctx.fillStyle = '#60a5fa'; ctx.fillText('−', dx - 3.6, dy + 0.3);
+            ctx.fillStyle = '#f87171'; ctx.fillText('+', dx + 3.6, dy + 0.3);
+          }
+        }
+        ctx.restore();
+      }
 
       // Düzgün elektrik alan çizgileri + yüzey yük boncukları
       const nLines = 6;
@@ -1736,6 +1769,12 @@ export const G11_EXPANSION_SIMS = [
         for(const y of [cy-plateH*.43,cy+plateH*.43])studioArt.collar(ctx,edge,y,4,4,true);
         studioArt.knurl(ctx,edge+d*38-7,cy-14,14,28);
       }
+      // DC Güç Kaynağı (sol) — en üst katmanda çizilir
+      drawMetalRect(ctx, leftBus - 16, cy - 24, 32, 48, { radius: 5, base: state.swMode === 'sarj' ? '#1e3a5f' : '#334155' });
+      ctx.fillStyle = state.swMode === 'sarj' ? '#34d399' : '#94a3b8';
+      ctx.font = '700 9.5px "JetBrains Mono", monospace';
+      ctx.textAlign = 'center';
+      ctx.fillText(state.swMode === 'sarj' ? `${info.V0}V` : 'OFF', leftBus, cy + 3);
       // Sağ canlı RC Osiloskop + Telemetri
       const scX = st.x + st.w - 216;
       const scY = st.y + 56;
@@ -1748,6 +1787,15 @@ export const G11_EXPANSION_SIMS = [
         const gx = scX + (scW * g) / 6;
         ctx.beginPath(); ctx.moveTo(gx, scY + 6); ctx.lineTo(gx, scY + scH - 6); ctx.stroke();
       }
+      const tSpan = 6.0;
+      const tauS = info.tauS;
+      const tauX = scX + 10 + clamp(tauS / tSpan, 0, 1) * (scW - 20);
+      ctx.save();
+      ctx.setLineDash([3, 3]);
+      ctx.strokeStyle = 'rgba(251,191,36,0.55)';
+      ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.moveTo(tauX, scY + 18); ctx.lineTo(tauX, scY + scH - 10); ctx.stroke();
+      ctx.restore();
       ctx.save();
       ctx.shadowColor = '#34d399';
       ctx.shadowBlur = 7;
@@ -1756,21 +1804,25 @@ export const G11_EXPANSION_SIMS = [
       ctx.beginPath();
       for (let i = 0; i <= 50; i++) {
         const u = i / 50;
-        const val = state.swMode === 'sarj' ? 1 - Math.exp(-u * 4.2) : Math.exp(-u * 4.2);
+        const ts = u * tSpan;
+        const val = state.swMode === 'sarj' ? 1 - Math.exp(-ts / tauS) : Math.exp(-ts / tauS);
         const px = scX + 10 + u * (scW - 20);
-        const py = scY + scH - 10 - val * (scH - 24);
+        const py = scY + scH - 10 - val * (scH - 28);
         if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
       }
       ctx.stroke();
       ctx.restore();
-      const dotU = (t * 0.35) % 1;
-      const dotVal = state.swMode === 'sarj' ? 1 - Math.exp(-dotU * 4.2) : Math.exp(-dotU * 4.2);
+      const dotU = clamp(t / tSpan, 0, 1);
+      const dotVal = clamp(vNow / Math.max(1, info.V0), 0, 1);
       ctx.fillStyle = '#fef08a';
-      ctx.beginPath(); ctx.arc(scX + 10 + dotU * (scW - 20), scY + scH - 10 - dotVal * (scH - 24), 3.4, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.arc(scX + 10 + dotU * (scW - 20), scY + scH - 10 - dotVal * (scH - 28), 3.4, 0, Math.PI * 2); ctx.fill();
       ctx.fillStyle = '#a7f3d0';
-      ctx.font = '700 9.5px "JetBrains Mono", monospace';
+      ctx.font = '700 8.8px "JetBrains Mono", monospace';
       ctx.textAlign = 'left';
-      ctx.fillText(state.swMode === 'sarj' ? 'ŞARJ EĞRİSİ V_C(t)' : 'DEŞARJ EĞRİSİ V_C(t)', scX + 12, scY + 15);
+      ctx.fillText(
+        `${state.swMode === 'sarj' ? 'ŞARJ' : 'DEŞARJ'} · τ=${fmt(info.tauUs, 0)}µs`,
+        scX + 10, scY + 14
+      );
 
       drawDigitalMeter(ctx, scX, scY + 100, scW, 42, { title: 'SIĞA (C)', value: `${fmt(info.C_pF, 1)} pF`, accent: '#a78bfa' });
       drawDigitalMeter(ctx, scX, scY + 148, scW, 42, { title: 'ANLIK GERİLİM', value: `${fmt(vNow, 2)} V`, accent: '#34d399' });
@@ -1779,12 +1831,11 @@ export const G11_EXPANSION_SIMS = [
     },
     measure(state) {
       const info = this.capInfo(state);
-      const tauS = Math.max(0.01, info.tauS || 1);
       const tCur = state.animT ?? 0;
-      const frac = state.swMode === 'desarj'
-        ? Math.exp(-tCur / tauS)
-        : (1 - Math.exp(-tCur / tauS));
-      const vLive = info.V * frac;
+      const vNow = Number.isFinite(state.vCap)
+        ? state.vCap
+        : (state.swMode === 'desarj' ? info.V0 : info.V0);
+      const frac = tCur <= 0 ? 1 : clamp(vNow / Math.max(1, info.V0), 0, 1);
       const qLive = info.Q_nC * frac;
       const eLive = info.E_kVm * frac;
       const uLive = info.U_nJ * frac * frac;
@@ -1793,7 +1844,8 @@ export const G11_EXPANSION_SIMS = [
           { label: 'Sığa (C)', value: fmt(info.C_pF, 1), unit: 'pF' },
           { label: 'Depolanan Yük', value: fmt(qLive, 2), unit: 'nC' },
           { label: 'Elektrik Alan', value: fmt(eLive, 2), unit: 'kV/m' },
-          { label: 'Enerji (U)', value: fmt(uLive, 2), unit: 'nJ' }
+          { label: 'Enerji (U)', value: fmt(uLive, 2), unit: 'nJ' },
+          { label: 'Zaman Sabiti (τ)', value: fmt(info.tauUs, 0), unit: 'µs' }
         ],
         headers: ['Dielektrik', 'A (cm²)', 'd (mm)', 'C (pF)', 'U (nJ)'],
         row: [info.diel.name, fmt(state.areaCm2, 0), fmt(state.gapMm, 1), fmt(info.C_pF, 1), fmt(uLive, 2)],

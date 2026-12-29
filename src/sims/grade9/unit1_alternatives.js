@@ -899,9 +899,23 @@ export const GRADE9_UNIT1_ALTERNATIVES = [
           ctx.fillStyle = dark ? '#94a3b8' : '#475569';
           drawWrappedText(ctx, b.trait, cx + 12, cy + 48, showBranchIcon ? cardW - 50 : cardW - 22, 14, 3);
           ctx.restore();
+
+          const wCard = lab.toWorld(cx + cardW * 0.5, cy + cardH * 0.5);
+          lab.registerHandle(`branch_card_${idx}`, wCard.x, wCard.y, () => {}, {
+            radius: Math.max(20, Math.min(cardW, cardH) * 0.45),
+            color: b.color,
+            hint: b.name,
+            onRelease: () => {
+              st.guessBranch = idx;
+              if (idx === item.branchIdx && st.solvedCases instanceof Set) {
+                st.solvedCases.add(cIdx);
+              }
+              st.syncUI?.();
+            }
+          });
         });
 
-        let fb = 'Sağ paneldeki "Alt Dal Tahminin" menüsünden bu olaya uygun fizik alt dalını seç.';
+        let fb = 'Kartlara tıklayarak veya sağ panelden bu olaya uygun fizik alt dalını seç.';
         if (ok) fb = `✓ Doğru: ${BRANCHES_ALT[item.branchIdx].name}! Yukarıdan yeni bir olay seçebilirsin.`;
         else if (g >= 0) {
           if ((item.branchIdx === 2 && g === 6) || (item.branchIdx === 6 && g === 2)) {
@@ -912,6 +926,11 @@ export const GRADE9_UNIT1_ALTERNATIVES = [
             fb = `Seçilen dal (${BRANCHES_ALT[g].name}) uyuşmadı — olaydaki temel fiziksel etkileşime odaklan.`;
           }
         }
+        drawStageFooter(ctx, footer, [], {
+          dark,
+          accent: ok ? PALETTE.emerald : (g >= 0 ? PALETTE.red : PALETTE.cyan),
+          note: fb
+        });
         return;
       }
 
@@ -1330,7 +1349,6 @@ export const GRADE9_UNIT1_ALTERNATIVES = [
         }
       } else if (dIdx === 2) {
         // === DEVICE 2: ION-PROPULSION SPACECRAFT ENGINEERING MODEL ===
-        drawSkyBackdrop(ctx, heroRect.x, heroRect.y, heroRect.w, heroRect.h, { mode: 'space', t, dark: true, horizonFrac: 1, radius: 13 });
         const scX = heroRect.x + heroRect.w * 0.50;
         const scY = heroRect.y + heroRect.h * 0.52;
 
@@ -2614,8 +2632,14 @@ export const GRADE9_UNIT1_ALTERNATIVES = [
         const candleBaseY = pinY + candleH * 0.44;
         const candleTopY = flameTipY + 26;
 
-        // Brass candle holder
-        ctx.fillStyle = '#b45309';
+        // Brass candle holder (metallic specular gradient)
+        const brassHolderG = ctx.createLinearGradient(objX - 24, 0, objX + 24, 0);
+        brassHolderG.addColorStop(0, '#78350f');
+        brassHolderG.addColorStop(0.32, '#f59e0b');
+        brassHolderG.addColorStop(0.55, '#fef08a');
+        brassHolderG.addColorStop(0.85, '#b45309');
+        brassHolderG.addColorStop(1, '#451a03');
+        ctx.fillStyle = brassHolderG;
         ctx.beginPath();
         ctx.roundRect(objX - 18, candleBaseY, 36, 9, 4);
         ctx.roundRect(objX - 6, candleBaseY + 8, 12, benchY - (candleBaseY + 8), 2);
@@ -2652,39 +2676,78 @@ export const GRADE9_UNIT1_ALTERNATIVES = [
         ctx.fill();
 
         // Solid dark walnut Camera Obscura cutaway chamber
-        ctx.fillStyle = '#050810';
+        const chamG = ctx.createLinearGradient(pinX, boxTop, boxRight, boxBot);
+        chamG.addColorStop(0, '#090d16');
+        chamG.addColorStop(1, '#02040a');
+        ctx.fillStyle = chamG;
         ctx.fillRect(pinX, boxTop, boxRight - pinX, boxBot - boxTop);
-        // Top, bottom & right mahogany timber walls
-        ctx.fillStyle = '#5c3317';
+        // Top, bottom & right mahogany timber walls with specular wood gradient
+        const woodH = ctx.createLinearGradient(0, boxTop - 10, 0, boxTop + 2);
+        woodH.addColorStop(0, '#854d27');
+        woodH.addColorStop(0.5, '#5c3317');
+        woodH.addColorStop(1, '#3b1e0a');
+        ctx.fillStyle = woodH;
         ctx.strokeStyle = '#92400e';
         ctx.lineWidth = 1.6;
         ctx.fillRect(pinX - 6, boxTop - 10, boxRight - pinX + 16, 12);
         ctx.strokeRect(pinX - 6, boxTop - 10, boxRight - pinX + 16, 12);
+        const woodV = ctx.createLinearGradient(boxRight, 0, boxRight + 10, 0);
+        woodV.addColorStop(0, '#783f1d');
+        woodV.addColorStop(1, '#3b1e0a');
+        ctx.fillStyle = woodV;
         ctx.fillRect(boxRight, boxTop - 10, 10, boxBot - boxTop + 10);
         // Front wall with open brass pinhole aperture!
         const holeHalf = 5;
-        ctx.fillStyle = '#5c3317';
+        ctx.fillStyle = woodV;
         ctx.fillRect(pinX - 6, boxTop, 12, (pinY - holeHalf) - boxTop);
         ctx.fillRect(pinX - 6, pinY + holeHalf, 12, boxBot - (pinY + holeHalf));
-        // Brass aperture plate rings
-        ctx.fillStyle = '#d97706';
+        // Brass aperture plate rings with metallic gradient
+        const brassPlateG = ctx.createLinearGradient(pinX - 7, 0, pinX + 7, 0);
+        brassPlateG.addColorStop(0, '#92400e');
+        brassPlateG.addColorStop(0.5, '#fde047');
+        brassPlateG.addColorStop(1, '#78350f');
+        ctx.fillStyle = brassPlateG;
         ctx.fillRect(pinX - 7, pinY - holeHalf - 9, 14, 9);
         ctx.fillRect(pinX - 7, pinY + holeHalf, 14, 9);
+        // Corner brass rivets on camera obscura box
+        [[pinX, boxTop - 4], [boxRight + 4, boxTop - 4], [boxRight + 4, boxBot - 5]].forEach(([rx, ry]) => {
+          const rg = ctx.createRadialGradient(rx - 1, ry - 1, 0.5, rx, ry, 3.2);
+          rg.addColorStop(0, '#fef08a');
+          rg.addColorStop(0.7, '#d97706');
+          rg.addColorStop(1, '#78350f');
+          ctx.fillStyle = rg;
+          ctx.beginPath(); ctx.arc(rx, ry, 2.8, 0, Math.PI * 2); ctx.fill();
+        });
 
-        // Movable frosted-glass projection screen on brass rail inside darkroom
+        // Movable frosted-glass projection screen on graduated brass rail inside darkroom
         const scrMinX = pinX + (pinX - objX) / 3;
         const scrMaxX = pinX + (pinX - objX) * 5 / 3;
         const scrX = lerp(scrMinX, scrMaxX, (d - 10) / 40);
-        // Brass rail
-        ctx.fillStyle = '#92400e';
-        ctx.fillRect(pinX + 8, boxBot - 8, boxRight - pinX - 16, 5);
-        // Frosted screen panel
-        ctx.fillStyle = 'rgba(241, 245, 249, 0.14)';
-        ctx.strokeStyle = '#e2e8f0';
-        ctx.lineWidth = 3;
+        // Graduated brass rail
+        const railG = ctx.createLinearGradient(0, boxBot - 9, 0, boxBot - 3);
+        railG.addColorStop(0, '#fde047');
+        railG.addColorStop(0.5, '#b45309');
+        railG.addColorStop(1, '#451a03');
+        ctx.fillStyle = railG;
+        ctx.fillRect(pinX + 8, boxBot - 9, boxRight - pinX - 16, 6);
+        ctx.strokeStyle = 'rgba(254, 240, 138, 0.55)';
+        ctx.lineWidth = 1;
+        for (let k = 0; k <= 10; k++) {
+          const tx = lerp(pinX + 14, boxRight - 14, k / 10);
+          ctx.beginPath(); ctx.moveTo(tx, boxBot - 9); ctx.lineTo(tx, boxBot - (k % 2 === 0 ? 5 : 7)); ctx.stroke();
+        }
+        // Brass screen slider carriage + frosted screen panel
+        ctx.fillStyle = brassPlateG;
+        ctx.beginPath(); ctx.roundRect(scrX - 8, boxBot - 15, 16, 10, 2); ctx.fill();
+        const scrGrad = ctx.createLinearGradient(scrX - 3, boxTop + 14, scrX + 3, boxBot - 14);
+        scrGrad.addColorStop(0, 'rgba(226, 232, 240, 0.35)');
+        scrGrad.addColorStop(0.5, 'rgba(248, 250, 252, 0.65)');
+        scrGrad.addColorStop(1, 'rgba(148, 163, 184, 0.25)');
+        ctx.strokeStyle = scrGrad;
+        ctx.lineWidth = 3.5;
         ctx.beginPath();
         ctx.moveTo(scrX, boxTop + 14);
-        ctx.lineTo(scrX, boxBot - 12);
+        ctx.lineTo(scrX, boxBot - 14);
         ctx.stroke();
 
         // EXACT straight-line ray geometry through pinhole (pinX, pinY) -> physically inverted image!
@@ -2732,10 +2795,11 @@ export const GRADE9_UNIT1_ALTERNATIVES = [
         ctx.font = '700 10.5px "Outfit", system-ui, sans-serif';
         ctx.textAlign = 'center';
         ctx.textBaseline = 'top';
+        const tightLabels = (scrX - pinX) < 115;
         ctx.fillStyle = '#fde68a';
         ctx.fillText('Işık Kaynağı', objX, benchY + 10);
         ctx.fillStyle = '#f59e0b';
-        ctx.fillText('İğne Deliği', pinX, benchY + 10);
+        ctx.fillText('İğne Deliği', pinX, benchY + (tightLabels ? 24 : 10));
         ctx.fillStyle = '#7dd3fc';
         ctx.fillText(`Ters Görüntü (${fmt(d, 0)} cm)`, scrX, benchY + 10);
         ctx.restore();
@@ -3826,10 +3890,10 @@ export const GRADE9_UNIT1_ALTERNATIVES = [
     probe: {
       question: 'Türkiye’nin enerji/radyasyon araştırmaları (TENMAK), metroloji standartları (TÜBİTAK) ve uzay görevleri (TUA) hakkında en güvenilir doğrulama yolu hangisidir?',
       options: [
-        'Sosyal medyada en çok beğeni alan paylaşımlar',
+        'Sosyal medyada yüksek etkileşim ve beğeni alan doğrulanmamış paylaşımlar',
         'Kurumların resmî (.gov.tr) yayınları ve hakemli bilimsel raporları',
-        'Kaynağı belirtilmemiş forum mesajları',
-        'Yalnızca tahmine dayalı blog yazıları'
+        'Kaynağı ve yazarı belirtilmemiş çevrim içi tartışma forumu mesajları',
+        'Yalnızca kişisel tahmine ve yoruma dayalı amatör blog yazıları'
       ],
       correct: 1,
       explanation: 'Bilimsel doğrulama birincil ve resmî kurum kaynakları (tenmak.gov.tr, tubitak.gov.tr, tua.gov.tr) ile hakemli bilimsel yayınlar üzerinden yapılır.'
@@ -4281,7 +4345,7 @@ export const GRADE9_UNIT1_ALTERNATIVES = [
           ctx.font = '700 9.5px "JetBrains Mono", monospace';
           ctx.fillStyle = km <= rKm ? '#a5f3fc' : '#cbd5e1';
           ctx.textAlign = 'center';
-          ctx.fillText(`${km} km`, dishX + Math.cos(0.20) * rr, dishY + Math.sin(0.20) * rr + 14);
+          ctx.fillText(`${km} km`, Math.min(heroRect.x + heroRect.w - 24, dishX + Math.cos(0.20) * rr), dishY + Math.sin(0.20) * rr + 14);
         });
 
         // Animated outgoing RF pulse wavefronts
@@ -4335,7 +4399,7 @@ export const GRADE9_UNIT1_ALTERNATIVES = [
             drawHudPill(tx, ty - 38, tg.tag, '#4ade80', 'center');
           }
         });
-        drawHudPill(heroRect.x + 12, heroRect.y + 12, `ASELSAN AESA · MENZİL ${fmt(rKm, 0)} km · YANKI ${fmt(echoMs, 2)} ms`, PALETTE.cyan);
+        drawHudPill(heroRect.x + 12, heroRect.y + 12, (lab.width < 520 || heroRect.w < 360) ? `ASELSAN · ${fmt(rKm, 0)} km · ${fmt(echoMs, 2)} ms` : `ASELSAN AESA · MENZİL ${fmt(rKm, 0)} km · YANKI ${fmt(echoMs, 2)} ms`, PALETTE.cyan);
         ctx.restore();
 
         // Live Phosphor PPI Radar Scope inside right telemetry panel
@@ -4542,7 +4606,6 @@ export const GRADE9_UNIT1_ALTERNATIVES = [
 
         // === TUA: ULTRA GERÇEKÇİ DÜNYA YÖRÜNGESİ & TÜRKSAT 6A UYDU GÖREVİ ===
         ctx.save();
-        drawSkyBackdrop(ctx, heroRect.x, heroRect.y, heroRect.w, heroRect.h, { mode: 'space', t, dark: true, horizonFrac: 1, radius: 14 });
         ctx.strokeStyle = PALETTE.emerald;
         ctx.lineWidth = 1.8;
         ctx.beginPath(); ctx.roundRect(heroRect.x, heroRect.y, heroRect.w, heroRect.h, 14); ctx.stroke();

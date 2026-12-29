@@ -1947,10 +1947,11 @@ export const GRADE11_DYNAMICS = [
             drawSceneBackdrop(item.kind, x, y, cellW, cellH);
 
             const cx = x + cellW * 0.5;
-            const cy = y + cellH * 0.54;
-            const radPx = Math.min(cellW * 0.27, cellH * 0.29) * rScale;
+            const tightCell = cellH < 175 || cellW < 185;
+            const cy = y + cellH * (tightCell ? 0.60 : 0.54);
+            const radPx = Math.min(cellW * (tightCell ? 0.22 : 0.27), cellH * (tightCell ? 0.24 : 0.29)) * rScale;
             const ang = item.dir * st.angle + item.phase;
-            drawExampleScene(item.kind, cx, cy, radPx, ang, item.dir, Math.min(vLen, radPx * 0.95), true);
+            drawExampleScene(item.kind, cx, cy, radPx, ang, item.dir, Math.min(vLen, radPx * 0.90), true);
 
             ctx.font = '700 11.5px system-ui, sans-serif';
             const tw = ctx.measureText(item.label).width + 18;
@@ -1990,7 +1991,8 @@ export const GRADE11_DYNAMICS = [
           ctx.fillText(
             'Ortak özellik: Sabit yarıçap · Eşit sürede eşit yay · Yarıçapa dik (90°) ve yönü sürekli değişen hız vektörü',
             padL + availW * 0.5,
-            barY + 16.5
+            barY + 16.5,
+            Math.max(120, availW - 18)
           );
           ctx.restore();
         } else {

@@ -88,12 +88,14 @@ function drawMagnetPoleShoe(lab, wx, wy, wWorld, hWorld, pole, benchY) {
   ctx.stroke();
 
   // Etched bold pole letter with subtle shadow
-  ctx.fillStyle = 'rgba(0, 0, 0, 0.35)';
+  ctx.fillStyle = '#ffffff';
   ctx.font = '800 22px "Outfit", system-ui, sans-serif';
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
-  ctx.fillText(pole, p.x + 1, p.y + 2);
-  ctx.fillStyle = '#ffffff';
+  ctx.shadowColor = 'rgba(0, 0, 0, 0.40)';
+  ctx.shadowOffsetX = 1;
+  ctx.shadowOffsetY = 1.5;
+  ctx.shadowBlur = 1.5;
   ctx.fillText(pole, p.x, p.y + 0.5);
   ctx.restore();
 }
@@ -921,9 +923,19 @@ export const GRADE11_EM = [
       const p0 = lab.toScreen(0, 0);
       const sign = Math.sign(st.I);
       const platter = 3.92 * lab.scale;
-      ctx.fillStyle = lab.isDark ? 'rgba(15, 23, 42, 0.24)' : 'rgba(255, 255, 255, 0.42)';
-      ctx.strokeStyle = lab.isDark ? 'rgba(148, 163, 184, 0.28)' : 'rgba(15, 107, 99, 0.24)';
-      ctx.lineWidth = 1.4;
+      const platGrad = ctx.createRadialGradient(p0.x - platter * 0.22, p0.y - platter * 0.22, platter * 0.08, p0.x, p0.y, platter);
+      if (lab.isDark) {
+        platGrad.addColorStop(0, 'rgba(30, 41, 59, 0.56)');
+        platGrad.addColorStop(0.75, 'rgba(15, 23, 42, 0.42)');
+        platGrad.addColorStop(1, 'rgba(9, 13, 24, 0.62)');
+      } else {
+        platGrad.addColorStop(0, 'rgba(255, 255, 255, 0.72)');
+        platGrad.addColorStop(0.78, 'rgba(226, 232, 240, 0.52)');
+        platGrad.addColorStop(1, 'rgba(203, 213, 225, 0.64)');
+      }
+      ctx.fillStyle = platGrad;
+      ctx.strokeStyle = lab.isDark ? 'rgba(148, 163, 184, 0.42)' : 'rgba(51, 65, 85, 0.36)';
+      ctx.lineWidth = 2.0;
       ctx.beginPath();
       for (let i = 0; i < 8; i++) {
         const angle = (i + 0.5) * Math.PI / 4;
@@ -932,6 +944,20 @@ export const GRADE11_EM = [
       ctx.closePath();
       ctx.fill();
       ctx.stroke();
+      // 8 brass corner mounting bolts around the octagonal acrylic field stage
+      for (let i = 0; i < 8; i++) {
+        const angle = (i + 0.5) * Math.PI / 4;
+        const bx = p0.x + platter * 0.90 * Math.cos(angle);
+        const by = p0.y + platter * 0.90 * Math.sin(angle);
+        const bg = ctx.createRadialGradient(bx - 1, by - 1, 0.4, bx, by, 3.6);
+        bg.addColorStop(0, '#fef08a');
+        bg.addColorStop(0.65, '#d97706');
+        bg.addColorStop(1, '#78350f');
+        ctx.fillStyle = bg;
+        ctx.beginPath();
+        ctx.arc(bx, by, 3.2, 0, Math.PI * 2);
+        ctx.fill();
+      }
 
       // Engraved orientation and center line remain stationary when current is reversed.
       ctx.save();

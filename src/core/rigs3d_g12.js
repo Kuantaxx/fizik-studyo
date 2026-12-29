@@ -53,10 +53,22 @@ export function createGrade12Rig3D(sim) {
         const knifeEdge = new THREE.Mesh(vp.track(new THREE.ConeGeometry(0.24, 0.28, 3)), pbrMat(vp, 'brass'));
         knifeEdge.rotation.y = Math.PI / 6;
         knifeEdge.position.y = 1.20;
+        // 4 hex mounting bolts around fulcrum pedestal
+        for (let b = 0; b < 4; b++) {
+          const ang = (b * Math.PI) / 2 + Math.PI / 4;
+          const bolt = new THREE.Mesh(vp.track(new THREE.CylinderGeometry(0.028, 0.028, 0.04, 6)), pbrMat(vp, 'brass'));
+          bolt.position.set(Math.cos(ang) * 0.34, 0.11, Math.sin(ang) * 0.34);
+          pivot.add(bolt);
+        }
+        // Graduated brass angle arc behind fulcrum
+        const angleArc = new THREE.Mesh(vp.track(new THREE.TorusGeometry(0.46, 0.016, 10, 28, Math.PI * 0.55)), pbrMat(vp, 'brass'));
+        angleArc.position.set(0, 1.38, -0.22);
+        angleArc.rotation.z = Math.PI * 0.225;
+        pivot.add(angleArc);
         addContactAO(vp, pivot, 0, 0.004, 0, 1.05, 1.05);
         pivot.add(pFoot, pCol, pCollar, knifeEdge);
 
-        // Graduated lever bar with ruler scales & saddle collar
+        // Graduated lever bar with ruler scales, brass end caps & zero-pointer
         const beamGroup = new THREE.Group();
         beamGroup.position.set(0, 1.38, 0);
         const beam = new THREE.Mesh(vp.track(new THREE.BoxGeometry(4.8, 0.12, 0.34)), pbrMat(vp, 'darkSteel'));
@@ -66,7 +78,17 @@ export function createGrade12Rig3D(sim) {
         const frontScale = new THREE.Mesh(vp.track(new THREE.BoxGeometry(4.72, 0.09, 0.015)), pbrMat(vp, 'ruler'));
         frontScale.position.z = 0.175;
         const centerHub = new THREE.Mesh(vp.track(new THREE.BoxGeometry(0.26, 0.16, 0.40)), pbrMat(vp, 'brass'));
-        beamGroup.add(beam, topScale, frontScale, centerHub);
+        const pointerRod = new THREE.Mesh(vp.track(new THREE.ConeGeometry(0.025, 0.38, 12)), pbrMat(vp, 'steel'));
+        pointerRod.position.set(0, 0.26, -0.18);
+        [-2.42, 2.42].forEach((ex) => {
+          const endCap = new THREE.Mesh(vp.track(new THREE.BoxGeometry(0.06, 0.14, 0.36)), pbrMat(vp, 'brass'));
+          endCap.position.set(ex, 0, 0);
+          const trimScrew = new THREE.Mesh(vp.track(new THREE.CylinderGeometry(0.032, 0.032, 0.10, 14)), pbrMat(vp, 'steel'));
+          trimScrew.rotation.z = Math.PI / 2;
+          trimScrew.position.set(ex + Math.sign(ex) * 0.06, 0, 0);
+          beamGroup.add(endCap, trimScrew);
+        });
+        beamGroup.add(beam, topScale, frontScale, centerHub, pointerRod);
 
         // Mechanical +/-22 deg safety stop bumpers on the bench (torque mode only)
         const stopGroup = new THREE.Group();
@@ -871,7 +893,7 @@ export function createGrade12Rig3D(sim) {
           ctx.blk.position.set(bx, 0.36 * mSc, 0);
           if (ctx.blkAO) ctx.blkAO.position.x = bx;
           const force = -st.k * springEnd;
-          if (ctx.gaugeNeedle) ctx.gaugeNeedle.rotation.z = clamp(force * 0.009, -1.35, 1.35);
+          if (ctx.gaugeNeedle) ctx.gaugeNeedle.rotation.z = clamp(-force * 0.009, -1.35, 1.35);
           if (ctx.forceLight) {
             ctx.forceLight.position.x = bx;
             ctx.forceLight.intensity = clamp(0.28 + Math.abs(force) * 0.008, 0.25, 1.15);

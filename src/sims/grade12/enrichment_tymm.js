@@ -1168,8 +1168,8 @@ export const GRADE12_ENRICHMENT_SIMS = [
         for (const seg of segments) {
           if (seg.pct < 0.6) continue;
           const txt = `${seg.label} %${fmt(seg.pct, 0)}`;
-          const tw = ctx.measureText(txt).width + 18;
-          if (lx + tw > barX + barW + 10) break;
+          const tw = Math.ceil(Math.max(ctx.measureText(txt).width * 1.25, txt.length * 6.8)) + 26;
+          if (lx + tw - 8 > barX + barW + 6) break;
           ctx.fillStyle = seg.color;
           rrect(ctx, lx, ly - 7.5, 8, 8, 2); ctx.fill();
           ctx.fillStyle = dark ? '#cbd5e1' : '#334155';

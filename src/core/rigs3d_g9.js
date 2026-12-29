@@ -1150,6 +1150,18 @@ export function createGrade9Rig3D(sim) {
         const scaleBody = new THREE.Mesh(vp.track(new THREE.BoxGeometry(2.15, 0.42, 1.55)), pbrMat(vp, 'darkSteel'));
         scaleBody.position.set(sx, 0.22, 0);
         scaleBody.castShadow = true;
+        // 4 brass leveling feet + tactile front control buttons
+        for (const [fx, fz] of [[-0.92, -0.64], [0.92, -0.64], [-0.92, 0.64], [0.92, 0.64]]) {
+          const foot = new THREE.Mesh(vp.track(new THREE.CylinderGeometry(0.07, 0.08, 0.05, 14)), pbrMat(vp, 'brass'));
+          foot.position.set(sx + fx, 0.025, fz);
+          root.add(foot);
+        }
+        [-0.86, 0.86].forEach((bx) => {
+          const btn = new THREE.Mesh(vp.track(new THREE.CylinderGeometry(0.045, 0.045, 0.04, 14)), pbrMat(vp, 'brass'));
+          btn.rotation.x = Math.PI / 2;
+          btn.position.set(sx + bx, 0.22, 0.78);
+          root.add(btn);
+        });
         addContactAO(vp, root, sx, 0.004, 0, 2.35, 1.75);
         const lcdPanel = new THREE.Mesh(
           vp.track(new THREE.BoxGeometry(1.35, 0.18, 0.06)),
@@ -1168,7 +1180,9 @@ export function createGrade9Rig3D(sim) {
         stem.position.y = -0.08;
         const panPlate = new THREE.Mesh(vp.track(new THREE.BoxGeometry(1.95, 0.06, 1.25)), pbrMat(vp, 'steel'));
         panPlate.castShadow = true;
-        panGroup.add(stem, panPlate);
+        const panRim = new THREE.Mesh(vp.track(new THREE.BoxGeometry(2.01, 0.03, 1.31)), pbrMat(vp, 'brass'));
+        panRim.position.y = -0.02;
+        panGroup.add(stem, panPlate, panRim);
         const w1Obj = addCalibratedMass(vp, panGroup, -0.46, 0.03, 0, 0.62, 0.52, 0.62, 0xf59e0b);
         const w2Obj = addCalibratedMass(vp, panGroup, 0.46, 0.03, 0, 0.62, 0.52, 0.62, 0xf97316);
         root.add(scaleBody, lcdPanel, lcdBar, panGroup);
@@ -1184,13 +1198,26 @@ export function createGrade9Rig3D(sim) {
         const brassRim = new THREE.Mesh(vp.track(new THREE.TorusGeometry(1.49, 0.035, 12, 48)), pbrMat(vp, 'brass'));
         brassRim.rotation.x = Math.PI / 2;
         brassRim.position.set(ox, 0.18, 0);
+        // 12 radial 30-degree protractor tick pins around force table rim
+        for (let t = 0; t < 12; t++) {
+          const ang = (t * Math.PI) / 6;
+          const tick = new THREE.Mesh(
+            vp.track(new THREE.BoxGeometry(t % 3 === 0 ? 0.14 : 0.08, 0.016, 0.024)),
+            pbrMat(vp, t % 3 === 0 ? 'brass' : 'steel')
+          );
+          tick.position.set(ox + Math.cos(ang) * 1.36, 0.198, Math.sin(ang) * 1.36);
+          tick.rotation.y = -ang;
+          root.add(tick);
+        }
+        const centerPin = new THREE.Mesh(vp.track(new THREE.CylinderGeometry(0.024, 0.024, 0.18, 12)), pbrMat(vp, 'steel'));
+        centerPin.position.set(ox, 0.24, 0);
         const forceRing = new THREE.Mesh(vp.track(new THREE.TorusGeometry(0.11, 0.022, 10, 24)), pbrMat(vp, 'brass'));
         forceRing.rotation.x = Math.PI / 2;
         forceRing.position.set(ox, 0.22, 0);
 
         const pul1 = makeWheel3D(vp, 0.12, 0.05, 0xd4a44c);
         const pul2 = makeWheel3D(vp, 0.12, 0.05, 0xd4a44c);
-        root.add(tblFoot, table, brassRim, forceRing, pul1, pul2);
+        root.add(tblFoot, table, brassRim, centerPin, forceRing, pul1, pul2);
 
         const guidePos = new Float32Array(8 * 3);
         const guideGeo = vp.track(new THREE.BufferGeometry());
@@ -1349,7 +1376,17 @@ export function createGrade9Rig3D(sim) {
         highlight.frustumCulled = false;
         track.add(highlight);
         const start = new THREE.Mesh(vp.track(new THREE.CylinderGeometry(0.085, 0.085, 0.035, 20)), pbrMat(vp, 'brass'));
-        root.add(start);
+        // Machined center telemetry hub + cardinal angle pylons
+        const centerHub = new THREE.Mesh(vp.track(new THREE.CylinderGeometry(0.20, 0.26, 0.10, 24)), pbrMat(vp, 'castIron'));
+        centerHub.position.y = 0.05;
+        const centerCollar = new THREE.Mesh(vp.track(new THREE.TorusGeometry(0.22, 0.022, 10, 24)), pbrMat(vp, 'brass'));
+        centerCollar.rotation.x = Math.PI / 2;
+        centerCollar.position.y = 0.10;
+        const centerPost = new THREE.Mesh(vp.track(new THREE.CylinderGeometry(0.035, 0.045, 0.36, 16)), pbrMat(vp, 'steel'));
+        centerPost.position.y = 0.24;
+        const centerCap = new THREE.Mesh(vp.track(new THREE.SphereGeometry(0.055, 14, 12)), pbrMat(vp, 'darkSteel'));
+        centerCap.position.y = 0.44;
+        root.add(start, centerHub, centerCollar, centerPost, centerCap);
         const {group: cart, wheels, wheelR} = makeStandardCar3D(vp, 0xef4444, { length: 0.58, forward: '+x', contactAO: true });
         root.add(cart);
         vp.registerDragHandle3D?.(cart, {
@@ -1866,7 +1903,8 @@ export function createGrade9Rig3D(sim) {
 
         const arrG = vp.makeArrow3D(0xf59e0b, 0.032);
         const arrN = vp.makeArrow3D(0x10b981, 0.032);
-        return { root, ramp, foam, platen, depthPointer, block: massObj.group, gaugeNeedle: gauge.needle, arrG, arrN };
+        const readout = addInstrumentDisplay(vp, root, [2.15, 0.95, -0.85], 1.75, 0.56);
+        return { root, ramp, foam, platen, depthPointer, block: massObj.group, gaugeNeedle: gauge.needle, arrG, arrN, readout };
       },
       update3D(vp, ctx, st) {
         if (!ctx?.block) return;
@@ -1874,14 +1912,15 @@ export function createGrade9Rig3D(sim) {
         ctx.ramp.rotation.z = rad;
         ctx.ramp.position.set(0, 0.08 + Math.sin(rad) * 2.45, 0);
         const G = (st.mass || 8) * 10;
+        const area = Math.max(0.05, st.area || 0.2);
         const N = G * Math.cos(rad);
-        const P = N / Math.max(0.05, st.area || 0.2);
-        const pNorm = clamp(P / 4000, 0.02, 1.0);
-        const sink = pNorm * 0.34;
-        const foamH = Math.max(0.18, 0.56 - sink);
+        const P = N / area;
+        const pNorm = Math.pow(clamp(P / 1200, 0, 1), 0.58);
+        const sink = 0.03 + pNorm * 0.37;
+        const foamH = Math.max(0.15, 0.56 - sink);
         ctx.foam.scale.y = foamH / 0.56;
         ctx.foam.position.y = 0.08 + foamH * 0.5;
-        const wB = clamp(0.65 + (st.area || 0.2) * 3.8, 0.72, 2.5);
+        const wB = clamp(0.65 + area * 3.8, 0.72, 2.5);
         const hB = clamp(0.46 + (st.mass || 8) * 0.028, 0.46, 1.05);
         const rScale = clamp(0.84 + (st.mass || 8) * 0.016, 0.84, 1.18);
         if (ctx.platen) {
@@ -1893,12 +1932,22 @@ export function createGrade9Rig3D(sim) {
         }
         ctx.block.scale.set(rScale, hB / 0.72, rScale);
         ctx.block.position.set(0, 0.08 + foamH + 0.065, 0);
-        if (ctx.gaugeNeedle) ctx.gaugeNeedle.rotation.z = clamp(1.15 - pNorm * 2.3, -1.25, 1.25);
+        const pGaugeFrac = clamp(P / Math.max(500, (G / area) * 1.15), 0, 1);
+        if (ctx.gaugeNeedle) ctx.gaugeNeedle.rotation.z = clamp(1.18 - pGaugeFrac * 2.36, -1.25, 1.25);
         const yMid = 0.08 + foamH + 0.065 + hB * 0.5;
         const by = ctx.ramp.position.y + yMid * Math.cos(rad);
         const bx = -yMid * Math.sin(rad);
-        ctx.arrG.set([bx - Math.max(rScale * 0.65, wB * 0.48), Math.max(0.55, by + hB * 0.35), 0], [0, -clamp(G * 0.0055, 0.38, 1.05), 0]);
-        ctx.arrN.set([bx + Math.max(rScale * 0.65, wB * 0.48), by - hB * 0.35, 0], [-Math.sin(rad) * clamp(N * 0.0055, 0.38, 1.05), Math.cos(rad) * clamp(N * 0.0055, 0.38, 1.05), 0]);
+        ctx.arrG.set([bx - Math.max(rScale * 0.65, wB * 0.48), Math.max(0.55, by + hB * 0.35), 0], [0, -clamp(G * 0.0085, 0.16, 1.15), 0]);
+        ctx.arrN.set([bx + Math.max(rScale * 0.65, wB * 0.48), by - hB * 0.35, 0], [-Math.sin(rad) * clamp(N * 0.0085, 0.16, 1.15), Math.cos(rad) * clamp(N * 0.0085, 0.16, 1.15), 0]);
+        ctx.readout?.paint(`${fmt(P, 0)}|${fmt(N, 1)}|${st.inclineDeg || 0}`, g => {
+          g.textAlign = 'center';
+          g.fillStyle = '#fde68a';
+          g.font = '700 34px system-ui';
+          g.fillText(`P: ${fmt(P, 0)} Pa`, 256, 48, 480);
+          g.fillStyle = '#6ee7b7';
+          g.font = '600 24px system-ui';
+          g.fillText(`N: ${fmt(N, 1)} N  ·  α: ${fmt(st.inclineDeg || 0, 0)}°`, 256, 86, 480);
+        });
       },
       render3D(vp, ctx, st) { return this.update3D(vp, ctx, st); }
     };
@@ -1990,7 +2039,7 @@ export function createGrade9Rig3D(sim) {
         const hex = d >= 10000 ? 0x94a3b8 : d >= 1200 ? 0xf59e0b : d <= 850 ? 0xfacc15 : 0x0ea5e9;
         ctx.manLiquid.material.color.setHex(hex);
         const P = (st.depth ?? 1.2) * d * g;
-        const pNorm = clamp(P / 200000, 0.04, 1.0);
+        const pNorm = Math.pow(clamp(P / 200000, 0, 1), 0.45);
         if (ctx.gaugeNeedle) ctx.gaugeNeedle.rotation.z = clamp(1.15 - pNorm * 2.3, -1.2, 1.2);
         const yProbe = 1.9 - clamp(((st.depth || 1.2) - 0.1) / 1.9, 0, 1) * 1.55;
         const xProbe = clamp((st.probeX ?? -4.2) * 0.35, -1.7, 1.7);
@@ -2127,7 +2176,8 @@ export function createGrade9Rig3D(sim) {
         ctx.plunger.position.set(smallX, yL + 0.4, 0);
         ctx.lever.position.set(smallX, yL + 0.76, 0);
         ctx.loadCar.position.set(largeX, yR + 0.08, 0);
-        ctx.meter.needle.rotation.z = lerp(-Math.PI * 0.64, Math.PI * 0.64, clamp(pressure / 120000, 0, 1));
+        const pNorm = Math.pow(clamp(pressure / 100000, 0, 1), 0.55);
+        ctx.meter.needle.rotation.z = lerp(Math.PI * 0.64, -Math.PI * 0.64, pNorm);
         const fScale = clamp((st.f1 || 200) / 500, 0.14, 1.4);
         const vectors = vp.showVectors !== false;
         ctx.arrF1.set([smallX, yL + 1.22, 0], [0, vectors ? -Math.min(0.69, 0.40 * fScale) : 0, 0]);

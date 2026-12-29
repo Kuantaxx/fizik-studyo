@@ -4,7 +4,10 @@
  * hem 3B anasayfa kürsüsünde hem de tüm deneylerde etkileşimli destek sunar.
  */
 import { formatMathHTML } from './canvas2d.js';
-import { makeFizAvatarSvg, makeFizCompactIconSvg } from './fiz_mascot.js';
+import { portraits, presentSpeaker } from './zirve/companions.js';
+import { guides } from './zirve/guides.js';
+import { covers } from './zirve/covers.js';
+import { makeFizAvatarSvg } from './fiz_mascot.js';
 import { captureFocusOpener, focusDialogInitial, restoreFocusOpener, trapDialogTabKey } from './dialog_focus.js';
 
 export const EKIN_SVG = `<img class="ef-char-img ef-ekin-img" src="assets/ekin_avatar.webp?v=9.46.98" width="36" height="36" alt="Ekin" decoding="async" />`;
@@ -462,8 +465,7 @@ export function createEkinFizCompanion({ onPickGrade, onOpenRandomSim, onOpenDai
   let activeSim = null;
   let activeSpeaker = 'ekin'; // 'ekin' | 'fiz'
   let isOpen = false;
-  let fizMood = 'idle'; // 'idle' | 'observing' | 'active' | 'guiding'
-  let fizMessage = 'Sürgüleri oynat veya deneyi başlat; ölçümleri birlikte izleyelim.';
+  let fizMessage = '';
 
   // 1) In-simulation collapsible corner dock
   const dock = document.createElement('section');
@@ -471,20 +473,22 @@ export function createEkinFizCompanion({ onPickGrade, onOpenRandomSim, onOpenDai
   dock.className = 'ef-dock';
   dock.setAttribute('aria-label', 'Ekin ve FİZ Deney Yardımcısı');
   dock.innerHTML = `
-    <div id="efCard" class="ef-card hidden" role="region" aria-live="polite">
+    <div id="efCard" class="ef-card hidden" role="region" aria-label="Deney rehberi">
       <div class="ef-card-head">
-        <div class="ef-tabs" role="tablist">
-          <button type="button" class="ef-tab active" data-ef-tab="ekin" role="tab" aria-selected="true">Ekin</button>
-          <button type="button" class="ef-tab" data-ef-tab="fiz" role="tab" aria-selected="false">FİZ</button>
+        <div class="ef-tabs" role="tablist" aria-label="Rehber seç">
+          <button type="button" class="ef-tab" data-ef-tab="ekin" id="efEkinTab" role="tab" aria-controls="efBody">Ekin</button>
+          <button type="button" class="ef-tab" data-ef-tab="fiz" id="efFizTab" role="tab" aria-controls="efBody">Fiz</button>
         </div>
-        <button type="button" class="ef-close" id="efCloseBtn" aria-label="Yardımcıyı gizle"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
+        <button type="button" class="ef-close" id="efCloseBtn" aria-label="Rehberi kapat"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12m0-12L6 18"/></svg></button>
       </div>
-      <div class="ef-body" id="efBody"></div>
+      <div class="ef-body" id="efBody" role="tabpanel" tabindex="0">
+        <div class="ef-avatar"><img alt="" width="84" height="100"></div>
+        <div class="ef-text-col" aria-live="polite" aria-atomic="true"></div>
+      </div>
     </div>
-    <button type="button" class="ef-toggle" id="efToggleBtn" aria-expanded="false" aria-controls="efCard" title="Ekin ve FİZ deney yardımcısını aç/kapat">
-      <span class="ef-toggle-ico">${makeFizCompactIconSvg('dock-btn', { size: 24 })}</span>
-      <span>Ekin &amp; FİZ</span>
-      <span class="ef-status-dot" aria-hidden="true"></span>
+    <button type="button" class="ef-toggle" id="efToggleBtn" aria-label="Ekin ve Fiz" aria-expanded="false" aria-controls="efCard" title="Ekin ve Fiz ile deneyi incele">
+      <span class="ef-toggle-ico"><img src="assets/ekin_avatar.webp" alt=""><img src="assets/fiz-portrait.webp" alt=""></span>
+      <span>Ekin ve Fiz</span>
     </button>
   `;
   document.body.appendChild(dock);
@@ -492,58 +496,78 @@ export function createEkinFizCompanion({ onPickGrade, onOpenRandomSim, onOpenDai
   const cardEl = dock.querySelector('#efCard');
   const bodyEl = dock.querySelector('#efBody');
   const toggleBtn = dock.querySelector('#efToggleBtn');
-  const closeBtn = dock.querySelector('#efCloseBtn');
-  const formatSimpleMath = (s) => formatMathHTML(s);
+  const compactBtn = document.getElementById('efCompactBtn');
+  const tabs = [...dock.querySelectorAll('.ef-tab')];
+  const copy = bodyEl.querySelector('.ef-text-col');
+  const image = bodyEl.querySelector('img');
+  const step = (i) => activeSim?.steps?.[i]?.replace(/^[^:]{1,20}:\s*/, '');
 
-  function renderDock() {
-    dock.querySelectorAll('.ef-tab').forEach((btn) => {
-      const act = btn.dataset.efTab === activeSpeaker;
-      btn.classList.toggle('active', act);
-      btn.setAttribute('aria-selected', String(act));
-    });
-
-    if (activeSpeaker === 'ekin') {
-      const ctx = activeSim?.context || activeSim?.outcome || 'Bu deneyde değişkenleri değiştirip sonucun grafikte nasıl davrandığını inceleyebilirsin.';
-      const tip = activeSim?.misconception
-        ? `Dikkat: ${activeSim.misconception}`
-        : (activeSim?.steps?.[0] ? `İlk adım: ${activeSim.steps[0]}` : 'İlk ölçüm için alttaki Başlat düğmesine bas.');
-      bodyEl.innerHTML = `
-        <div class="ef-avatar">${EKIN_SVG}</div>
-        <div class="ef-text-col">
-          <span class="ef-speaker">Ekin · Fizik Rehberi</span>
-          <p class="ef-msg">${formatSimpleMath(ctx)}</p>
-          <p class="ef-note">${formatSimpleMath(tip)}</p>
-        </div>
-      `;
-    } else {
-      const stepHint = activeSim?.steps?.[0]
-        ? `Öneri: ${activeSim.steps[0]}`
-        : 'Ölçüm düğmesiyle birkaç nokta kaydedip eğriyi karşılaştır.';
-      bodyEl.innerHTML = `
-        <div class="ef-avatar">${makeFizAvatarSvg('dock-card', { mood: fizMood, size: 36 })}</div>
-        <div class="ef-text-col">
-          <span class="ef-speaker">FİZ · Deney Robotu</span>
-          <p class="ef-msg">${formatSimpleMath(fizMessage)}</p>
-          <p class="ef-note">${formatSimpleMath(stepHint)}</p>
-        </div>
-      `;
+  function renderDock(animate = false) {
+    for (const tab of tabs) {
+      const selected = tab.dataset.efTab === activeSpeaker;
+      tab.classList.toggle('active', selected);
+      tab.setAttribute('aria-selected', String(selected));
+      tab.tabIndex = selected ? 0 : -1;
+      if (selected) bodyEl.setAttribute('aria-labelledby', tab.id);
     }
+    const cover = covers.find(([, id]) => 'FİZ.' + id === activeSim?.code);
+    const question = cover?.[4].question || guides[activeSim?.code]?.prompt || step(0);
+    const task = cover?.[5] || step(1) || activeSim?.context || activeSim?.outcome;
+    const hint = cover?.[4].hint || step(2) || 'Tek bir ayarı değiştir. Önceki ölçümünle ne fark görüyorsun?';
+    const ekin = activeSpeaker === 'ekin';
+    const message = ekin ? question : fizMessage || hint;
+    const note = ekin ? task : activeSim?.misconception || question;
+    copy.innerHTML = `
+      <strong class="ef-speaker">${ekin ? 'Ekin soruyor' : 'Fiz’den ipucu'}</strong>
+      <p class="ef-msg">${formatMathHTML(message || 'Deneyde hangi değişkeni incelemek istersin?')}</p>
+      ${note ? '<p class="ef-note">' + formatMathHTML(note) + '</p>' : ''}
+    `;
+    cardEl.scrollTop = 0;
+    presentSpeaker(image, copy.querySelector('.ef-msg'), activeSpeaker, animate);
   }
 
-  const setOpen = (open) => {
-    isOpen = !!open;
-    cardEl.classList.toggle('hidden', !isOpen);
-    toggleBtn.setAttribute('aria-expanded', String(isOpen));
-    if (isOpen) renderDock();
-  };
-
-  toggleBtn.addEventListener('click', () => setOpen(!isOpen));
-  closeBtn.addEventListener('click', () => setOpen(false));
-  dock.querySelectorAll('.ef-tab').forEach((btn) => {
-    btn.addEventListener('click', () => {
-      activeSpeaker = btn.dataset.efTab;
-      renderDock();
+  function setOpen(open, focus = false, animate = false) {
+    isOpen = open;
+    cardEl.classList.toggle('hidden', !open);
+    toggleBtn.setAttribute('aria-expanded', String(open));
+    compactBtn?.setAttribute('aria-expanded', String(open));
+    if (open) {
+      renderDock(animate);
+      if (focus) dock.querySelector('.ef-tab.active').focus({preventScroll:true});
+    } else if (focus) {
+      const target = toggleBtn.offsetWidth ? toggleBtn : document.querySelector('#experimentToolsMenu summary');
+      target?.focus({preventScroll:true});
+    }
+  }
+  toggleBtn.addEventListener('click', (e) => setOpen(!isOpen, true, e.detail > 0));
+  compactBtn?.addEventListener('click', (e) => {
+    compactBtn.closest('details').open = false;
+    setOpen(true, true, e.detail > 0);
+  });
+  dock.querySelector('#efCloseBtn').addEventListener('click', () => setOpen(false, true));
+  for (const tab of tabs) {
+    tab.addEventListener('click', (event) => {
+      if (activeSpeaker === tab.dataset.efTab) return;
+      activeSpeaker = tab.dataset.efTab;
+      renderDock(event.detail > 0);
     });
+  }
+  dock.addEventListener('keydown', (event) => {
+    if (!isOpen) return;
+    if (event.key === 'Escape') {
+      event.preventDefault();
+      event.stopPropagation();
+      setOpen(false, true);
+    } else if (tabs.includes(event.target) && ['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) {
+      event.preventDefault();
+      event.stopPropagation();
+      const next = event.key === 'Home' ? tabs[0] : event.key === 'End' ? tabs[1] : tabs.find(t => t !== event.target);
+      next.click();
+      next.focus({preventScroll:true});
+    }
+  });
+  document.addEventListener('pointerdown', (event) => {
+    if (isOpen && !dock.contains(event.target) && !compactBtn?.contains(event.target)) setOpen(false);
   });
 
   // 2) Guide opened explicitly from the room or its menu
@@ -714,15 +738,12 @@ export function createEkinFizCompanion({ onPickGrade, onOpenRandomSim, onOpenDai
   return {
     setSimulation(sim) {
       activeSim = sim || null;
-      fizMood = sim ? 'observing' : 'idle';
-      fizMessage = sim
-        ? `${sim.code} hazır. Parametreleri değiştirip sağdaki canlı grafiği gözlemle.`
-        : 'Sürgüleri oynat veya deneyi başlat; ölçümleri birlikte izleyelim.';
+      fizMessage = '';
+      activeSpeaker = 'ekin';
       if (isOpen) renderDock();
     },
     react(message) {
       if (!message) return;
-      fizMood = 'active';
       fizMessage = message;
       activeSpeaker = 'fiz';
       if (isOpen) renderDock();

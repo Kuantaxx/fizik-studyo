@@ -174,6 +174,7 @@ export const GRADE12_RUTHERFORD_SCATTERING = [
       st.smallCount = 0;
       st.midCount = 0;
       st.backCount = 0;
+      st._fixedAcc = 0;
     },
     update(st, dt) {
       const d0 = rutherfordD0Fm(st.foilZ, st.energyMeV);
@@ -182,46 +183,53 @@ export const GRADE12_RUTHERFORD_SCATTERING = [
         return st.rng / 4294967296;
       };
 
+      const FIXED_DT = 1 / 120;
+      const clampedDt = Math.min(Math.max(Number(dt) || 0, 0), 1.0);
+      st._fixedAcc = (st._fixedAcc || 0) + clampedDt;
       const rate = 2.5 * (Number(st.beamRate) || 3);
-      st.spawnAcc += dt * rate;
-      while (st.spawnAcc >= 1) {
-        st.spawnAcc -= 1;
-        let theta = 0;
-        let small = 0;
-        let back = 0;
-        for (let i = 0; i < PARTICLES_PER_BATCH; i++) {
-          // Uniform incident flux requires sampling disk area, not radius.
-          const bFm = BEAM_RADIUS_FM * Math.sqrt(nextRand());
-          const angle = Math.abs(scatterAngleRad(st.model, bFm, d0));
-          if (angle < Math.PI / 6) small++;
-          if (angle > Math.PI / 2) back++;
-          theta = Math.max(theta, angle);
-        }
-        st.particles.push({
-          s: 0,
-          small,
-          back,
-          theta: nextRand() < 0.5 ? -theta : theta,
-          speed: 1.15 + Math.min(0.9, st.energyMeV * 0.06),
-          hit: false
-        });
-      }
 
-      const alive = [];
-      for (const p of st.particles) {
-        p.s += p.speed * dt;
-        if (!p.hit && p.s >= 1.0) {
-          p.hit = true;
-          const batch = p.batchSize ?? PARTICLES_PER_BATCH;
-          st.smallCount += p.small;
-          st.midCount += Math.max(0, batch - p.small - p.back);
-          st.backCount += p.back;
-          st.flashes.push({ theta: p.theta, life: 1.0 });
+      while (st._fixedAcc >= FIXED_DT - 1e-9) {
+        st._fixedAcc = Math.max(0, st._fixedAcc - FIXED_DT);
+        st.spawnAcc += FIXED_DT * rate;
+        while (st.spawnAcc >= 1) {
+          st.spawnAcc -= 1;
+          let theta = 0;
+          let small = 0;
+          let back = 0;
+          for (let i = 0; i < PARTICLES_PER_BATCH; i++) {
+            // Uniform incident flux requires sampling disk area, not radius.
+            const bFm = BEAM_RADIUS_FM * Math.sqrt(nextRand());
+            const angle = Math.abs(scatterAngleRad(st.model, bFm, d0));
+            if (angle < Math.PI / 6) small++;
+            if (angle > Math.PI / 2) back++;
+            theta = Math.max(theta, angle);
+          }
+          st.particles.push({
+            s: 0,
+            small,
+            back,
+            theta: nextRand() < 0.5 ? -theta : theta,
+            speed: 1.15 + Math.min(0.9, st.energyMeV * 0.06),
+            hit: false
+          });
         }
-        if (p.s < 1.06) alive.push(p);
+
+        const alive = [];
+        for (const p of st.particles) {
+          p.s += p.speed * FIXED_DT;
+          if (!p.hit && p.s >= 1.0) {
+            p.hit = true;
+            const batch = p.batchSize ?? PARTICLES_PER_BATCH;
+            st.smallCount += p.small;
+            st.midCount += Math.max(0, batch - p.small - p.back);
+            st.backCount += p.back;
+            st.flashes.push({ theta: p.theta, life: 1.0 });
+          }
+          if (p.s < 1.06) alive.push(p);
+        }
+        st.particles = alive.slice(-48);
+        st.flashes = st.flashes.map(f => ({ ...f, life: f.life - FIXED_DT * 0.55 })).filter(f => f.life > 0).slice(-60);
       }
-      st.particles = alive.slice(-48);
-      st.flashes = st.flashes.map(f => ({ ...f, life: f.life - dt * 0.55 })).filter(f => f.life > 0).slice(-60);
     },
     measure(st) {
       const d0 = rutherfordD0Fm(st.foilZ, st.energyMeV);
@@ -281,16 +289,31 @@ export const GRADE12_RUTHERFORD_SCATTERING = [
       ctx.fill();
 
       const flangeG = ctx.createLinearGradient(pFoil.x - detR, pFoil.y - detR, pFoil.x + detR, pFoil.y + detR);
-      flangeG.addColorStop(0, '#64748b');
-      flangeG.addColorStop(0.5, '#334155');
+      flangeG.addColorStop(0, '#94a3b8');
+      flangeG.addColorStop(0.35, '#475569');
+      flangeG.addColorStop(0.7, '#334155');
       flangeG.addColorStop(1, '#0f172a');
       ctx.fillStyle = flangeG;
       ctx.beginPath();
-      ctx.arc(pFoil.x, pFoil.y, detR * 1.105, 0, Math.PI * 2);
+      ctx.arc(pFoil.x, pFoil.y, detR * 1.115, 0, Math.PI * 2);
       ctx.fill();
-      ctx.strokeStyle = 'rgba(226, 232, 240, 0.25)';
-      ctx.lineWidth = 1.1;
+      ctx.strokeStyle = 'rgba(226, 232, 240, 0.32)';
+      ctx.lineWidth = 1.2;
       ctx.stroke();
+      // 12 precision brass vacuum-flange bolts around perimeter
+      for (let i = 0; i < 12; i++) {
+        const a = (i / 12) * Math.PI * 2;
+        const bx = pFoil.x + Math.cos(a) * detR * 1.084;
+        const by = pFoil.y + Math.sin(a) * detR * 1.084;
+        const bg = ctx.createRadialGradient(bx - 1, by - 1, 0.4, bx, by, 4.2);
+        bg.addColorStop(0, '#fef08a');
+        bg.addColorStop(0.55, '#d97706');
+        bg.addColorStop(1, '#451a03');
+        ctx.fillStyle = bg;
+        ctx.beginPath();
+        ctx.arc(bx, by, 3.8, 0, Math.PI * 2);
+        ctx.fill();
+      }
 
       const chG = ctx.createRadialGradient(pFoil.x, pFoil.y, 12, pFoil.x, pFoil.y, detR * 1.07);
       chG.addColorStop(0, dark ? '#101d32' : '#1e293b');

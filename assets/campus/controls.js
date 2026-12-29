@@ -20,6 +20,7 @@ const challenges=[
  ['Hedefi Jüpiter veya daha uzağa alıp ışığın yolculuğunu başlat.',(v,t)=>v>=4&&t>=1]
 ]
 export function controlsForPark(canvas,camera,render,focus){
+ const ac=new AbortController(),{signal}=ac
  const panel=document.querySelector('#experiment')
  const get=k=>panel.querySelector(k)
  const menu=document.querySelector('#park-menu'),play=get('#play'),input=get('#value'),time=get('#time'),hours=get('#hours')
@@ -56,7 +57,9 @@ export function controlsForPark(canvas,camera,render,focus){
     tone.start(at);tone.stop(at+.014)
     activeTones.push(tone)
    }
-  }catch{}
+  }catch{
+   window.dispatchEvent(new CustomEvent('campus-toast',{detail:'Ses oynatılamadı (tarayıcı izni gerekli)'}))
+  }
  }
  const ray=new window.THREE.Raycaster()
  names.forEach((n,i)=>menu.add(new Option((i+1)+' · '+n,slugs[i])))
@@ -81,6 +84,7 @@ export function controlsForPark(canvas,camera,render,focus){
    if(check(v,elapsed,+hours.value)&&!done.has(id)){
     done.add(id)
     try{localStorage.setItem(doneKey,JSON.stringify([...done]))}catch{}
+    window.dispatchEvent(new CustomEvent('campus-park-done',{detail:id}))
    }
    const ok=done.has(id)
    const gk=id+':'+(ok?1:0)
@@ -126,7 +130,7 @@ export function controlsForPark(canvas,camera,render,focus){
  get('#reset').onclick=()=>{pause();elapsed=0;hours.value=0;input.value=configs[id][4];update();focus(...parkViews[id+1])}
  time.oninput=()=>{pause();elapsed=+time.value;update()}
  hours.oninput=input.oninput=()=>{pause();update()}
- canvas.addEventListener('pointerdown',e=>{down=[e.clientX,e.clientY]})
+ canvas.addEventListener('pointerdown',e=>{down=[e.clientX,e.clientY]},{signal})
  canvas.addEventListener('click',e=>{
   if(!active||!data||!stationRoots.length||!down||Math.hypot(e.clientX-down[0],e.clientY-down[1])>5)return
   const b=canvas.getBoundingClientRect()
@@ -134,7 +138,7 @@ export function controlsForPark(canvas,camera,render,focus){
   let obj=ray.intersectObjects(stationRoots,true)[0]?.object
   while(obj&&obj.userData.station===undefined)obj=obj.parent
   if(obj)navigate('park/'+slugs[obj.userData.station])
- })
+ },{signal})
  const apply=(model,on,i)=>{
   pause();menu.hidden=!on;panel.hidden=!on||i===0
   data=model.userData.experiments
@@ -160,6 +164,7 @@ export function controlsForPark(canvas,camera,render,focus){
   update(false)
  }
  apply.dispose=()=>{
+  ac.abort()
   pause()
   for(const old of activeTones)try{old.stop()}catch{}
   activeTones=[]

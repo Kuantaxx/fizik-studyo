@@ -435,7 +435,7 @@ export class PhysicsAudioEngine {
  */
 export function encodeSimURL(sim, state, opts = {}) {
   const { includeParams = true, poe = false, viewMode } = opts;
-  const url = new URL(window.location.href);
+  const url = new URL(typeof document !== 'undefined' && document.baseURI || window.location.href);
   url.search = '';
   url.hash = '';
   url.searchParams.set('sim', sim.code);

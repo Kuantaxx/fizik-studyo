@@ -408,7 +408,7 @@ export function checkCatalogueModel(row, vp, g, s, m) {
         }
       }
       if (s.source) {
-        const output=s.P_in*{hydro:.78,wind:.42,solar:.22}[source]*{led:.80,incandescent:.10,heater:.95}[s.loadType];
+        const output=s.P_in*{hydro:.78,wind:.42,solar:.22}[source]*{led:.35,incandescent:.10,heater:.95}[s.loadType];
         near(m.plot.point.y,output);
         metric(5,output*s.runHours/1000,.0051);
         if (g.heater.visible !== (s.loadType==='heater')) throw Error('Wrong electrical load');

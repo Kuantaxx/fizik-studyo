@@ -1768,8 +1768,8 @@ export const GRADE11_ENRICHMENT_EXTRA_SIMS = [
       // A buried-depth scale uses the same coordinate mapping as the specimen.
       const depthScaleX = Math.max(lab.insets.left + 43, lab.toScreen(-6.35, 0).x);
       ctx.save();
-      ctx.strokeStyle = '#d0ad86';
-      ctx.fillStyle = '#ffdfbb';
+      ctx.strokeStyle = '#fde68a';
+      ctx.fillStyle = '#fef3c7';
       ctx.font = '650 10px system-ui';
       ctx.textAlign = 'right';
       ctx.beginPath();

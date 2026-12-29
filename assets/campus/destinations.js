@@ -24,7 +24,7 @@ export const sites = [
   ['vadi',8,470,43,'fusion','Füzyon ve Plazma Fiziği Sergisi']
 ].map(([area,view,x,z,action,title])=>({area,view,x,z,action,title}))
 
-const EXPO_TOTALS={metrology:3,hydro:4,observatory:3,particle:5,seismic_expo:3,medical_physics:5,teknofest:5,materials:5,photonics:5,fusion:5,museum:10,acoustics:3}
+const EXPO_TOTALS={metrology:5,hydro:5,observatory:5,particle:5,seismic_expo:5,medical_physics:5,teknofest:5,materials:5,photonics:5,fusion:5,museum:10,acoustics:5}
 const EXPO_PASSPORT_KEY='tymm_campus_expo_passport_v1'
 export function expoPassportSummary(){
  let visited={},quizzes={}
@@ -65,16 +65,16 @@ const hubNotes={
  tua:'3B Uzay Ajansı görev merkezi ve uydular',
  technology:'3B Türkiye Yüzyılı Teknoloji Merkezi',
  medical_physics:'Sergi (5 Eser) · MR, PET antimadde, Doppler ultrason, BT ve proton terapi',
- metrology:'Sergi (3 Eser) · Kibble terazisi, Sezyum-133 atom saati ve lazer interferometre',
- hydro:'Sergi (4 Eser) · Dalga tankı, tetrapod dalgakıran, OWC dalga enerjisi ve kavitasyon',
- observatory:'Sergi (3 Eser) · Semerkant sekstantı, DAG 4m teleskopu ve James Webb aynası',
+ metrology:'Sergi (5 Eser) · Kibble terazisi, Sezyum-133 atom saati, lazer interferometre, üçlü nokta ve Kuantum Hall',
+ hydro:'Sergi (5 Eser) · Dalga tankı, tetrapod dalgakıran, OWC dalga enerjisi, kavitasyon ve tsunami kanalı',
+ observatory:'Sergi (5 Eser) · Semerkant sekstantı, DAG 4m, James Webb, VLBI kara delik ve Echelle tayfçekeri',
  particle:'Sergi (5 Eser) · CERN LHC, ATLAS, bulut odası, TARLA ve kuantum soğutucu',
  teknofest:'TEKNOFEST (5 Eser) · Roket, Efficiency Challenge, ROV, Sürü İHA ve Hyperloop',
  materials:'Sergi (5 Eser) · Meissner Maglev, grafen, aerojel, Nitinol ve metamateryaller',
  photonics:'Sergi (5 Eser) · Fiber optik, holografi, femtosaniye lazer, optik cımbız ve LiDAR',
- seismic_expo:'Sergi (3 Eser) · Pirinç sismograf, taban izolatörleri ve ayarlı kütle sönümleyici',
+ seismic_expo:'Sergi (5 Eser) · Sismograf, taban izolatörleri, TMD, 6 eksen sarsma tablası ve zemin sıvılaşması',
  fusion:'Sergi (5 Eser) · Tokamak, lazer füzyon, Stellarator, divertör ve lityum örtüsü',
- acoustics:'Sergi (3 Eser) · Süleymaniye akustik küpleri, yankısız oda ve aktif gürültü engelleme'
+ acoustics:'Sergi (5 Eser) · Süleymaniye küpleri, yankısız oda, ANC, Chladni plakaları ve akustik levitasyon'
 }
 export function allSims(){
  try{return Array.isArray(window.parent?.__ALL_SIMS__)?window.parent.__ALL_SIMS__:[]}catch{return []}
@@ -241,16 +241,17 @@ export function navigate(route){ location.replace('#'+route) }
 
 // The GLB batches meshes by material across multiple buildings. Pick the
 // visible surface first, then look up its position in the campus layout.
-export function bindBuildings(canvas,camera,activeModel,select){
+export function bindBuildings(canvas,camera,activeModel,select,signal){
   const T=window.THREE,ray=new T.Raycaster()
   let start=null,model,facades
+  const opts=signal?{signal}:undefined
   canvas.addEventListener('pointerdown',e=>{
     start=e.isPrimary&&e.button===0?[e.clientX,e.clientY]:null
-  })
+  },opts)
   canvas.addEventListener('pointermove',e=>{
     if(start&&Math.hypot(e.clientX-start[0],e.clientY-start[1])>5)start=null
-  })
-  canvas.addEventListener('pointercancel',()=>{start=null})
+  },opts)
+  canvas.addEventListener('pointercancel',()=>{start=null},opts)
   canvas.addEventListener('pointerup',e=>{
     const current=activeModel()
     if(!current||!start||!e.isPrimary)return
@@ -275,5 +276,5 @@ export function bindBuildings(canvas,camera,activeModel,select){
     if(site.area==='kampus'&&(dx>24||dz>(typeof site.action==='number'?13:25)))return
     if(site.area==='vadi'&&(dx>30||dz>24))return
     select(site.area,site.view)
-  })
+  },opts)
 }

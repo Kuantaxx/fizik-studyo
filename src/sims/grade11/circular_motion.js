@@ -921,7 +921,7 @@ export const GRADE11_CIRCULAR_EXTRA = [
       const halfW = clamp(st.r * 0.68, 1.8, 3.6);
       // Leave room for the scale on the right even at maximum radius.
       const stageHeight = lab.height - lab.insets.top - lab.insets.bottom;
-      lab.setView(0.32, 0.12, Math.max(7.55, 2 * halfW + 2.65), 'm', stageHeight < 340 ? 9.35 : 8.2);
+      lab.setView(0.22, 0.08, Math.max(6.2, 2 * halfW + 1.85), 'm', stageHeight < 340 ? 7.6 : 6.4);
       lab.drawStudioBay({ mode: 'mechanics' });
       const ctx = lab.ctx;
       const topY = 2.35;
@@ -1313,7 +1313,7 @@ export const GRADE11_CIRCULAR_EXTRA = [
       lab.queueLabel(
         pinned ? 'Duvarda tutunuyor' : 'Aşağı kayıyor',
         0,
-        4.22,
+        2.75,
         { color: pinned ? PALETTE.emerald : PALETTE.red }
       );
       ctx.restore();

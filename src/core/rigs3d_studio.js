@@ -126,18 +126,33 @@ function route({root,box,ball,segment,ink,metal,cyan,amber,brass}) {
 function calorimetry({root,box,cyl,ring,mat,metal,dark,glass,brass,amber,cyan,label}) {
   const vessels=[-1.4,1.4].map((x,i)=>{
     const heat=mat(0xff5220,1,0.3);
-    cyl(root,dark,x,0.14,0,0.84,0.28);
+    cyl(root,dark,x,0.06,0,0.92,0.12);
+    cyl(root,dark,x,0.18,0,0.84,0.20);
+    for (let b = 0; b < 4; b++) {
+      const ang = (b * Math.PI) / 2 + Math.PI / 4;
+      cyl(root,brass,x+Math.cos(ang)*0.82,0.12,Math.sin(ang)*0.82,0.036,0.04);
+    }
+    cyl(root,brass,x-0.28,0.16,0.82,0.042,0.09,'z');
+    cyl(root,brass,x+0.28,0.16,0.82,0.042,0.09,'z');
     cyl(root,heat,x,0.32,0,0.71,0.09);
+    ring(root,heat,x,0.37,0,0.52,0.028,'y');
+    ring(root,brass,x,0.30,0,0.74,0.022,'y');
     cyl(root,glass,x,1.16,0,0.65,1.56);
-    ring(root,metal,x,1.94,0,0.65,0.027,'y');
+    ring(root,metal,x,1.94,0,0.65,0.028,'y');
+    ring(root,glass,x,1.97,0,0.67,0.018,'y');
+    repeat(5,k=>box(root,metal,x,0.62+k*0.26,0.655,k%2?0.10:0.18,0.012,0.01));
     const sample=cyl(root,mat(i?0xf2a41d:0x1199ef,0.76),x,0.4,0,0.61,1);
     const slug=box(root,metal,x,0.4,0,0.8,1,0.8);
     const tx=x+(i?0.83:-0.83);
+    cyl(root,dark,tx,0.22,0,0.14,0.14);
     cyl(root,metal,tx,1.49,0,0.063,2.02);
     cyl(root,brass,tx,0.47,0,0.11,0.22);
+    cyl(root,brass,tx,1.55,0,0.095,0.10);
+    box(root,metal,(x+tx)*0.5,1.55,0,Math.abs(tx-x)*0.45,0.04,0.04);
+    cyl(root,glass,tx,2.52,0,0.055,0.08);
     const column=cyl(root,i?amber:cyan,tx,0.55,0.064,0.041,1);
     repeat(10,j=>box(root,metal,tx,0.59+0.2*j,0.07,0.24,0.014,0.012));
-    return {sample,slug,heat,column,tag:label(root,x,2.39,0,1.85,0.33,1)};
+    return {sample,slug,heat,column,tag:label(root,x,2.45,0,1.85,0.33,1)};
   });
   return {vessels,update(st,m) {
     const values=[st.heatKj*1000/(st.massKg*CONST.c_water),m.plot.point.y];

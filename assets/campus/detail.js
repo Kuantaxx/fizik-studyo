@@ -5,7 +5,11 @@ import {plantPark} from "./park-garden.js"
 import {campusEnv} from "./materials.js"
 // The pose meshes use Blender Z up. Apply the basis change once per instance.
 const T=window.THREE,loader=new T.TextureLoader()
-const files=async n=>(await fetch('./detail/'+n+'.bin')).arrayBuffer()
+const files=async n=>{
+ const r=await fetch('./detail/'+n+'.bin')
+ if(!r.ok)throw new Error('Detay dosyası yüklenemedi ('+r.status+'): '+n)
+ return r.arrayBuffer()
+}
 async function texture(name,color=false){
  const map=await loader.loadAsync('./detail/'+name)
  if(color)map.colorSpace=T.SRGBColorSpace
@@ -172,7 +176,9 @@ async function plantation(model,layout,species,maps){
  }
 }
 export async function addDetail(model){
- const layout=await (await fetch('./detail/layout.json')).json()
+ const layoutRes=await fetch('./detail/layout.json')
+ if(!layoutRes.ok)throw new Error('Yerleşim dosyası yüklenemedi ('+layoutRes.status+')')
+ const layout=await layoutRes.json()
  // Remove trees intersecting relocated Tıbbi Fizik and students inside Vadi-6 prism plinth
  layout.trees=layout.trees.filter(([x,y])=>!(x>=-158&&x<=-110&&(-y)>=-125&&(-y)<=-77))
  layout.people=layout.people.filter(([x,y])=>Math.hypot(x-464.1,(-y)+79.5)>=4.9)

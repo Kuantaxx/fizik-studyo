@@ -149,58 +149,8 @@ export function surface(c,type,x,y,w,h,alpha=.5){
   if(p){c.save();c.globalAlpha*=alpha;c.drawImage(p,x,y,w,h);c.restore();}
   materialDetail(c,type,x,y,w,h,alpha);
 }
-export function landscape(c,x,y,w,h,night=false,alpha=1){
-  if(!(w>0&&h>0))return;
-  if(drawLocation(c,x,y,w,h,Math.max(.68,alpha),true)){
-    if(night){
-      c.save();c.fillStyle='#03152e83';c.fillRect(x,y,w,h);c.restore();
-    }
-    return;
-  }
-  const p=plate(night?'night':'dawn',(ctx,random)=>{
-    const colors=night?['#324965','#253a55','#1b2e47','#132636','#09192a']:['#98b8c7','#83a2ae','#59858c','#346664','#193f3c'];
-    for(let j=0;j<5;j++){
-      const path=new Float32Array(1025);
-      path[0]=path[1024]=125+51*j;
-      for(let step=512;step>=1;step/=2){
-        for(let i=step;i<1024;i+=step*2)
-          path[i]=(path[i-step]+path[i+step])/2+(random()-.52)*Math.pow(step,.76)*(1.31-j*.174);
-      }
-      // Light rolling terrain by its local slope. Displace a sequence of
-      // cross sections towards the viewer, blending distant faces into haze.
-      const rgb=colors[j].match(/[a-f0-9]{2}/gi).map(v=>parseInt(v,16));
-      const raster=ctx.getImageData(0,0,1024,384);
-      const data=raster.data;
-      for(let x=0;x<1024;x++){
-        const top=Math.max(0,Math.floor(path[x]));
-        for(let y=top;y<384;y++){
-          const distance=y-top;
-          const u=Math.max(4,Math.min(1020,Math.floor(x+distance*.43+Math.sin(y*.055+x*.023)*4)));
-          const slope=(path[u+4]-path[u-4])*.075;
-          const fog=(1-Math.exp(-distance/72))*(j===4?.11:.46);
-          const light=Math.min(1.25,Math.max(.52,1+slope*.37+random()*.12-.06));
-          const offset=(y*1024+x)*4;
-          for(let k=0;k<3;k++)data[offset+k]=rgb[k]*light*(1-fog)+(night?68:224)*fog;
-          data[offset+3]=255;
-        }
-      }
-      ctx.putImageData(raster,0,0);
-      if(j<3)continue;
-      ctx.fillStyle=colors[j];
-      for(let i=0;i<1024;i+=2){
-        const h=(.33+random()*.67)*(j===3?10:26);
-        ctx.globalAlpha=.54+random()*.46;
-        for(let n=0;n<7;n++){
-          const r=h*(.014+n*.025)*(.74+random()*.46);
-          ctx.beginPath();ctx.moveTo(i,path[i]-h+n*h*.117);
-          ctx.lineTo(i-r,path[i]-h+n*h*.117+h*.24);
-          ctx.lineTo(i+r,path[i]-h+n*h*.117+h*.24);ctx.fill();
-        }
-      }
-      ctx.globalAlpha=1;
-    }
-  });
-  if(p){c.save();c.globalAlpha*=alpha;c.drawImage(p,x,y,w,h);c.restore();}
+export function landscape(_c, _x, _y, _w, _h, _night=false, _alpha=1){
+  // Decorative landscape backdrops removed.
 }
 export function fasten(c,x,y,w,h){
   for(const dx of [.095,.905]){

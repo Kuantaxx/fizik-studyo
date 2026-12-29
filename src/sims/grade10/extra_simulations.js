@@ -312,7 +312,7 @@ export const GRADE10_EXTRA_SIMS = [
       const xTotal = xReact + xBrake;
       const spanX = Math.max(st.obstacleDist + 16, 70);
 
-      lab.setView(spanX * 0.48, 3.6, spanX * 1.12, 'm', 14.5);
+      lab.setView(spanX * 0.48, 1.55, spanX * 1.06, 'm', 6.8);
       lab.drawStudioBay({ mode: 'mechanics' });
       const ctx = lab.ctx;
       const dark = lab.isDark;
@@ -322,44 +322,10 @@ export const GRADE10_EXTRA_SIMS = [
       const roadY = pLeft.y;
       const roadH = 44;
 
-      // Soft horizon sky mist fading cleanly into canvas top (no hard sticker box)
+      // Clean test-track guardrail posts (decorative sky/mountain backdrop removed)
       ctx.save();
-      const skyTop = Math.min(roadY - 1, lab.insets.top);
       const hillSpan = Math.max(1, pRight.x - pLeft.x);
-      const skyH = roadY - skyTop;
-      const skyGrad = ctx.createLinearGradient(0, skyTop, 0, roadY);
-      skyGrad.addColorStop(0, dark ? '#101e38' : '#b6d8eb');
-      skyGrad.addColorStop(.7, dark ? '#284868' : '#e4f2f7');
-      skyGrad.addColorStop(1, dark ? '#886352' : '#fff1d1');
-      ctx.fillStyle = skyGrad;
-      ctx.fillRect(0, skyTop, lab.width, skyH);
       ctx.save();
-      ctx.beginPath();
-      ctx.rect(0, skyTop, lab.width, skyH);
-      ctx.clip();
-      const sunX = pLeft.x + hillSpan * .68, sunY = skyTop + skyH * .37;
-      const sunR = Math.min(27, skyH * .063);
-      const glow = ctx.createRadialGradient(sunX,sunY,0,sunX,sunY,sunR * 6);
-      glow.addColorStop(0, '#fff4c7bf');
-      glow.addColorStop(1, '#ffe9b100');
-      ctx.fillStyle = glow;
-      ctx.fillRect(sunX - sunR*6, sunY - sunR*6, sunR*12, sunR*12);
-      ctx.beginPath(); ctx.arc(sunX, sunY, sunR, 0, Math.PI*2);
-      ctx.fillStyle = dark ? '#ddeaff' : '#fffdf0'; ctx.fill();
-      // Layered distant ridges stay behind the road, sensors and braking marks.
-      const colors = dark ? ['#344a63','#263a52','#182d44'] : ['#aac4d3','#829fae','#527f82'];
-      colors.forEach((ink, layer) => {
-        ctx.fillStyle = ink;
-        ctx.beginPath(); ctx.moveTo(0, roadY);
-        for (let i = 0; i <= 120; i++) {
-          const f = i / 120;
-          const ridge = .32 - layer * .10 + .056 * Math.sin(13*f + 2*layer) + .022 * Math.cos(31*f-layer) + .009 * Math.sin(i*2);
-          ctx.lineTo(lab.width*f, roadY - Math.max(.035,ridge)*skyH);
-        }
-        ctx.lineTo(lab.width,roadY); ctx.closePath(); ctx.fill();
-      });
-      // Subtle guardrail posts & horizontal corrugated rail
-      studioArt.landscape(ctx,0,0,lab.width,roadY,dark);
       ctx.globalAlpha = 0.28;
       ctx.fillStyle = dark ? '#94a3b8' : '#64748b';
       const postStep = Math.max(28, hillSpan / 22);
@@ -493,8 +459,11 @@ export const GRADE10_EXTRA_SIMS = [
       ctx.fillStyle = dark ? '#94a3b8' : '#475569';
       ctx.textAlign = 'center';
       ctx.textBaseline = 'top';
+      const minTickX = (lab.insets?.left || 0) + 14;
+      const maxTickX = lab.width - (lab.insets?.right || 0) - 22;
       for (let m = 0; m <= spanX; m += stepM) {
         const tx = lab.toScreen(m, 0).x;
+        if (tx < minTickX || tx > maxTickX) continue;
         ctx.fillRect(tx - 0.5, roadY + roadH + 4, 1.2, 6);
         ctx.fillText(`${m} m`, tx, roadY + roadH + 12);
       }
@@ -1251,7 +1220,7 @@ export const GRADE10_EXTRA_SIMS = [
       st.phase += clamp(current * 16, 4, 140) * dt;
     },
     render2D(lab, st) {
-      lab.setView(0, 0.1, 9.6, '', 5.3);
+      lab.setView(-0.22, 0.1, 10.6, '', 5.5);
       lab.drawStudioBay({ mode: 'em' });
       const ctx = lab.ctx;
       const dark = lab.isDark;

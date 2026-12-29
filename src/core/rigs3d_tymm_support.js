@@ -1175,9 +1175,34 @@ export function createTymmSupportRig3D(sim) {
       const root = getRoot(vp);
       addBench(vp, 5.8, 2.6, 0);
       const ox = -1.35, oy = 0.45;
-      const board = new THREE.Mesh(vp.track(new THREE.BoxGeometry(4.1, 2.75, 0.1)), customMat(vp, { color: 0x264546, roughness: 0.64 }));
+      const board = new THREE.Mesh(vp.track(new THREE.BoxGeometry(4.1, 2.75, 0.1)), pbrMat(vp, 'darkSteel', 0x264546));
       board.position.set(0, 1.48, -0.06);
       board.userData.backingPanel = true;
+      const brassMat = pbrMat(vp, 'brass');
+      const steelMat = pbrMat(vp, 'steel');
+      const castIronMat = pbrMat(vp, 'castIron');
+      // Machined perimeter bezel & 4 corner hex bolts
+      const frameHGeo = vp.track(new THREE.BoxGeometry(4.18, 0.055, 0.13));
+      const frameVGeo = vp.track(new THREE.BoxGeometry(0.055, 2.82, 0.13));
+      for (const fy of [0.10, 2.86]) {
+        const fh = new THREE.Mesh(frameHGeo, castIronMat);
+        fh.position.set(0, fy, -0.06);
+        root.add(fh);
+      }
+      for (const fx of [-2.06, 2.06]) {
+        const fv = new THREE.Mesh(frameVGeo, castIronMat);
+        fv.position.set(fx, 1.48, -0.06);
+        root.add(fv);
+      }
+      const boltGeo = vp.track(new THREE.CylinderGeometry(0.036, 0.036, 0.04, 6));
+      boltGeo.rotateX(Math.PI / 2);
+      for (const bx of [-1.96, 1.96]) {
+        for (const by of [0.22, 2.74]) {
+          const bt = new THREE.Mesh(boltGeo, brassMat);
+          bt.position.set(bx, by, 0.01);
+          root.add(bt);
+        }
+      }
       const lengths = 0.044;
       const etched = new THREE.Group();
       const ruleGeo = vp.track(new THREE.BoxGeometry(2.2, 0.006, 0.006));
@@ -1193,16 +1218,37 @@ export function createTymmSupportRig3D(sim) {
         etched.add(horizontal, vertical);
       }
       for (const x of [-1.58, 1.58]) {
-        addCollarMount3D(vp, root, 0.14, 0.055, x, 0.026, -0.06, pbrMat(vp, 'castIron'), 4);
+        addCollarMount3D(vp, root, 0.14, 0.055, x, 0.026, -0.06, castIronMat, 4);
       }
       root.add(etched);
-      const xAx = new THREE.Mesh(vp.track(new THREE.BoxGeometry(3.5, 0.025, 0.02)), pbrMat(vp, 'steel'));
+      const xAx = new THREE.Mesh(vp.track(new THREE.BoxGeometry(3.5, 0.028, 0.024)), steelMat);
       xAx.position.set(0.25, oy, 0.01);
-      const yAx = new THREE.Mesh(vp.track(new THREE.BoxGeometry(0.025, 2.3, 0.02)), pbrMat(vp, 'steel'));
+      const yAx = new THREE.Mesh(vp.track(new THREE.BoxGeometry(0.028, 2.3, 0.024)), steelMat);
       yAx.position.set(ox, oy + 1.1, 0.01);
-      const arc = new THREE.Mesh(vp.track(new THREE.TorusGeometry(0.68, 0.02, 10, 28, Math.PI / 2)), pbrMat(vp, 'brass'));
+      // Axis arrow tips & brass bearing pivot hub at origin
+      const coneGeo = vp.track(new THREE.ConeGeometry(0.052, 0.14, 14));
+      const xTip = new THREE.Mesh(coneGeo, steelMat);
+      xTip.rotation.z = -Math.PI / 2;
+      xTip.position.set(2.04, oy, 0.01);
+      const yTip = new THREE.Mesh(coneGeo, steelMat);
+      yTip.position.set(ox, oy + 2.28, 0.01);
+      const pivotHub = new THREE.Mesh(vp.track(new THREE.CylinderGeometry(0.095, 0.105, 0.07, 20)), brassMat);
+      pivotHub.rotation.x = Math.PI / 2;
+      pivotHub.position.set(ox, oy, 0.035);
+      const pivotCap = new THREE.Mesh(vp.track(new THREE.SphereGeometry(0.048, 14, 12)), steelMat);
+      pivotCap.position.set(ox, oy, 0.075);
+      const arc = new THREE.Mesh(vp.track(new THREE.TorusGeometry(0.68, 0.024, 10, 32, Math.PI / 2)), brassMat);
       arc.position.set(ox, oy, 0.03);
-      root.add(board, xAx, yAx, arc);
+      // Degree tick pins along the brass protractor arc (15°, 30°, 45°, 60°, 75°)
+      const tickGeo = vp.track(new THREE.BoxGeometry(0.014, 0.08, 0.02));
+      for (const deg of [15, 30, 45, 60, 75]) {
+        const rad = (deg * Math.PI) / 180;
+        const tk = new THREE.Mesh(tickGeo, deg % 30 === 0 ? brassMat : steelMat);
+        tk.position.set(ox + Math.cos(rad) * 0.68, oy + Math.sin(rad) * 0.68, 0.035);
+        tk.rotation.z = rad - Math.PI / 2;
+        root.add(tk);
+      }
+      root.add(board, xAx, yAx, xTip, yTip, pivotHub, pivotCap, arc);
       const vecF = makeArrow(vp, root, 0xf59e0b, 0.045, 0.105);
       const vecFx = makeArrow(vp, root, 0x38bdf8, 0.038, 0.088);
       const vecFy = makeArrow(vp, root, 0x10b981, 0.038, 0.088);
@@ -1329,9 +1375,23 @@ export function createTymmSupportRig3D(sim) {
       const axY = 1.25;
       const rail = new THREE.Mesh(vp.track(new THREE.BoxGeometry(6.0, 0.12, 0.32)), pbrMat(vp, 'steel'));
       rail.position.y = 0.06;
+      const railSlot = new THREE.Mesh(vp.track(new THREE.BoxGeometry(5.96, 0.02, 0.08)), pbrMat(vp, 'darkSteel'));
+      railSlot.position.y = 0.125;
+      [-2.82, 2.82].forEach((rx) => {
+        const foot = new THREE.Mesh(vp.track(new THREE.BoxGeometry(0.34, 0.08, 0.56)), pbrMat(vp, 'castIron'));
+        foot.position.set(rx, 0.04, 0);
+        const knob = new THREE.Mesh(vp.track(new THREE.CylinderGeometry(0.04, 0.04, 0.06, 12)), pbrMat(vp, 'brass'));
+        knob.position.set(rx, 0.14, 0.20);
+        root.add(foot, knob);
+      });
+      for (let i = -5; i <= 5; i++) {
+        const tick = new THREE.Mesh(vp.track(new THREE.BoxGeometry(0.014, 0.012, 0.12)), pbrMat(vp, i % 2 === 0 ? 'brass' : 'darkSteel'));
+        tick.position.set(i * 0.52, 0.126, 0.10);
+        root.add(tick);
+      }
       const axis = new THREE.Mesh(vp.track(new THREE.BoxGeometry(5.8, 0.016, 0.016)), customMat(vp, { color: 0x64748b }));
       axis.position.y = axY;
-      root.add(rail, axis);
+      root.add(rail, railSlot, axis);
       const lensGrp = addOpticsLens(vp, root, true, 0.82, axY);
       const mirrorGrp = new THREE.Group();
       addOpticalPost(vp, mirrorGrp, 0, 0.12, 0, axY - 0.82);
@@ -1343,7 +1403,10 @@ export function createTymmSupportRig3D(sim) {
         customMat(vp, { color: 0xc3e3ee, roughness: 0.13, metalness: 0.71, side: THREE.DoubleSide }));
       mArc.rotation.z = -Math.PI / 2;
       mArc.position.set(0, axY, 0);
-      mirrorGrp.add(mArc);
+      const mRim = new THREE.Mesh(vp.track(new THREE.TorusGeometry(0.80, 0.026, 12, 36)), pbrMat(vp, 'brass'));
+      mRim.rotation.y = Math.PI / 2;
+      mRim.position.set(-0.20, axY, 0);
+      mirrorGrp.add(mArc, mRim);
       root.add(mirrorGrp);
       const pinGeo = vp.track(new THREE.SphereGeometry(0.055, 14, 12));
       const fPinL = new THREE.Mesh(pinGeo, pbrMat(vp, 'brass'));

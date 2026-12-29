@@ -94,6 +94,213 @@ const EXACT_TEXT_EN = new Map([
 
 let currentLang = 'tr';
 let homeObserver = null;
+const shadowRoots = new Set();
+const shadowObservers = new WeakMap();
+const originalTextMap = new WeakMap();
+let isTranslatingShadow = false;
+
+const ZIRVE_TEXT_EN = new Map([
+  // Header / Nav
+  ['Fizik Atlası', 'Physics Atlas'],
+  ['Ana sayfa', 'Home'],
+  ['Sınıflar', 'Grades'],
+  ['Lise Kampüsü', 'High School Campus'],
+  ['Deneyap', 'Deneyap'],
+  ['Fizik Parkı', 'Physics Park'],
+  ['Keşfet', 'Explore'],
+  ['İçeriğe atla', 'Skip to content'],
+  // Hero / Rail / Unit / Catalog
+  ['Deneyi incele', 'Explore experiment'],
+  ['Deneyi başlat', 'Start experiment'],
+  ['Üniteler', 'Units'],
+  ['Tüm deneyler', 'All experiments'],
+  ['Tümü', 'All'],
+  ['9. sınıf', 'Grade 9'],
+  ['10. sınıf', 'Grade 10'],
+  ['11. sınıf', 'Grade 11'],
+  ['12. sınıf', 'Grade 12'],
+  ['Deneyler', 'Experiments'],
+  ['Destekleme', 'Support'],
+  ['Zenginleştirme', 'Enrichment'],
+  ['Fen Lisesi', 'Science High'],
+  ['Tüm sınıflar', 'All grades'],
+  ['Tüm üniteler', 'All units'],
+  ['Ortak program', 'Core curriculum'],
+  ['Kaydedilenler', 'Saved'],
+  ['Son incelenenler', 'Recently viewed'],
+  ['Tüm deneyleri göster', 'Show all experiments'],
+  ['Deney ara', 'Search experiments'],
+  // Keşfet groups, places & guide prefs
+  ['3B Dünyalar ve Atölyeler', '3D Worlds & Workshops'],
+  ['Müzeler ve Uzay', 'Museums & Space'],
+  ['Tematik Sergi Salonları', 'Thematic Exhibition Halls'],
+  ['Görevler ve Görünüm', 'Missions & View'],
+  ['Görevler', 'Missions'],
+  ['Klasik katalog ve ders planı', 'Classic catalog & lesson plan'],
+  ['Deneyap 3B Atölyesi', 'Deneyap 3D Workshop'],
+  ['Bilim İnsanları Müzesi', 'Scientists Museum'],
+  ['Bilim Eserleri Müzesi', 'Science Artifacts Museum'],
+  ['Uzay Ajansı', 'Space Agency'],
+  ['Türkiye Yüzyılı Teknoloji Merkezi', 'Century of Türkiye Tech Center'],
+  ['Bilim ve Teknoloji Vadisi', 'Science & Technology Valley'],
+  ['Deney açarken yönergeyi göster', 'Show guide when opening an experiment'],
+  ['Bir daha gösterme', "Don't show again"],
+  ['Bu cihazdaki tüm deneyler için geçerli.', 'Applies to all experiments on this device.'],
+  ['Açık deney', 'Open experiment'],
+  ['Ünitenin tüm deneylerini göster', 'Show all unit experiments'],
+  ['Bu ünitede henüz kayıtlı deneyin yok.', 'No saved experiments in this unit yet.'],
+  ['Bu aramayla eşleşen deney yok.', 'No experiments match this search.'],
+  ['Eşleşme yok. Farklı bir sözcük deneyebilir veya filtreleri kaldırabilirsin.', 'No matches found. Try another keyword or clear filters.'],
+  ['Deneylerin yanındaki yer imi simgesine dokunarak buraya ekleyebilirsin.', 'Tap the bookmark icon next to experiments to save them here.'],
+  ['Yakından bak', 'Take a closer look'],
+  // 9 official MEB TYMM themes
+  ['Fizik Bilimi ve Kariyer Keşfi', 'Physics & Career Discovery'],
+  ['Kuvvet ve Hareket', 'Force and Motion'],
+  ['Akışkanlar', 'Fluids'],
+  ['Enerji', 'Energy'],
+  ['Elektrik', 'Electricity'],
+  ['Elektrik ve Manyetizma', 'Electricity and Magnetism'],
+  ['Dalgalar', 'Waves'],
+  ['Optik', 'Optics'],
+  ['Madde ve Doğası', 'Matter and Its Nature']
+]);
+
+const ZIRVE_ATTR_EN = new Map([
+  ['Ünitede ara…', 'Search in unit…'],
+  ['Konu veya deney kodu ara…', 'Search topic or code…'],
+  ['Ünitede deney ara', 'Search experiments in unit'],
+  ['Deney ara', 'Search experiments'],
+  ['Deney ara (/)', 'Search experiments (/)'],
+  ['Kaydedilenler', 'Saved'],
+  ['Menü', 'Menu'],
+  ['Önceki ünite', 'Previous unit'],
+  ['Sonraki ünite', 'Next unit'],
+  ['Deneyi kaydet', 'Save experiment'],
+  ['Kaydedilenlerden çıkar', 'Remove from saved'],
+  ['Yalnızca kaydedilenler', 'Saved only'],
+  ['Sınıf', 'Grade'],
+  ['Ünite', 'Unit'],
+  ['Program ve deney türü', 'Program & experiment type'],
+  ['Deney türü', 'Experiment type'],
+  ['Yönergeyi kapat', 'Close guide'],
+  ['15 ünite kapağını birlikte gör', 'Browse all 15 unit covers'],
+  ['Ana menü', 'Main navigation'],
+  ['Seçili deney', 'Featured experiment'],
+  ['Slayt gösterisi', 'Slideshow'],
+  ['Sınıf seçimi', 'Grade selection'],
+  ['Sınıf ve ünite seç', 'Select grade and unit'],
+  ['Ekin ve Fiz ile deneye hazırlan', 'Prepare with Ekin & Fiz'],
+  ['Ekin ve Fiz', 'Ekin & Fiz']
+]);
+
+const ZIRVE_PATTERNS_EN = [
+  [/^(\d+)\s+deneyi\s+gör$/i, '$1 experiments'],
+  [/^(\d+)\s+deney$/i, '$1 experiments'],
+  [/^(\d+)\s*\/\s*(\d+)\s+DENEY$/i, '$1 / $2 EXPS'],
+  [/^DENEY\s+(\d+)$/i, 'EXP $1'],
+  [/^(\d+)\.\s*SINIF$/i, 'GRADE $1'],
+  [/^(\d+)\.\s*SINIF\s*\/\s*(\d+)\.\s*ÜNİTE$/i, 'GRADE $1 / UNIT $2'],
+  [/^Son:\s*(.+)$/i, 'Resume: $1']
+];
+
+const ZIRVE_TEXT_EN_LOWER = new Map(
+  [...ZIRVE_TEXT_EN.entries()].map(([tr, en]) => [tr.toLocaleLowerCase('tr'), en])
+);
+
+function mapZirveText(trimmed) {
+  const exact = ZIRVE_TEXT_EN.get(trimmed);
+  if (exact) return exact;
+  const lower = trimmed.toLocaleLowerCase('tr');
+  const caseMatch = ZIRVE_TEXT_EN_LOWER.get(lower);
+  if (caseMatch && trimmed === trimmed.toLocaleUpperCase('tr')) {
+    return caseMatch.toLocaleUpperCase('en');
+  }
+  for (const [re, rep] of ZIRVE_PATTERNS_EN) {
+    if (re.test(trimmed)) return trimmed.replace(re, rep);
+  }
+  return null;
+}
+
+function translateZirveAttrs(el, attr, dataKey, toEn) {
+  if (!el.hasAttribute(attr) && el.dataset[dataKey] === undefined) return;
+  if (toEn) {
+    const val = el.dataset[dataKey] !== undefined ? el.dataset[dataKey] : el.getAttribute(attr);
+    if (!val) return;
+    const mapped = ZIRVE_ATTR_EN.get(val.trim());
+    if (mapped) {
+      if (el.dataset[dataKey] === undefined) el.dataset[dataKey] = val;
+      if (el.getAttribute(attr) !== mapped) el.setAttribute(attr, mapped);
+    }
+  } else if (el.dataset[dataKey] !== undefined) {
+    const orig = el.dataset[dataKey];
+    if (el.getAttribute(attr) !== orig) el.setAttribute(attr, orig);
+    delete el.dataset[dataKey];
+  }
+}
+
+export function translateZirveRoot(root, toEn) {
+  if (!root || isTranslatingShadow) return;
+  isTranslatingShadow = true;
+  try {
+    const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+    let node;
+    while ((node = walker.nextNode())) {
+      const parentTag = node.parentElement?.tagName;
+      if (parentTag === 'STYLE' || parentTag === 'SCRIPT') continue;
+      if (toEn) {
+        const raw = originalTextMap.has(node) ? originalTextMap.get(node) : node.nodeValue;
+        const trimmed = (raw || '').trim();
+        if (!trimmed) continue;
+        const mapped = mapZirveText(trimmed);
+        if (mapped) {
+          if (!originalTextMap.has(node)) originalTextMap.set(node, raw);
+          const leading = raw.match(/^\s*/)[0];
+          const trailing = raw.match(/\s*$/)[0];
+          const next = leading + mapped + trailing;
+          if (node.nodeValue !== next) node.nodeValue = next;
+        }
+      } else if (originalTextMap.has(node)) {
+        const orig = originalTextMap.get(node);
+        if (node.nodeValue !== orig) node.nodeValue = orig;
+        originalTextMap.delete(node);
+      }
+    }
+
+    const els = root.querySelectorAll('[placeholder], [aria-label], [title], [data-i18n-ph-tr], [data-i18n-aria-tr], [data-i18n-title-tr]');
+    for (const el of els) {
+      translateZirveAttrs(el, 'placeholder', 'i18nPhTr', toEn);
+      translateZirveAttrs(el, 'aria-label', 'i18nAriaTr', toEn);
+      translateZirveAttrs(el, 'title', 'i18nTitleTr', toEn);
+    }
+  } finally {
+    isTranslatingShadow = false;
+  }
+}
+
+function collectShadowRoots() {
+  for (const id of ['homeShowcaseRoot', 'zirveSwitcher']) {
+    const sr = document.getElementById(id)?.shadowRoot;
+    if (sr) shadowRoots.add(sr);
+  }
+  return shadowRoots;
+}
+
+export function observeUiLangRoot(root) {
+  if (!root || typeof MutationObserver !== 'function') return;
+  shadowRoots.add(root);
+  if (!shadowObservers.has(root)) {
+    const obs = new MutationObserver(() => {
+      if (currentLang === 'en' && !isTranslatingShadow) {
+        translateZirveRoot(root, true);
+      }
+    });
+    obs.observe(root, { childList: true, subtree: true });
+    shadowObservers.set(root, obs);
+  }
+  if (currentLang === 'en') {
+    translateZirveRoot(root, true);
+  }
+}
 
 function resolveInitialLang() {
   try {
@@ -179,6 +386,9 @@ export function applyUiLang(lang) {
   }
 
   translateExactElements(document, toEn);
+  for (const sr of collectShadowRoots()) {
+    translateZirveRoot(sr, toEn);
+  }
 
   const toggleBtn = document.getElementById('btnToggleUiLang');
   if (toggleBtn) {
@@ -211,6 +421,10 @@ export function initUiLangShell() {
   const initial = resolveInitialLang();
   if (initial === 'en') {
     applyUiLang('en');
+  }
+
+  for (const sr of collectShadowRoots()) {
+    observeUiLangRoot(sr);
   }
 
   const homeRoot = document.getElementById('homeShowcaseRoot');

@@ -35,7 +35,7 @@ export const EKIN_GRADE_TIPS = {
   },
   enrichment: {
     speaker: 'Ekin ve FİZ — Zenginleştirme',
-    text: 'Bir adım ileri gitmek ister misin? Yıldızlı deneyler fen lisesi programındaki ileri konuları içeriyor. Derinleşme+ rozetli deneylerde ise ek bir araştırma yapabilirsin.',
+    text: 'Bir adım ileri gitmek ister misin? Yıldızlı deneyler fen lisesi programındaki ileri konuları içeriyor. Derinleşme deneylerinde aynı konuyu daha ayrıntılı inceleyebilir, Zenginleştirme deneylerinde farklı bir duruma uygulayabilirsin.',
     topics: ['Kuvvet ve Hareket', 'Elektrik', 'Optik', 'Dalgalar', 'Enerji']
   },
   support: {

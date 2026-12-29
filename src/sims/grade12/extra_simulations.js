@@ -2454,6 +2454,55 @@ export const GRADE12_EXTRA_SIMS = [
         : iso.defaultDecay === 'alfa' ? 'Örneklem · Alfa (α · ⁴He)' : 'Örneklem · Beta (β⁻ · e⁻)';
       drawPill(ctx, deckX + deckW * 0.5, fy + fh - 16, kindLbl, parentCol, dark, { fontSize: compactCard ? 8.8 : 9.6, height: 20, dot: true, maxWidth: deckW });
 
+      // Seçili geçiş modeli (st.bozunma): örneklem rays'ten bağımsız görsel karşılaştırma
+      const selMode = st.bozunma === 'alfa' || st.bozunma === 'gama' ? st.bozunma : 'beta';
+      const modeCol = selMode === 'alfa' ? '#fbbf24' : selMode === 'beta' ? '#38bdf8' : '#c084fc';
+      const modeEq = selMode === 'alfa'
+        ? 'X → Y(A−4, Z−2) + α(⁴He)'
+        : selMode === 'beta'
+          ? 'X → Y(A, Z+1) + β⁻(e⁻)'
+          : 'X* → X(A, Z) + γ';
+      const modeDelta = selMode === 'alfa' ? 'ΔA = −4 · ΔZ = −2' : selMode === 'beta' ? 'ΔA = 0 · ΔZ = +1' : 'ΔA = 0 · ΔZ = 0';
+      const miniH = compactCard ? 36 : 42;
+      const miniY = fy + fh - 28 - miniH;
+      const miniX = deckX + 4;
+      const miniW = deckW - 8;
+      if (miniY > cY + cardH + 2) {
+        ctx.save();
+        rrect(ctx, miniX, miniY, miniW, miniH, 8);
+        ctx.fillStyle = dark ? 'rgba(15,23,42,0.88)' : 'rgba(241,245,249,0.95)';
+        ctx.fill();
+        ctx.strokeStyle = rgbaFromHex(modeCol, 0.55);
+        ctx.lineWidth = 1.2;
+        ctx.stroke();
+        ctx.font = '700 8.8px "JetBrains Mono", monospace';
+        ctx.fillStyle = modeCol;
+        ctx.textAlign = 'left';
+        ctx.fillText(`Model: ${modeEq}`, miniX + 8, miniY + 14, miniW - 16);
+        ctx.fillStyle = dark ? '#cbd5e1' : '#334155';
+        ctx.font = '600 8.4px "JetBrains Mono", monospace';
+        ctx.fillText(modeDelta, miniX + 8, miniY + 28, miniW - 34);
+        const px = miniX + miniW - 18, py = miniY + 24;
+        if (selMode === 'alfa') {
+          drawShadedSphere(ctx, px, py, 5.2, modeCol, { glow: 0.7 });
+        } else if (selMode === 'beta') {
+          drawShadedSphere(ctx, px, py, 3.6, modeCol, { glow: 0.75 });
+          ctx.strokeStyle = modeCol; ctx.lineWidth = 1.6;
+          ctx.beginPath(); ctx.moveTo(px - 10, py); ctx.lineTo(px, py); ctx.stroke();
+        } else {
+          ctx.strokeStyle = modeCol; ctx.lineWidth = 1.8;
+          ctx.beginPath();
+          for (let i = 0; i <= 14; i++) {
+            const u = i / 14;
+            const wx = px - 12 + u * 20;
+            const wy = py + Math.sin(u * Math.PI * 3) * 3.5;
+            if (i === 0) ctx.moveTo(wx, wy); else ctx.lineTo(wx, wy);
+          }
+          ctx.stroke();
+        }
+        ctx.restore();
+      }
+
       ctx.restore();
       ctx.save();
       ctx.strokeStyle = dark ? 'rgba(148, 163, 184, 0.36)' : 'rgba(51, 65, 85, 0.28)';

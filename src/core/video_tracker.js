@@ -1,6 +1,6 @@
 /**
  * TYMM Fizik Stüdyo — Video Tracker Mini Modülü (#2)
- *  Yerel video (.mp4/.webm/.mov) veya yerleşik Eğik Atış (g = 10 m/s²) demosu
+ *  Yerel video (.mp4/.webm/.mov) veya yerleşik İki Boyutta Hareket (g = 10 m/s²) demosu
  *  üzerinde kare kare nokta işaretleme, (t, x, y, v) tablosu, canlı y(t)/x(t) grafiği
  *  ve otomatik kuadratik/lineer regresyon (tahmini g ve v_x) + CSV dışa aktarma.
  */

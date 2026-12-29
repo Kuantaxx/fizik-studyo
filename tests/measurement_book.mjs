@@ -24,6 +24,7 @@ try {
   const sim = { code: 'demo', title: 'Test' };
   const sample = { headers: ['x', 'y'], row: [2, 4], plot: { point: { x: 2, y: 4 } } };
   book.lab(sim, 'axes-a', sample);
+  assert.equal(book.annotate(book.records[0], 'Gözlemim'), true);
   book.add({ id: 'race', simCode: sim.code, value: 'Dry' });
   full = true;
   assert.equal(book.lab(sim, 'axes-b', { headers: ['z'], row: [3] }), false);
@@ -38,7 +39,10 @@ try {
   assert.equal(restored.notes.race, true);
   assert.equal(restored.records.length, 4);
   assert.deepEqual(restored.group('axes-a'), { rows: [['2', '4']], points: [{ x: 2, y: 4 }] });
+  const noted = restored.records.find(record => record.schema === 'axes-a');
+  assert.equal(noted.reflection, 'Gözlemim');
   restored.clear('axes-a');
+  assert.equal(restored.annotate(noted, 'Silinmiş kayıt'), false);
   clearVersionedStorageCache();
   const after = createMeasurementBook();
   assert.deepEqual(after.group('axes-a'), { rows: [], points: [] });

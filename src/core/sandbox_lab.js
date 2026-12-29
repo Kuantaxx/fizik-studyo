@@ -6006,9 +6006,9 @@ export function createSandboxLabController({ showToast } = {}) {
       toast('Açılır pencere engellendi; rapor HTML olarak indirildi.');
       return;
     }
-    win.document.open();
-    win.document.write(html);
-    win.document.close();
+    const blobUrl = URL.createObjectURL(new Blob([html], { type: 'text/html;charset=utf-8' }));
+    win.location.replace(blobUrl);
+    setTimeout(() => URL.revokeObjectURL(blobUrl), 60000);
   }
 
   function action(name) {

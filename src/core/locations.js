@@ -77,152 +77,20 @@ function load(name){
   return entry;
 }
 
-export function bindLocation(ctx,code){
-  views.delete(ctx);
-  const spec=locations[code];
-  if(!spec?.[0])return;
-  const entry=load(spec[0]);
-  if(entry)views.set(ctx,{...entry,spec});
+export function bindLocation(ctx, _code){
+  if (ctx) views.delete(ctx);
 }
 
-// Sample a continuous window even when the azimuth crosses the panorama seam.
-export function drawLocation(ctx,x,y,w,h,alpha,sky=false){
-  const view=views.get(ctx);
-  if(!view?.img.naturalWidth||!view.img.complete||w<=0||h<=0)return false;
-  const {img,spec}=view;
-  const W=img.naturalWidth,H=img.naturalHeight;
-  const aspect=w/h;
-  let sw=Math.min(W*.55,Math.max(W*.22,aspect*H*.24));
-  let sh=sw/aspect;
-  if(sh>H*.67){
-    sh=H*.67;
-    sw=Math.min(W*.85,sh*aspect);
-  }
-  const sx=((spec[2]/360+.25)*W-sw/2+W)%W;
-  const sy=Math.max(0,Math.min(H-sh,H*.5-sh*(sky?.72:.43)));
-  const first=Math.min(sw,W-sx),split=first*w/sw;
-  ctx.save();
-  ctx.globalAlpha*=alpha;
-  ctx.drawImage(img,sx,sy,first,sh,x,y,split,h);
-  if(first<sw)ctx.drawImage(img,0,sy,sw-first,sh,x+split,y,w-split,h);
-  ctx.restore();
-  return true;
+export function drawLocation(_ctx, _x, _y, _w, _h, _alpha, _sky=false){
+  return false;
 }
 
-function groundTexture(vp,img,period,normal){
-  const T=vp.THREE,t=vp.track(new T.Texture(img));
-  if(!normal)t.colorSpace=T.SRGBColorSpace;
-  t.wrapS=t.wrapT=T.RepeatWrapping;
-  t.repeat.set(48/period,48/period);
-  t.anisotropy=Math.min(8,vp.renderer.capabilities.getMaxAnisotropy());
-  t.needsUpdate=true;
-  return t;
+export function installLocation(_vp, _code){
+  // Background panoramas and set dressing disabled.
 }
 
-// Keep set dressing outside the apparatus hierarchy so measurements, camera
-// bounds, picking and exploded views continue to use the physical model only.
-export function installLocation(vp,code){
-  const spec=locations[code];
-  if(!spec||!vp.stageGroup||!vp.scene||!vp.renderer)return;
-  const T=vp.THREE;
-  const [name,material,yaw,period]=spec;
-  const set=new T.Group();
-  vp.scene.add(set);
-  vp.locationSet=set;
-  const bench=vp._benchMeta;
-  const entries=name?[load(name),load(material+'_diff'),load(material+'_nor_gl')]:[];
-  vp.locationReady=Promise.all(entries.map(e=>e.ready)).then(ok=>{
-    if(vp.locationSet!==set||ok.includes(false))return false;
-    if(name){
-      const pano=vp.track(new T.Texture(entries[0].img));
-      pano.colorSpace=T.SRGBColorSpace;
-      pano.wrapS=T.RepeatWrapping;
-      pano.needsUpdate=true;
-      // Defocus the distant panorama without blurring any near apparatus.
-      const sky=new T.Mesh(vp.track(new T.SphereGeometry(72,64,40)),
-        vp.track(new T.MeshBasicMaterial({map:pano,side:T.BackSide,depthWrite:false,fog:false,toneMapped:false})));
-      sky.material.onBeforeCompile=shader=>{
-        shader.fragmentShader=shader.fragmentShader.replace('#include <map_fragment>',
-          'diffuseColor *= texture2D(map,vMapUv,1.85);');
-      };
-      sky.scale.x=-1;
-      sky.rotation.y=yaw*Math.PI/180;
-      sky.renderOrder=-10000;
-      sky.frustumCulled=false;
-      set.add(sky);
-      set.userData.sky=sky;
-      // Blend only the reflection field. Preserve the original photograph,
-      // the direct lights and the independent high-contrast environment.
-      if(vp._pmremGenerator && !vp._contextLost){
-        const canvas=buildStudioLightroomCanvas(true);
-        const c=canvas.getContext('2d'),w=canvas.width,h=canvas.height;
-        const offset=Math.round(w*yaw/360);
-        c.globalAlpha=.57;
-        c.drawImage(entries[0].img,offset,0,w,h);
-        c.drawImage(entries[0].img,offset-w,0,w,h);
-        const tex=new T.CanvasTexture(canvas);
-        tex.colorSpace=T.SRGBColorSpace;
-        tex.mapping=T.EquirectangularReflectionMapping;
-        try{
-          const probe=vp.track(vp._pmremGenerator.fromEquirectangular(tex));
-          set.userData.reflection=probe.texture;
-        }finally{tex.dispose();}
-      }
-      // Fade the floor into the photographed far field. The centre is
-      // opaque and receives real-time shadows from the moving rig.
-      const geo=vp.track(new T.CircleGeometry(24,96,0,Math.PI*2));
-      const fade=document.createElement('canvas');
-      fade.width=fade.height=128;
-      const c=fade.getContext('2d'),g=c.createRadialGradient(64,64,22,64,64,63);
-      g.addColorStop(0,'white');g.addColorStop(1,'black');c.fillStyle=g;c.fillRect(0,0,128,128);
-      const floor=new T.Mesh(geo,vp.track(new T.MeshStandardMaterial({
-        map:groundTexture(vp,entries[1].img,period,false),
-        normalMap:groundTexture(vp,entries[2].img,period,true),
-        normalScale:new T.Vector2(.48,.48),color:0x999fa3,
-        metalness:material===alloy?.46:.04,roughness:material===grass?.96:.67,
-        alphaMap:vp.track(new T.CanvasTexture(fade)),transparent:true,depthWrite:false
-      })));
-      const turf=vp.simRoot.getObjectByName('infield');
-      if(turf&&material===grass){
-        turf.material=vp.track(floor.material.clone());
-        turf.material.alphaMap=null;
-        turf.material.transparent=false;
-        turf.material.depthWrite=true;
-        turf.material.map=groundTexture(vp,entries[1].img,24,false);
-        turf.material.normalMap=groundTexture(vp,entries[2].img,24,true);
-        turf.material.color.setHex(0xa3b697);
-        turf.receiveShadow=true;
-      }
-      floor.rotation.x=-Math.PI/2;
-      floor.position.y=(bench?.yTop??0)-.002;
-      floor.receiveShadow=true;
-      floor.renderOrder=-900;
-      set.add(floor);
-      roadside(vp,set,code,entries[1].img);
-    }
-    set.userData.ready=true;
-    if(!vp._contextLost)vp.render();
-    return true;
-  });
-}
-
-export function showLocation(vp){
-  const set=vp.locationSet;
-  if(!set)return;
-  const active=!!set.userData.ready&&document.documentElement.dataset.a11yContrast!=='more';
-  if(set.userData.reflection){
-    const base=vp._envRT?.texture||vp._envRT;
-    vp.scene.environment=active&&vp.theme!=='midnight'?set.userData.reflection:base;
-  }
-  set.visible=active;
-  vp.stageGroup.visible=!active;
-  if(vp._benchMeta?.group)vp._benchMeta.group.visible=!active;
-  if(!active)return;
-  const sky=set.userData.sky;
-  if(sky){
-    sky.position.copy(vp.camera.position);
-    sky.material.color.setScalar(vp.theme==='midnight'?.32:.57);
-  }
+export function showLocation(_vp){
+  // Background panoramas disabled.
 }
 
 // Keep road shoulders continuous past the calibrated measuring section.

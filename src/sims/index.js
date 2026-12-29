@@ -1,5 +1,4 @@
 import { drawStudioSet } from '../core/studio_sets.js';
-import { visibleOnScreen } from '../core/screen_visibility.js';
 import { withCourseProject, buildCourseProjects } from './course_projects.js';
 /**
  * TYMM Fizik Laboratuvarı v2 — Unified Modular Simulation Registry (Grades 9-12)
@@ -11,73 +10,45 @@ import { GRADE10_SIMS } from './grade10/index.js';
 import { GRADE11_SIMS } from './grade11/index.js';
 import { GRADE12_SIMS } from './grade12/index.js';
 import { attachDefault3DRig } from '../core/rigs3d_registry.js';
+import { visibleOnScreen } from '../core/screen_visibility.js';
+import {
+  MERGED_CURRICULUM_OUTCOMES,
+  REVISED_SIM_CODES,
+  PREVIOUS_SIM_CODES,
+  LEGACY_SIM_CODES,
+  canonicalSimCode,
+  curriculumCode,
+  curriculumCodes,
+  evidenceQuestion,
+  curriculumLabel,
+  enrichmentBadgeText,
+  supportBadgeText,
+  ENV_PRESET_GROUPS,
+  isControlVisible,
+  resolveEnvPresetMatches
+} from './meta_helpers.js';
 
-const MERGED_CURRICULUM_OUTCOMES = new Map();
-
-// Codes used by the previous studio release, including experiment variants and merged duplicates.
-export const REVISED_SIM_CODES = new Map([
-  ...MERGED_CURRICULUM_OUTCOMES,
-  ['FİZ.10.1.4', 'FİZ.11.1.1'],
-  ['FİZ.10.1.4-vakum', 'FİZ.11.1.1-vakum'],
-  ['FİZ.10.1.5', 'FİZ.11.1.2'],
-  ['FİZ.10.1.5-düşey', 'FİZ.11.1.2-dusey'],
-  ['FİZ.11.1.2-düşey', 'FİZ.11.1.2-dusey'],
-  ['FİZ.10.1.6', 'FİZ.11.1.3'],
-  ['FİZ.10.1.6-eğik', 'FİZ.11.1.3-egik'],
-  ['FİZ.11.1.3-eğik', 'FİZ.11.1.3-egik'],
-  ['FİZ.10.1.7', 'FİZ.11.1.8'],
-  ['FİZ.11.3.8-dispersiyon', 'FİZ.11.3.8'],
-  ['FİZ.9.2.6-parkur', 'FİZ.9.2.6'],
-  ['FİZ.10.1.2-zengin', 'FİZ.11.1.2-zengin'],
-  ['FİZ.11.1.11-yatay', 'FİZ.11.1.10-yatay'],
-  ['FİZ.11.1.11-konik', 'FİZ.11.1.9-konik'],
-  ['FİZ.11.1.11-silindir', 'FİZ.11.1.9-silindir']
-]);
+export {
+  MERGED_CURRICULUM_OUTCOMES,
+  REVISED_SIM_CODES,
+  PREVIOUS_SIM_CODES,
+  LEGACY_SIM_CODES,
+  canonicalSimCode,
+  curriculumCode,
+  curriculumCodes,
+  evidenceQuestion,
+  curriculumLabel,
+  enrichmentBadgeText,
+  supportBadgeText,
+  ENV_PRESET_GROUPS,
+  isControlVisible,
+  resolveEnvPresetMatches
+};
 
 const MERGED_DUPLICATE_CODES = new Set([
   ...MERGED_CURRICULUM_OUTCOMES.keys(),
   'FİZ.11.3.8-dispersiyon',
   'FİZ.9.2.6-parkur'
-]);
-
-export function canonicalSimCode(code) {
-  return REVISED_SIM_CODES.get(code) ?? code;
-}
-
-export const PREVIOUS_SIM_CODES = new Map([
-  ['FİZ.11.1.1', 'FİZ.11.1.4'],
-  ['FİZ.11.1.2', 'FİZ.11.1.5'],
-  ['FİZ.11.1.3', 'FİZ.11.1.6'],
-  ['FİZ.11.1.4', 'FİZ.11.1.6'],
-  ['FİZ.11.1.5', 'FİZ.11.1.8'],
-  ['FİZ.11.1.6', 'FİZ.11.1.9'],
-  ['FİZ.11.1.7', 'FİZ.11.1.10'],
-  ['FİZ.10.3.4-lamba', 'FİZ.10.3.4'],
-  ['FİZ.11.2.11-faz', 'FİZ.11.2.12'],
-  ['FİZ.11.3.8-tayf', 'FİZ.12.3.6']
-]);
-
-export const LEGACY_SIM_CODES = new Map([
-  ...PREVIOUS_SIM_CODES,
-  ['FİZ.11.1.1', 'FİZ.11.1.1'],
-  ['FİZ.11.1.2', 'FİZ.11.1.2'],
-  ['FİZ.11.1.3', 'FİZ.11.1.3'],
-  ['FİZ.11.1.4', 'FİZ.11.1.4'],
-  ['FİZ.11.1.5', 'FİZ.11.1.9'],
-  ['FİZ.11.1.6', 'FİZ.11.1.10'],
-  ['FİZ.11.1.7', 'FİZ.11.1.10'],
-  ['FİZ.11.1.8', 'FİZ.11.1.8'],
-  ['FİZ.10.1.7', 'FİZ.11.1.2-dusey'],
-  ['FİZ.10.1.8', 'FİZ.11.1.1-vakum'],
-  ['FİZ.10.1.9', 'FİZ.11.1.3-egik'],
-  ['FİZ.10.1.10', 'FİZ.11.1.8'],
-  ['FİZ.10.3.1', 'FİZ.10.3.3'],
-  ['FİZ.10.3.3', 'FİZ.10.3.4'],
-  ['FİZ.11.2.6', 'FİZ.11.2.8'],
-  ['FİZ.11.2.7', 'FİZ.11.2.6'],
-  ['FİZ.11.2.8', 'FİZ.11.2.9'],
-  ['FİZ.11.2.9', 'FİZ.11.2.10'],
-  ['FİZ.11.2.10', 'FİZ.11.2.12']
 ]);
 
 const OFFICIAL_TYMM_THEME = {
@@ -102,53 +73,6 @@ function parseTymmCode(code) {
   const m = String(code || '').match(/(\d+)\.(\d+)(?:\.(\d+))?/);
   if (!m) return [99, 99, 99];
   return [Number(m[1]), Number(m[2]), Number(m[3] || 99)];
-}
-
-export function curriculumCode(sim) {
-  return sim.outcomeCode || sim.code;
-}
-
-export function curriculumCodes(sim) {
-  const codes = [curriculumCode(sim)];
-  for (const [outcome, primary] of MERGED_CURRICULUM_OUTCOMES) {
-    if (sim.code === primary) codes.push(outcome);
-  }
-  return codes;
-}
-
-// Guides, polls and feedback should invite another observation without disclosing the solution.
-export function evidenceQuestion(sim) {
-  if (sim?.misconception?.endsWith('?')) return sim.misconception;
-  const control = sim?.controls?.find(c => c.label);
-  return control
-    ? `“${control.label}” için iki farklı ayar dene. Hangi gözlemin tahminini destekliyor veya değiştiriyor?`
-    : 'Tahminini hangi iki gözlemle sınayabilirsin?';
-}
-
-export function curriculumLabel(sim) {
-  if (sim.supplementary) return 'Ek deney';
-  return curriculumCodes(sim).join(' / ');
-}
-
-export function enrichmentBadgeText(sim, { compact = false } = {}) {
-  if (sim?.enrichmentOnly) {
-    if (sim.fenLisesi) return compact ? '★ Fen Lisesi' : '★ Fen Lisesi · Zenginleştirme';
-    return 'Zenginleştirme';
-  }
-  if (sim?.enrichment) {
-    return compact ? 'Derinleşme+' : 'Zenginleştirme içerir';
-  }
-  return '';
-}
-
-export function supportBadgeText(sim, { compact = false } = {}) {
-  if (sim?.supportOnly) {
-    return 'Destekleme';
-  }
-  if (sim?.support) {
-    return compact ? 'Destekleme+' : 'Destekleme içerir';
-  }
-  return '';
 }
 
 const TYMM_CLEAN_TITLES = {
@@ -312,9 +236,42 @@ const MISSING_SKILL_TAGS = {
   'FİZ.11.3.5-destek': 'FBAB9 • Bilimsel Model Oluşturma'
 };
 
+// Editorial paths for supplementary investigations. Keep their outcome and project status intact.
+// Deepening compares or measures the same phenomenon. Enrichment transfers it to a new context.
+const deepen = (deepeningRef) => ({ deepening: true, deepeningRef });
+const enrich = (enrichmentRef) => ({ enrichment: true, enrichmentOnly: true, enrichmentRef });
 const DIFFERENTIATION_PATCHES = {
+  'FİZ.9.2.1-kumpas': deepen('Aynı uzunluğu iki aracın ölçüm hassasiyetiyle karşılaştırma'),
+  'FİZ.9.3.2-uboru': deepen('Sıvı yoğunluğu ile denge yüksekliğini karşılaştırma'),
+  'FİZ.9.3.4-manometre': deepen('Farklı referans basınçlarıyla manometre okuma'),
+  'FİZ.9.3.5-tasirma': deepen('Kaldırma kuvvetini taşan suyun ağırlığıyla sınama'),
+  'FİZ.9.3.7-kanat': enrich('Basınç farkını kanat ve çatı örneklerine uygulama'),
+  'FİZ.9.4.1-genlesme': enrich('Suyun farklı genleşme davranışını göllerdeki donmayla ilişkilendirme'),
+  'FİZ.9.4.4-buzsu': deepen('Isıl dengede eriyen buz miktarını belirleme'),
+  'FİZ.10.1.3-fren': enrich('Tepki süresi ve fren mesafesini trafik güvenliğiyle ilişkilendirme'),
+  'FİZ.10.3.3-direnc': deepen('İletkenin özellikleri değişirken direnci inceleme'),
+  'FİZ.10.3.4-lamba': deepen('Bağlantı biçiminin lambaların gücüne etkisini karşılaştırma'),
+  'FİZ.10.3.4-olcum': deepen('Ölçü aletlerinin bağlantısını devre ölçümleriyle sınama'),
+  'FİZ.10.4.4-girisim': deepen('Karşılaşan atmaların bileşkesini inceleme'),
+  'FİZ.10.4.6-ses': enrich('Rezonansı müzik aletlerinin sesleriyle ilişkilendirme'),
+  'FİZ.10.4.6-doppler': enrich('Bağıl hareketin duyulan frekansa etkisini araştırma'),
+  'FİZ.11.1.5-asansor': deepen('İvme değişirken dinamometre okumalarını karşılaştırma'),
+  'FİZ.11.1.9-konik': deepen('İp gerilmesinin bileşenlerini çembersel hareketle açıklama'),
+  'FİZ.11.1.9-silindir': enrich('Dönen bir düzende sürtünme ve merkezcil kuvveti birlikte inceleme'),
+  'FİZ.11.1.10-yatay': deepen('Yatay virajda kayma sınırının sürtünmeyle değişimini ölçme'),
+  'FİZ.11.2.8-paralel': deepen('Akım yönü değişirken iki tel arasındaki kuvveti karşılaştırma'),
+  'FİZ.11.2.8-lorentz': enrich('Manyetik kuvveti tek bir yüklü parçacığın hareketine uygulama'),
+  'FİZ.11.2.11-ozinduksiyon': deepen('Bir bobinin kendi akımındaki değişime verdiği tepkiyi inceleme'),
+  'FİZ.11.2.11-ray': deepen('Çubuğun sürati değişirken indüksiyon gerilimini izleme'),
+  'FİZ.11.2.13-iletim': enrich('Transformatörlerin iletim hattındaki enerji kaybına etkisini araştırma'),
+  'FİZ.11.3.1-golge': enrich('Gölge oluşumunu Güneş ve Ay tutulmalarına uygulama'),
+  'FİZ.11.3.10-goz': enrich('Mercek seçimini göz kusurlarının düzeltilmesiyle ilişkilendirme'),
+  'FİZ.12.1.1-makineler': enrich('Tork ve dengeyi farklı makine düzeneklerine uygulama'),
+  'FİZ.12.4.7-rutherford': deepen('Atom modellerini parçacıkların saçılma verileriyle karşılaştırma'),
+  'FİZ.12.4.8-radyoaktivite': enrich('Tek çekirdeğin rastlantısal bozunmasını çok sayıda çekirdeğin yarı ömrüyle ilişkilendirme'),
+
   'FİZ.9.1.1': { support: true, supportRef: 'TYMM 9.1 · Görsel kavram desteği' },
-  'FİZ.9.1.1-yontem': { enrichment: true, enrichmentRef: 'TYMM 9.1 · Kontrollü deney derinleşmesi' },
+  'FİZ.9.1.1-yontem': { enrichment: true, enrichmentRef: 'TYMM 9.1 · Kontrollü deney tasarımı' },
   'FİZ.10.4.6-zengin': { fenLisesi: true, enrichment: true, enrichmentOnly: true, enrichmentRef: 'Fen Lisesi · Harmonik dalga denklemi ve rezonans' },
   'FİZ.11.2.1-elektroskop': { support: true, supportRef: 'TYMM 11.2 · Kavramsal destekleme etkinliği' },
   'FİZ.11.2.3': { support: true, supportRef: 'TYMM 11.2 · Faraday kafesi görsel desteği' },
@@ -794,6 +751,7 @@ for (let i = 0; i < ALL_SIMS.length; i++) {
   const links = new Set((sim.relatedCodes || []).filter((c) => c !== sim.code && VALID_CODES.has(c)));
   // Link outcome siblings (e.g. core <-> destek / zengin / variant)
   const baseOut = curriculumCode(sim);
+  if (!sim.outcomeCode && baseOut) sim.outcomeCode = baseOut;
   if (baseOut !== sim.code && VALID_CODES.has(baseOut)) links.add(baseOut);
   for (const other of ALL_SIMS) {
     if (other.code !== sim.code && curriculumCode(other) === baseOut && links.size < 4) {
@@ -812,86 +770,4 @@ for (let i = 0; i < ALL_SIMS.length; i++) {
     }
   }
   sim.relatedCodes = [...links].slice(0, 4);
-}
-
-const ENV_PRESET_GROUPS = [
-  {
-    key: 'gravity',
-    label: 'Ortam (g)',
-    matchIds: ['g', 'gravity'],
-    presets: [
-      { label: 'Dünya', value: 10 },
-      { label: 'Dünya Gerçek', value: 9.81 },
-      { label: 'Ay', value: 1.62 },
-      { label: 'Mars', value: 3.72 },
-      { label: 'Jüpiter', value: 24.79 }
-    ]
-  },
-  {
-    key: 'fluid',
-    label: 'Sıvı Ortamı',
-    matchIds: ['rhoFluid', 'fluidDensity', 'liquidDensity'],
-    presets: [
-      { label: 'Su', valueKgM3: 1000 },
-      { label: 'Yağ', valueKgM3: 800 },
-      { label: 'Cıva', valueKgM3: 13600 },
-      { label: 'Alkol', valueKgM3: 790 }
-    ]
-  },
-  {
-    key: 'medium',
-    label: 'Kırıcı Ortam',
-    matchIds: ['n2', 'n'],
-    presets: [
-      { label: 'Hava', value: 1.0 },
-      { label: 'Su', value: 1.33 },
-      { label: 'Cam', value: 1.52 },
-      { label: 'Elmas', value: 2.42 }
-    ]
-  }
-];
-
-export function isControlVisible(ctrl, state) {
-  if (!ctrl) return false;
-  const activeScr = state?.activeScreen;
-  if (!visibleOnScreen(activeScr, ctrl.screen)) {
-    return false;
-  }
-  if (typeof ctrl.visibleWhen === 'function') {
-    try {
-      return Boolean(ctrl.visibleWhen(state));
-    } catch {
-      return true;
-    }
-  }
-  return true;
-}
-
-export function resolveEnvPresetMatches(sim, state = {}) {
-  if (!sim || !Array.isArray(sim.controls)) return [];
-  const visibleControls = sim.controls.filter(c => isControlVisible(c, state));
-  const matches = [];
-  for (const grp of ENV_PRESET_GROUPS) {
-    const ctrl = visibleControls.find((c) => grp.matchIds.includes(c.id));
-    if (!ctrl) continue;
-    if (ctrl.type === 'select') {
-      const opts = (ctrl.options || []).map((o) => ({ label: o.label, value: o.value }));
-      if (opts.length >= 2) matches.push({ grp, ctrl, options: opts });
-      continue;
-    }
-    const min = Number(ctrl.min);
-    const max = Number(ctrl.max);
-    const step = Number(ctrl.step) || 0.01;
-    const isGCm3 = grp.key === 'fluid' && ((ctrl.unit && ctrl.unit.includes('g/cm')) || max <= 30);
-    const options = [];
-    for (const p of grp.presets) {
-      const raw = grp.key === 'fluid' ? (isGCm3 ? p.valueKgM3 / 1000 : p.valueKgM3) : p.value;
-      // A named material or planet must match its value exactly on the control grid.
-      if (!Number.isFinite(raw) || raw < min || raw > max) continue;
-      const ticks = (raw - min) / step;
-      if (Math.abs(ticks - Math.round(ticks)) < 1e-8) options.push({ label: p.label, value: raw });
-    }
-    if (options.length >= 2) matches.push({ grp, ctrl, options });
-  }
-  return matches;
 }

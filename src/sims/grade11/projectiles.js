@@ -1092,7 +1092,7 @@ export const GRADE11_PROJECTILES = [
     }
   },
   /* =========================================================================
-   * FİZ.11.1.3-egik — İki Boyutta Sabit İvmeli Hareket (Eğik Atış)
+   * FİZ.11.1.3-egik — İki Boyutta Sabit İvmeli Hareket
    * ========================================================================= */
   {
     code: 'FİZ.11.1.3-egik',
@@ -1103,7 +1103,7 @@ export const GRADE11_PROJECTILES = [
     mode: '2d',
     supports3D: true,
     title: 'İki Boyutta Sabit İvmeli Hareket: Eğik İlk Hız',
-    keywords: 'eğik atış tepe noktasında hız menzil parabol',
+    keywords: 'iki boyutta hareket ilk hız tepe noktasında hız menzil parabol yatay atış',
     skill: 'FBAB9 • Matematiksel Modelleme',
     outcome: 'Yalnızca yer çekimi etkisiyle gerçekleşen iki boyutlu hareketin yatay ve düşey bileşenlerini karşılaştırır.',
     context: 'Balistik fırlatıcı, su fıskiyeleri ve spor toplarının havadaki parabolik yörüngesi.',
@@ -1178,9 +1178,9 @@ export const GRADE11_PROJECTILES = [
       const xPeak = v0x * tPeak;
       const rangeX = v0x * tFlight;
 
-      const worldW = Math.max(18, rangeX * 1.28 + 5);
+      const worldW = Math.max(14, rangeX * 1.14 + 3.2);
       const centerX = rangeX * 0.48;
-      const clearance = Math.max(2.5, hMax * 0.12);
+      const clearance = Math.max(1.6, hMax * 0.09);
       lab.setView(centerX, hMax / 2, worldW, 'm', hMax + 2 * clearance);
       lab.drawStudioBay({ mode: 'mechanics' });
 

@@ -1742,11 +1742,11 @@
     "title": "Açısal Momentumun Korunumu",
     "slug": "fiz-12-1-6",
     "file": "fiz-12-1-6.mp3",
-    "text": "Açısal Momentumun Korunumu. Buz patencisi kollarını gövdesine yaklaştırdığında daha hızlı döner. Döner platformda benzer gözlemi yapın. Tahmin Et: Serbest dönen platformda kütleler dönme eksenine yaklaştırıldığında platform yavaşlar mı, hızlanır mı? Gözle: Başlangıç durumunu seçip yarıçap re ve kütle meyi değiştirerek eylemsizlik momenti, açısal hız ve açısal momentumu karşılaştır. Açıkla: Dış tork yokken açısal momentumun neden korunduğunu ve eylemsizlik momenti küçüldükçe açısal hızın neden arttığını açıkla.",
+    "text": "Açısal Momentumun Korunumu. Buz patencisi veya döner taburedeki bir kişi kollarını gövdesine yaklaştırdığında dış tork sıfır kaldığından açısal momentum korunur ve dönüş hızlanır. Tahmin Et: Serbest dönen platformda kütleler dönme eksenine yaklaştırıldığında platform yavaşlar mı, hızlanır mı? Dönme kinetik enerjisi nasıl değişir? Gözle: Yarıçap r’yi küçültürken veya \"Otomatik Çek, Aç\" modunu açarak le (sabit), ı (eylemsizlik momenti), ω (açısal hız) ve E dönme çubuklarını karşılaştır. Açıkla: İç çekme kuvveti (F iç) dönme ekseninden geçtiği için neden dış tork üretmediğini, buna rağmen iş yaparak dönme kinetik enerjisini nasıl artırdığını açıkla.",
     "voice": "tr-TR-AhmetNeural",
     "rate": "+0%",
     "pitch": "+0Hz",
-    "sha256": "2bf5664d6c404be88d8eec1dea77d32e0061216d3be8965bfae00edf9ece0a0c"
+    "sha256": "9b809a34dc8f5424e3528cd435b3ac9da8528e42102587d774e77f254f584915"
   },
   {
     "code": "FİZ.12.2.1",

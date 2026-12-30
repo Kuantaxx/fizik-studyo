@@ -912,7 +912,7 @@ export const GRADE9_VECTORS_MOTION = [
         ctx.restore();
 
         const panDeflect = Number.isFinite(state.panDisp) ? state.panDisp : clamp(mTot * 0.015, 0, 0.24);
-        const panY = -1.16 - panDeflect;
+        const panY = -1.04 - panDeflect;
         const panP1 = lab.toScreen(sx - 2.6, panY);
         const panP2 = lab.toScreen(sx + 2.6, panY);
         lab.drawSpring(sx, -1.64, sx, panY - 0.06, 5, 0.28, '#64748b');

@@ -3139,9 +3139,9 @@ export function buildPhysicsSolution(sim, state, measure) {
     const B = numCtrl(state, 'fieldB', 0.01);
     const ratio = T < Tc ? 1 - (T / Tc) * (T / Tc) : 0;
     return {
-      formula: 'Bc(T) = Bc(0)·[1 − (T / T_c)²]   |   T < T_c ve B < Bc₁ ⇒ R = 0, B_iç = 0',
+      formula: 'T < T_c ve B < B_c ⇒ R = 0, B_iç = 0 (Meissner etkisi)',
       steps: [
-        { label: 'Sıcaklık Faktörü', math: `T = ${fmt(T, 1)} K,  T_c = ${fmt(Tc, 1)} K  ⇒  1 − (T/T_c)² = ${fmt(ratio, 3)}` },
+        { label: 'Sıcaklık Karşılaştırması', math: `T = ${fmt(T, 1)} K,  T_c = ${fmt(Tc, 1)} K  (${T < Tc ? 'T < T_c' : 'T ≥ T_c'})` },
         { label: `Uygulanan Alan (B = ${fmt(B, 3)} T)`, math: (measure?.metrics || []).slice(1, 5).map((x) => `${x.label}: ${x.value} ${x.unit}`).join('  |  ') }
       ]
     };
@@ -3153,13 +3153,12 @@ export function buildPhysicsSolution(sim, state, measure) {
     if (p.massMeV === null) {
       steps.push({ label: 'Bozonlar', math: 'Foton ve gluon kütlesizdir. W, Z ve Higgs bozonlarının kütleleri farklıdır.' });
     } else {
-      const energy = numCtrl(state, 'energyGeV', 2) * 1000;
       steps.push(
-        { label: 'Durgun kütle ve enerji', math: `m₀ = ${p.massMeV} MeV/c²  ⇒  E₀ = ${p.massMeV} MeV` },
-        { label: 'Lorentz çarpanı', math: `γ = E / E₀ = ${energy} / ${p.massMeV} ≈ ${fmt(energy / p.massMeV)}` }
+        { label: 'Durgun kütle', math: `m₀ = ${p.massMeV} MeV/c²` },
+        { label: 'Temel etkileşim', math: p.force }
       );
     }
-    return { formula: 'Baryon = qqq   |   Mezon = qq̄   |   E₀ = m₀·c²', steps };
+    return { formula: 'Baryon = qqq   |   Mezon = qq̄   |   Standart Model', steps };
   }
 
   if (code === 'FİZ.12.4.7') {

@@ -359,7 +359,7 @@
         }
       };
 
-      applyGraphCollapsed(window.innerWidth < 1280, false);
+      applyGraphCollapsed(window.innerWidth < 1280 || window.innerHeight < 600, false);
 
       window.addEventListener('tymm:graph-collapse', (e) => {
         const nextCollapsed = e?.detail && typeof e.detail.collapsed === 'boolean' ? e.detail.collapsed : true;

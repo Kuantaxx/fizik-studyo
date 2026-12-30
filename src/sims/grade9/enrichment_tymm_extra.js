@@ -1230,7 +1230,7 @@ export const GRADE9_ENRICHMENT_EXTRA_SIMS = [
     mode: '2d',
     supports3D: false,
     title: 'Bimetal Termostat ve Isı Pompası',
-    formula: 'COP_Carnot = T_H/(T_H − T_C) ,  Q_iç = Q_dış + W_el',
+    formula: 'Etkinlik = Q_iç / W_el ,  Q_iç = Q_dış + W_el',
     skill: 'FBAB12 • Isıl Genleşme Anahtarı ve Isı Pompası Performans Analizi',
     outcome: 'Bimetal şeritli termostatın devreyi sıcaklığa göre açıp kapatmasını ve ısı pompasının dış ortamdan ısı taşıyarak sağladığı verim katsayısını (COP) analiz eder.',
     context: 'Isı pompaları elektrik enerjisini doğrudan ısıya çevirmek yerine, dış havadaki düşük sıcaklıklı ısıyı içeri taşır; böylece 1 kW elektrikle 3–4 kW ısı sağlayabilir.',

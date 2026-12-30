@@ -4,7 +4,13 @@
  * hem 3B anasayfa kürsüsünde hem de tüm deneylerde etkileşimli destek sunar.
  */
 import { formatMathHTML } from './canvas2d.js';
-import { portraits, presentSpeaker } from './zirve/companions.js';
+import { changeReaction, labReaction } from './zirve/reactions.js';
+import { guideReaction, inquiryFor } from './zirve/inquiry.js';
+import {
+  comparePrediction, displayReading, predictionCue, predictionIntro,
+  predictionOptions, predictionTargets, revisitReading, trackEdits, trialSnapshot
+} from './zirve/predictions.js';
+import { presentSpeaker } from './zirve/companions.js';
 import { guides } from './zirve/guides.js';
 import { covers } from './zirve/covers.js';
 import { makeFizAvatarSvg } from './fiz_mascot.js';
@@ -459,7 +465,7 @@ function injectCompanionStyles() {
   document.head.appendChild(style);
 }
 
-export function createEkinFizCompanion({ onPickGrade, onOpenRandomSim, onOpenDailySim, onOpenSandbox } = {}) {
+export function createEkinFizCompanion({ getExperimentState, getReadings, onPickGrade, onOpenRandomSim, onOpenDailySim, onOpenSandbox } = {}) {
   injectCompanionStyles();
 
   let activeSim = null;
@@ -479,11 +485,21 @@ export function createEkinFizCompanion({ onPickGrade, onOpenRandomSim, onOpenDai
           <button type="button" class="ef-tab" data-ef-tab="ekin" id="efEkinTab" role="tab" aria-controls="efBody">Ekin</button>
           <button type="button" class="ef-tab" data-ef-tab="fiz" id="efFizTab" role="tab" aria-controls="efBody">Fiz</button>
         </div>
+        <button type="button" id="efHints" aria-pressed="true">Canlı ipuçları</button>
         <button type="button" class="ef-close" id="efCloseBtn" aria-label="Rehberi kapat"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12m0-12L6 18"/></svg></button>
       </div>
       <div class="ef-body" id="efBody" role="tabpanel" tabindex="0">
         <div class="ef-avatar"><img alt="" width="84" height="100"></div>
         <div class="ef-text-col" aria-live="polite" aria-atomic="true"></div>
+        <div class="ef-actions">
+          <button type="button" id="efFollow" hidden></button>
+          <button type="button" id="efPredict" aria-expanded="false" aria-controls="efPrediction" hidden>Tahmin et</button>
+        </div>
+        <section id="efPrediction" aria-label="Ölçüm tahmini" hidden>
+          <label for="efMetric">Başlangıç ölçümü</label>
+          <select id="efMetric"></select>
+          <div class="ef-choices"></div>
+        </section>
       </div>
     </div>
     <button type="button" class="ef-toggle" id="efToggleBtn" aria-label="Ekin ve Fiz" aria-expanded="false" aria-controls="efCard" title="Ekin ve Fiz ile deneyi incele">
@@ -499,10 +515,247 @@ export function createEkinFizCompanion({ onPickGrade, onOpenRandomSim, onOpenDai
   const compactBtn = document.getElementById('efCompactBtn');
   const tabs = [...dock.querySelectorAll('.ef-tab')];
   const copy = bodyEl.querySelector('.ef-text-col');
+  const follow = bodyEl.querySelector('#efFollow');
+  const predict = bodyEl.querySelector('#efPredict');
+  const picker = bodyEl.querySelector('#efPrediction');
+  const metricSelect = picker.querySelector('#efMetric');
+  const choices = picker.querySelector('.ef-choices');
   const image = bodyEl.querySelector('img');
   const step = (i) => activeSim?.steps?.[i]?.replace(/^[^:]{1,20}:\s*/, '');
 
+  const hints = dock.querySelector('#efHints');
+  const bubble = document.createElement('aside');
+  bubble.id = 'efReaction';
+  bubble.hidden = true;
+  bubble.setAttribute('aria-label', 'Deney sırasında ipucu');
+  bubble.innerHTML = `
+    <button type="button" class="ef-open" aria-controls="efCard">
+      <span class="ef-figure"><img alt="" width="54" height="64"></span>
+      <span class="ef-copy" role="status" aria-atomic="true">
+        <strong></strong><span class="ef-reading"></span><span class="ef-thought"></span>
+      </span>
+    </button>
+    <button type="button" class="ef-dismiss" aria-label="İpucunu kapat">×</button>`;
+  document.body.append(bubble);
+  const line = bubble.querySelector('.ef-copy');
+  const liveImage = bubble.querySelector('img');
+  let reaction = null;
+  let prediction = null;
+  let baseline = null;
+  let revisit = null;
+  let pendingEdit, editTimer, hideTimer, lastRecord, startMetrics;
+  const preference = 'atlas_live_hints';
+  try { hints.setAttribute('aria-pressed', String(localStorage.getItem(preference) !== 'off')); } catch {}
+  function hideBubble() {
+    clearTimeout(hideTimer);
+    bubble.getAnimations().forEach(a => a.cancel());
+    bubble.hidden = true;
+  }
+  function scheduleHide() {
+    clearTimeout(hideTimer);
+    hideTimer = setTimeout(() => {
+      if (bubble.hidden || matchMedia('(prefers-reduced-motion: reduce)').matches) return hideBubble();
+      const fade = bubble.animate([{opacity:1}, {opacity:0}], {duration:180, easing:'ease'});
+      fade.onfinish = hideBubble;
+    }, Math.min(11000, 4900 + line.textContent.length * 32));
+  }
+  function cancelEdit() {
+    clearTimeout(editTimer);
+    pendingEdit = null;
+  }
+  function dismissReactions() {
+    cancelEdit();
+    lastRecord = startMetrics = null;
+    hideBubble();
+    reaction = prediction = revisit = null;
+    if (isOpen) setOpen(false);
+  }
+  function respond(base, kind, controlId) {
+    if (!base || !activeSim || hints.getAttribute('aria-pressed') !== 'true' ||
+        document.body.matches('.home-open,.smartboard-mode,.focus-mode,.predicting') ||
+        document.getElementById('stageRoot')?.inert || document.querySelector('dialog[open],.modal-overlay:not(.hidden)')) return;
+    // A forecast belongs to the student's next manual reading. Avoid
+    // pre-empting it with a result when a slider moves or playback ends.
+    if (kind !== 'prediction' && (prediction || !picker.hidden)) return;
+    const next = kind === 'prediction' ? base : guideReaction(base, kind, {
+      code: activeSim.code, state: getExperimentState?.() || {}, controlId, previous: reaction
+    });
+    if (!bubble.hidden && reaction?.title === next.title && reaction.text === next.text &&
+        reaction.observation === next.observation) return;
+    reaction = next;
+    activeSpeaker = next.speaker;
+    if (isOpen) {
+      renderDock(!next.quiet);
+      return;
+    }
+    if (next.quiet) return;
+    bubble.getAnimations().forEach(animation => animation.cancel());
+    const entering = bubble.hidden;
+    bubble.hidden = false;
+    bubble.dataset.speaker = activeSpeaker;
+    line.querySelector('strong').textContent = (activeSpeaker === 'ekin' ? 'Ekin' : 'Fiz') + ' · ' + next.title;
+    line.querySelector('.ef-reading').textContent = next.observation || '';
+    line.querySelector('.ef-thought').textContent = next.text;
+    presentSpeaker(liveImage, line, next.success ? 'success' : activeSpeaker, true, next.gesture, entering);
+    if (entering && !matchMedia('(prefers-reduced-motion: reduce)').matches)
+      bubble.animate([{opacity:0, transform:'translateY(6px)'},{opacity:1, transform:'none'}],
+        {duration:200, easing:'cubic-bezier(.22,.7,.15,1)'});
+    if (!bubble.matches(':focus-within') && !(matchMedia('(hover:hover)').matches && bubble.matches(':hover'))) scheduleHide();
+  }
+  function controlChanged(edit) {
+    if (hints.getAttribute('aria-pressed') !== 'true') return;
+    clearTimeout(editTimer);
+    if (prediction) {
+      trackEdits(prediction, [edit.control.id, ...(edit.changedIds || [])], getExperimentState());
+      if (!bubble.hidden) hideBubble();
+      editTimer = setTimeout(() => {
+        const cue = predictionCue(prediction, 'change', getExperimentState());
+        if (cue) respond(cue, 'prediction');
+      }, edit.control.type === 'select' ? 250 : 580);
+      return;
+    }
+    if (!pendingEdit && !bubble.hidden) hideBubble();
+    if (pendingEdit?.control === edit.control) {
+      pendingEdit.to = edit.to;
+      pendingEdit.after = edit.after;
+    } else pendingEdit = edit;
+    editTimer = setTimeout(() => {
+      const edit = pendingEdit;
+      pendingEdit = null;
+      if (revisit) {
+        const response = revisitReading(revisit, edit, getReadings().schema);
+        if (edit.control.id !== revisit.id || response) revisit = null;
+        if (response) return respond(response, 'prediction');
+      }
+      const next = changeReaction(edit);
+      if (!next) return hideBubble();
+      respond(next, 'change', edit.control.id);
+    }, edit.control.type === 'select' ? 120 : 480);
+  }
+  function observe(kind, data = {}) {
+    cancelEdit();
+    if (kind === 'preset' || kind === 'record') revisit = null;
+    if (kind === 'start' || kind === 'release') startMetrics = data.metrics;
+    if (kind === 'pause') {
+      data.before = startMetrics;
+      startMetrics = null;
+    }
+    if (prediction && kind !== 'record') {
+      const state = getExperimentState();
+      if (kind === 'preset') trackEdits(prediction, data.changedIds, state);
+      if (kind === 'start' || kind === 'release') hideBubble();
+      const cue = predictionCue(prediction, kind, state);
+      if (cue) respond(cue, 'prediction');
+      return;
+    }
+    if (kind === 'record') {
+      // A sweep can append several rows between two manual recordings.
+      if (lastRecord && lastRecord.row === data.prior) data.before = lastRecord.metrics;
+      lastRecord = { row: data.last, metrics: data.metrics };
+      if (prediction) {
+        const [id] = prediction.edits.size === 1 ? prediction.edits : [];
+        const state = getExperimentState();
+        prediction.advanced = state.t !== prediction.time;
+        const pair = inquiryFor(activeSim.code, state, id);
+        const result = comparePrediction(prediction, data, id && pair?.[0]);
+        if (id && result.speaker === 'fiz' && !prediction.metric.arrival) {
+          revisit = {id, start:prediction.initial.get(id).value, metric:prediction.metric, schema:data.schema};
+        }
+        if (!result.pending) prediction = null;
+        if (pair && result.speaker === 'fiz') {
+          result.reply = {speaker: 'ekin', text: pair[1], gesture:'lean'};
+          result.showClue = false;
+        }
+        return respond(result, 'prediction');
+      }
+    }
+    respond(labReaction(kind, data), kind);
+  }
+  hints.addEventListener('click', () => {
+    const on = hints.getAttribute('aria-pressed') !== 'true';
+    hints.setAttribute('aria-pressed', String(on));
+    try { localStorage.setItem(preference, on ? 'on' : 'off'); } catch {}
+    if (!on) {
+      cancelEdit();
+      reaction = prediction = revisit = null;
+      hideBubble();
+    }
+    renderDock();
+  });
+  bubble.querySelector('.ef-open').onclick = () => setOpen(true, true, true);
+  bubble.querySelector('.ef-dismiss').onclick = hideBubble;
+  function keepVisible() {
+    clearTimeout(hideTimer);
+    bubble.getAnimations().forEach(animation => animation.cancel());
+  }
+  bubble.addEventListener('focusin', keepVisible);
+  bubble.addEventListener('focusout', scheduleHide);
+  bubble.addEventListener('pointerenter', e => { if (e.pointerType === 'mouse') keepVisible(); });
+  bubble.addEventListener('pointerleave', () => { if (!bubble.matches(':focus-within')) scheduleHide(); });
+
+  function closePicker() {
+    picker.hidden = true;
+    predict.setAttribute('aria-expanded', 'false');
+    baseline = null;
+  }
+  function renderChoices() {
+    const metric = baseline.targets[metricSelect.selectedIndex];
+    choices.replaceChildren(...predictionOptions(metric).map(guess => {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.textContent = guess;
+      button.onclick = () => {
+        revisit = null;
+        prediction = {...baseline.trial, schema: baseline.schema, metric, guess};
+        setOpen(false, true);
+        respond(predictionIntro(prediction), 'prediction');
+      };
+      return button;
+    }));
+  }
+  metricSelect.addEventListener('change', renderChoices);
+  predict.addEventListener('click', () => {
+    if (prediction) {
+      cancelEdit();
+      prediction = reaction = null;
+      activeSpeaker = 'ekin';
+      renderDock(true);
+      return;
+    }
+    if (!picker.hidden) {
+      renderDock(true);
+      return;
+    }
+    cancelEdit();
+    const {schema, metrics} = getReadings();
+    const targets = predictionTargets(activeSim.code, metrics);
+    if (!targets.length) return renderDock();
+    activeSpeaker = 'ekin';
+    renderDock();
+    copy.querySelector('.ef-speaker').textContent = 'Ekin soruyor';
+    const prompt = copy.querySelector('.ef-msg');
+    const arrival = targets[0].arrival;
+    prompt.textContent = arrival ? 'Hangi darbe alıcıya önce ulaşır?' : 'Bir sonraki ölçümde ne bekliyorsun?';
+    metricSelect.hidden = picker.querySelector('label').hidden = !!arrival;
+    copy.querySelector('.ef-note')?.remove();
+    follow.hidden = true;
+    presentSpeaker(image, prompt, 'ekin', true, 'lean');
+    // Snapshot the displayed readings when the student opens the question.
+    baseline = {schema, targets, trial:trialSnapshot(activeSim.controls, getExperimentState())};
+    metricSelect.replaceChildren(...targets.map(m => new Option(m.label + ' · ' + displayReading(m))));
+    renderChoices();
+    picker.hidden = false;
+    predict.textContent = 'Vazgeç';
+    predict.setAttribute('aria-expanded', 'true');
+    (arrival ? choices.firstElementChild : metricSelect).focus({preventScroll:true});
+    cardEl.scrollTop = cardEl.scrollHeight;
+  });
+
   function renderDock(animate = false) {
+    closePicker();
+    predict.hidden = hints.getAttribute('aria-pressed') !== 'true' || !activeSim || !getReadings ||
+      (!prediction && !predictionTargets(activeSim.code, getReadings().metrics).length);
+    predict.textContent = prediction ? 'Tahmini iptal et' : 'Tahmin et';
     for (const tab of tabs) {
       const selected = tab.dataset.efTab === activeSpeaker;
       tab.classList.toggle('active', selected);
@@ -515,18 +768,27 @@ export function createEkinFizCompanion({ onPickGrade, onOpenRandomSim, onOpenDai
     const task = cover?.[5] || step(1) || activeSim?.context || activeSim?.outcome;
     const hint = cover?.[4].hint || step(2) || 'Tek bir ayarı değiştir. Önceki ölçümünle ne fark görüyorsun?';
     const ekin = activeSpeaker === 'ekin';
-    const message = ekin ? question : fizMessage || hint;
-    const note = ekin ? task : activeSim?.misconception || question;
+    const primary = reaction?.speaker === activeSpeaker;
+    const live = primary ? reaction : reaction?.reply;
+    const heading = primary ? reaction?.title : reaction?.showClue ? 'Bir de bunu düşün' : 'Şöyle dene';
+    follow.hidden = !reaction?.reply;
+    if (!follow.hidden) {
+      const toQuestion = primary === reaction.showClue;
+      follow.textContent = (ekin ? 'Fiz' : 'Ekin') + (toQuestion ? '’in sorusu' : '’le dene');
+    }
+    const message = live?.text || (ekin ? question : fizMessage || hint);
+    const note = live ? reaction.observation : (ekin ? task : activeSim?.misconception || question);
     copy.innerHTML = `
-      <strong class="ef-speaker">${ekin ? 'Ekin soruyor' : 'Fiz’den ipucu'}</strong>
+      <strong class="ef-speaker">${live ? (ekin ? 'Ekin · ' : 'Fiz · ') + escapeHtml(heading) : ekin ? 'Ekin soruyor' : 'Fiz’den ipucu'}</strong>
       <p class="ef-msg">${formatMathHTML(message || 'Deneyde hangi değişkeni incelemek istersin?')}</p>
       ${note ? '<p class="ef-note">' + formatMathHTML(note) + '</p>' : ''}
     `;
     cardEl.scrollTop = 0;
-    presentSpeaker(image, copy.querySelector('.ef-msg'), activeSpeaker, animate);
+    presentSpeaker(image, copy.querySelector('.ef-msg'), live?.success ? 'success' : activeSpeaker, animate, live?.gesture);
   }
 
   function setOpen(open, focus = false, animate = false) {
+    if (open) hideBubble();
     isOpen = open;
     cardEl.classList.toggle('hidden', !open);
     toggleBtn.setAttribute('aria-expanded', String(open));
@@ -534,7 +796,9 @@ export function createEkinFizCompanion({ onPickGrade, onOpenRandomSim, onOpenDai
     if (open) {
       renderDock(animate);
       if (focus) dock.querySelector('.ef-tab.active').focus({preventScroll:true});
-    } else if (focus) {
+    } else {
+      closePicker();
+      if (!focus) return;
       const target = toggleBtn.offsetWidth ? toggleBtn : document.querySelector('#experimentToolsMenu summary');
       target?.focus({preventScroll:true});
     }
@@ -543,6 +807,10 @@ export function createEkinFizCompanion({ onPickGrade, onOpenRandomSim, onOpenDai
   compactBtn?.addEventListener('click', (e) => {
     compactBtn.closest('details').open = false;
     setOpen(true, true, e.detail > 0);
+  });
+  follow.addEventListener('click', () => {
+    activeSpeaker = activeSpeaker === 'ekin' ? 'fiz' : 'ekin';
+    renderDock(true);
   });
   dock.querySelector('#efCloseBtn').addEventListener('click', () => setOpen(false, true));
   for (const tab of tabs) {
@@ -736,11 +1004,12 @@ export function createEkinFizCompanion({ onPickGrade, onOpenRandomSim, onOpenDai
   renderDock();
 
   return {
+    dismissReactions, controlChanged, observe,
     setSimulation(sim) {
+      dismissReactions();
       activeSim = sim || null;
       fizMessage = '';
       activeSpeaker = 'ekin';
-      if (isOpen) renderDock();
     },
     react(message) {
       if (!message) return;

@@ -461,8 +461,9 @@ function runExperiment(code, overrides = {}, seconds = 0) {
     assert.ok(text.includes(`m₀ = ${mass} MeV/c²`));
     assert.equal(m.metrics[3].unit, 'MeV/c²');
   }
-  const electron = solution('12.4.6', { particle: 'electron', energyGeV: 100 }).m;
-  assert.ok(electron.plot.point.y < 1 && electron.plot.point.y > 0.99999);
+  const electron = solution('12.4.6', { particle: 'electron' }).m;
+  assert.ok(electron.plot.point && Math.abs(electron.plot.point.x - 1) < 1e-6);
+  assert.doesNotMatch(solution('12.4.6', { particle: 'electron' }).text, /γ =/);
   assert.doesNotMatch(solution('12.4.6', { particle: 'bosons' }).text, /γ =/);
 }
 

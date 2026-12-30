@@ -1276,7 +1276,7 @@ export const GRADE11_ENRICHMENT_SIMS = [
       question: 'Objektif odak uzaklığı f_obj = 75 cm ve göz merceği odak uzaklığı f_ok = 2,5 cm olan bir Kepler teleskobunun rahat bakıştaki tüp uzunluğu ve açısal büyütme büyüklüğü nedir?',
       options: ['72,5 cm · 15×', '77,5 cm · 30×', '75 cm · 25×', '100 cm · 30×'],
       correct: 1,
-      explanation: 'Afokal Kepler teleskobunda odak noktaları çakışır: L = f_obj + f_ok = 77,5 cm ve |M| = f_obj / f_ok = 75 / 2,5 = 30×.'
+      explanation: 'Gök teleskobunda (Kepler) odak noktaları çakışır: L = f_obj + f_ok = 77,5 cm ve |M| = f_obj / f_ok = 75 / 2,5 = 30×.'
     },
     init(st) { st.pulseT = 0; },
     onControlChange() {},

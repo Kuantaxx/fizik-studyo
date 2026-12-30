@@ -2403,7 +2403,7 @@ export const GRADE12_EXTRA_SIMS = [
       // Right recessed Geiger-Müller studio counter deck
       const deckW = clamp(fx + fw - (wellBR.x + 26), 178, 232);
       const deckX = fx + fw - deckW - 14;
-      const meterHeight = clamp((fh - 150) / 2, 46, 69);
+      const meterHeight = clamp((fh - 186) / 2, 46, 66);
       drawDigitalMeter(ctx, deckX, fy + 10, deckW, meterHeight, {
         title: 'KALAN ANA ÇEKİRDEK SAYISI',
         value: `${rem}`,
@@ -2414,7 +2414,7 @@ export const GRADE12_EXTRA_SIMS = [
         ledOn: anyFlash || rem > 0,
         radius: 9
       });
-      drawDigitalMeter(ctx, deckX, fy + 18 + meterHeight, deckW, meterHeight, {
+      drawDigitalMeter(ctx, deckX, fy + 16 + meterHeight, deckW, meterHeight, {
         title: 'GEÇEN YARI ÖMÜR',
         value: fmt(halfLives, 2),
         unit: 'T₁/₂',
@@ -2424,12 +2424,14 @@ export const GRADE12_EXTRA_SIMS = [
         radius: 9
       });
 
-      // Parent vs daughter stacked composition card
-      const compactCard = fh < 320;
-      const cY = fy + 26 + meterHeight * 2;
-      const cardH = Math.max(76, Math.min(114, fy + fh - 38 - cY));
+      // Parent vs daughter stacked composition card (leave vertical room for the independent transition card below)
+      const compactCard = fh < 340;
+      const miniH = compactCard ? 36 : 40;
+      const miniY = fy + fh - 28 - miniH;
+      const cY = fy + 24 + meterHeight * 2;
+      const cardH = clamp(miniY - 5 - cY, 64, 104);
       drawCard(ctx, deckX, cY, deckW, cardH, dark, { title: 'Çekirdek Dağılımı', accent: parentCol, radius: 10 });
-      const barX = deckX + 12, barW = deckW - 24, barY = cY + (compactCard ? 30 : 46), barH = compactCard ? 14 : 18;
+      const barX = deckX + 12, barW = deckW - 24, barY = cY + (compactCard ? 28 : 34), barH = compactCard ? 12 : 15;
       const pFrac = clamp(rem / 100, 0, 1);
       ctx.save();
       rrect(ctx, barX, barY, barW, barH, 6);
@@ -2441,11 +2443,11 @@ export const GRADE12_EXTRA_SIMS = [
       ctx.fillStyle = 'rgba(255,255,255,0.22)';
       ctx.fillRect(barX, barY, barW, barH * 0.4);
       ctx.restore();
-      ctx.font = `600 ${compactCard ? 8.6 : 9.6}px "JetBrains Mono", monospace`;
+      ctx.font = `600 ${compactCard ? 8.6 : 9.4}px "JetBrains Mono", monospace`;
       ctx.textAlign = 'left';
       ctx.fillStyle = toneColor(parentCol, dark);
-      const yAna = Math.min(cY + cardH - 22, barY + (compactCard ? 25 : 34));
-      const yUrun = Math.min(cY + cardH - 8, yAna + (compactCard ? 13 : 17));
+      const yAna = Math.min(cY + cardH - 18, barY + barH + 14);
+      const yUrun = Math.min(cY + cardH - 6, yAna + (compactCard ? 12 : 14));
       ctx.fillText(`● Ana: %${rem}`, barX, yAna, barW);
       ctx.fillStyle = dark ? '#94a3b8' : '#475569';
       ctx.fillText(`● Ürün (${iso.daughter.split(' ')[0]}): %${100 - rem}`, barX, yUrun, barW);
@@ -2463,11 +2465,9 @@ export const GRADE12_EXTRA_SIMS = [
           ? 'X → Y(A, Z+1) + β⁻(e⁻)'
           : 'X* → X(A, Z) + γ';
       const modeDelta = selMode === 'alfa' ? 'ΔA = −4 · ΔZ = −2' : selMode === 'beta' ? 'ΔA = 0 · ΔZ = +1' : 'ΔA = 0 · ΔZ = 0';
-      const miniH = compactCard ? 36 : 42;
-      const miniY = fy + fh - 28 - miniH;
       const miniX = deckX + 4;
       const miniW = deckW - 8;
-      if (miniY > cY + cardH + 2) {
+      if (miniY >= cY + cardH + 2) {
         ctx.save();
         rrect(ctx, miniX, miniY, miniW, miniH, 8);
         ctx.fillStyle = dark ? 'rgba(15,23,42,0.88)' : 'rgba(241,245,249,0.95)';
@@ -2543,7 +2543,6 @@ export const GRADE12_EXTRA_SIMS = [
         : st.bozunma === 'gama' ? ['γ', 0, 0] : ['β⁻', 0, 1];
       const halfLives = st.t / Math.max(0.5, st.yariOmur);
       const expected = 100 * Math.pow(0.5, halfLives);
-      const activity = (Math.LN2 / Math.max(0.5, st.yariOmur)) * st.remaining;
       const tMax = Math.max(st.yariOmur * 4, st.t);
       const tPlot = clamp(st.t, 0, tMax);
       const curveFn = (tv) => 100 * Math.pow(0.5, tv / Math.max(0.5, st.yariOmur));
@@ -2554,11 +2553,10 @@ export const GRADE12_EXTRA_SIMS = [
           { label: 'Kütle Sayısı ΔA', value: String(deltaA), unit: '' },
           { label: 'Atom Numarası ΔZ', value: deltaZ > 0 ? '+1' : String(deltaZ), unit: '' },
           { label: 'Kuramsal Beklenti', value: fmt(expected, 1), unit: '' },
-          { label: 'Geçen Yarı Ömür', value: fmt(halfLives, 2), unit: 'T½' },
-          { label: 'Anlık Aktivite', value: fmt(activity, 1), unit: 'boz/model-s' }
+          { label: 'Geçen Yarı Ömür', value: fmt(halfLives, 2), unit: 'T½' }
         ],
-        headers: ['İzotop', 'Süre (model-s)', 'Yarı Ömür Sayısı', 'Kalan Çekirdek', 'Ürün Çekirdek', 'Aktivite (boz/model-s)', 'Bağımsız geçiş', 'ΔA', 'ΔZ'],
-        row: [iso.name, fmt(st.t, 1), fmt(halfLives, 2), `${st.remaining}`, `${100 - st.remaining}`, fmt(activity, 1), emission, String(deltaA), String(deltaZ)],
+        headers: ['İzotop', 'Süre (model-s)', 'Yarı Ömür Sayısı', 'Kalan Çekirdek', 'Ürün Çekirdek', 'Bağımsız geçiş', 'ΔA', 'ΔZ'],
+        row: [iso.name, fmt(st.t, 1), fmt(halfLives, 2), `${st.remaining}`, `${100 - st.remaining}`, emission, String(deltaA), String(deltaZ)],
         plot: {
           title: 'Kalan Çekirdek Sayısı – Zaman',
           xLabel: 'Zaman (s)',

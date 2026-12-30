@@ -1,0 +1,224 @@
+import assert from 'node:assert/strict';
+import { chromium, webkit } from 'playwright';
+import { changeReaction, compareReadings, labReaction } from '../src/core/zirve/reactions.js';
+import { guideReaction, inquiries, inquiryFor } from '../src/core/zirve/inquiry.js';
+import {
+  comparePrediction, predictionOptions, predictionTargets, trialSnapshot, trackEdits,
+  predictionCue, revisitReading
+} from '../src/core/zirve/predictions.js';
+import { ALL_SIMS } from '../src/sims/index.js';
+import { experimentPath } from '../src/core/zirve/routes.js';
+
+const control = { label:'Gerilim', unit:'V' };
+const before = [{ label:'Akım', value:'3.00', unit:'A' }];
+const edit = { control, from:24, to:34, before, after:[{...before[0], value:'4.25'}] };
+assert.equal(changeReaction({...edit, to:24}), null);
+assert.equal(changeReaction({...edit, after:[{...edit.after[0], unit:'mA'}]}).speaker, 'ekin');
+assert.match(changeReaction(edit).text, /3,00 A.*4,25 A/);
+assert.equal(compareReadings(['Hız'], ['—'], ['2']), '');
+assert.equal(compareReadings(['Hız'], ['0'], ['2']), 'Hız 0 → 2');
+assert.equal(labReaction('record', {headers:['Hız'], last:['2']}).speaker, 'ekin');
+assert.match(labReaction('record', {headers:['Hız'], prior:['2'], last:['2']}).text, /aynı/);
+
+const prediction = {metric:before[0], schema:'a', guess:'Artar'};
+const compare = (value, unit='A', schema='a') => comparePrediction(prediction, {
+  schema, metrics:[{label:'Akım', unit, value}]
+});
+assert.equal(compare('4,25').success, true);
+assert.equal(compare('3.000').success, false);
+assert.equal(compare('−1.00').success, false);
+assert.equal(compare('4.25', 'mA').success, undefined);
+assert.equal(compare('4.25', 'A', 'b').success, undefined);
+assert.equal(compare('—').success, undefined);
+assert.deepEqual(predictionTargets('', [...before, ...before]), []);
+assert.deepEqual(predictionOptions({value:'12.0V / 3.00A'}), ['Değişir','Aynı kalır']);
+assert.equal(comparePrediction({metric:{label:'Yön',value:'Sağ'},guess:'Değişir'},
+  {metrics:[{label:'Yön',value:'Sol'}]}).success, true);
+const arrival = (a,b,guess) => comparePrediction({metric:{arrival:true}, edits:new Set(), guess}, {
+  metrics: [a,b].map((value,i) => ({label:(i?'B':'A') + ' · Varış süresi', value, unit:'ms'}))
+});
+assert.equal(arrival('—','2.00','Önce B').pending, true);
+assert.equal(arrival('2.00','2.00','Aynı anda').success, true);
+assert.equal(arrival('Yayılmaz','Yayılmaz','İkisi de ulaşmaz').success, true);
+assert.equal(arrival('2.00','Yayılmaz','Önce A').success, true);
+const voltage = {...control, id:'V'};
+const trial = {...prediction, ...trialSnapshot([voltage, {id:'R', label:'Direnç'}], {V:24,R:8,t:0})};
+const original = {schema:'a',metrics:before};
+assert.equal(comparePrediction(trial, original).pending, true);
+trackEdits(trial, ['V','R'], {V:26,R:9});
+assert.match(predictionCue(trial,'change',{}).title, /2 ayar/);
+assert.equal(predictionCue(trial,'change',{}).quiet, true);
+assert.match(comparePrediction(trial, original).text, /tek başına/);
+trackEdits(trial, ['R'], {R:8});
+assert.deepEqual([...trial.edits], ['V']);
+assert.match(predictionCue(trial,'change',{V:26}).title, /24 → 26/);
+assert.equal(comparePrediction(trial, original).success, false);
+trackEdits(trial, ['V'], {V:24});
+assert.match(predictionCue(trial,'change',{}).title, /geri aldın/);
+assert.equal(comparePrediction(trial, original).pending, true);
+trial.advanced = true;
+assert.equal(comparePrediction(trial, original).pending, undefined);
+const revisit = {metric:before[0], schema:'a', id:'V', start:24};
+const back = {control:voltage, from:26, to:24, after:before};
+assert.equal(revisitReading(revisit, back,'b'), null);
+assert.match(revisitReading(revisit, back,'a').text, /yeniden gördük/);
+assert.match(revisitReading(revisit, {...back,after:edit.after},'a').text, /okuma farklı/);
+
+assert.deepEqual(Object.keys(inquiries).sort(), ALL_SIMS.map(s => s.code).sort());
+for (const i of [0, 1]) assert.equal(new Set(Object.values(inquiries).map(pair => pair[i])).size, ALL_SIMS.length);
+for (const sim of ALL_SIMS) {
+  const ctx = {code:sim.code};
+  const [question, hint] = inquiries[sim.code];
+  assert.match(question, /\?$/);
+  assert.doesNotMatch(question + hint, /[=<>]|undefined|NaN/);
+  const first = guideReaction(labReaction('record'), 'record', ctx);
+  assert.equal(first.text, question);
+  assert.equal(first.reply.text, hint);
+  assert.equal(first.reply.speaker, 'fiz');
+  const retry = guideReaction(changeReaction(edit), 'change', {...ctx, previous:first});
+  assert.equal(retry.text, hint);
+  assert.equal(retry.reply.text, question);
+  assert.match(retry.observation, /3,00 A.*4,25 A/);
+  for (const kind of ['pause','finish','reset','preset','release']) {
+    const next = guideReaction(labReaction(kind), kind, ctx);
+    assert.deepEqual(new Set([next.text, next.reply.text]), new Set([question, hint]));
+  }
+}
+assert.notDeepEqual(inquiryFor('FİZ.10.4.1', {}, 'k'), inquiryFor('FİZ.10.4.1', {}, 'A'));
+assert.notDeepEqual(inquiryFor('FİZ.12.4.2-compton', {qMode:'debroglie'}), inquiries['FİZ.12.4.2-compton']);
+
+const site = new URL(process.env.SIM_TEST_URL || 'http://127.0.0.1:8080/');
+const engine = process.env.ZIRVE_ENGINE || 'chromium';
+const browser = engine === 'webkit' ? await webkit.launch() : await chromium.launch({channel:'chrome'});
+try {
+  const page = await browser.newPage({viewport:{width:1280,height:648},serviceWorkers:'block'});
+  const errors = [];
+  page.on('pageerror', e => errors.push(e.message));
+  page.setDefaultTimeout(6000);
+  await page.goto(new URL('10-sinif/elektrik/deney/seri-paralel-ve-birlesik-direncler', site).href);
+  const bubble = page.locator('#efReaction');
+  const click = selector => page.locator(selector).click();
+  const see = async pattern => {
+    await bubble.waitFor({state:'visible'});
+    await page.waitForFunction(source => new RegExp(source).test(document.querySelector('#efReaction').innerText), pattern.source);
+  };
+  await click('#btnRecordPoint');
+  await see(/Ölçümünü aldım/);
+  await page.locator('.ctrl-range[data-ctrl-id=V]').first().focus();
+  for (let i=0;i<5;i++) await page.keyboard.press('ArrowRight');
+  await see(/Kaynak Gerilimi 24 → 34 V/);
+  assert.match(await bubble.innerText(), /3,00 A.*4,25 A/);
+  await see(/Gerilimi geri alırsan/);
+  await click('#efReaction .ef-open');
+  await click('#efFollow');
+  assert.match(await page.locator('#efBody .ef-msg').innerText(), /eşdeğer direncin/);
+  assert.match(await page.locator('#efBody .ef-note').innerText(), /3,00 A.*4,25 A/);
+  await click('#efFollow');
+  await page.waitForTimeout(360);
+  assert.equal(await page.locator('#efCard [data-outgoing]').count(), 0);
+  await click('#efCloseBtn');
+  await click('#btnRecordPoint');
+  await see(/Son iki ölçümün/);
+  assert.match(await bubble.innerText(), /3,00 A.*4,25 A/);
+  await click('#efReaction .ef-open');
+  assert.equal(await page.locator('#efFizTab').getAttribute('aria-selected'), 'true');
+  await click('#efCloseBtn');
+  await click('#btnRecordPoint');
+  await see(/İki kayıt da aynı/);
+  await click('#btnPlayPause');
+  await see(/Deney başladı/);
+  await click('#btnPlayPause');
+  await see(/Duraklattığın anda/);
+  await page.locator('#splitSpeedSelect').selectOption('0.5');
+  await see(/Yavaş çekimde/);
+  await click('#btnReset');
+  await see(/Başa döndük/);
+  await click('#efToggleBtn');
+  await click('#efHints');
+  await click('#efCloseBtn');
+  await click('#btnRecordPoint');
+  assert.equal(await bubble.isVisible(), false);
+  await page.reload();
+  await click('#efToggleBtn');
+  assert.equal(await page.locator('#efHints').getAttribute('aria-pressed'), 'false');
+  assert.equal(await page.locator('#efPredict').isVisible(), false);
+  await click('#efHints');
+  await click('#efPredict');
+  assert.match(await page.locator('#efMetric option:checked').innerText(), /Ana Akım · 3,00 A/);
+  await click('#efPrediction .ef-choices button:first-child');
+  await see(/“Artar” dedin/);
+  const adjust = (id, key) => page.locator('.ctrl-range[data-ctrl-id='+id+']').first().press(key);
+  const gesture = () => bubble.locator('img:not([data-outgoing])').getAttribute('data-gesture');
+  assert.equal(await gesture(), 'nod');
+  await adjust('V','ArrowRight');
+  await see(/Kaynak Gerilimi 24 → 26 V/);
+  assert.equal(await gesture(), 'inspect');
+  assert.doesNotMatch(await bubble.innerText(), /3,25 A/);
+  await adjust('R1','ArrowRight');
+  await see(/2 ayar değişti/);
+  await adjust('R1','ArrowLeft');
+  await see(/tek bir ayar farklı/);
+  await adjust('V','ArrowLeft');
+  await see(/Ayarları geri aldın/);
+  await click('#btnRecordPoint');
+  await see(/İlk değere döndün/);
+  await adjust('V','ArrowRight');
+  await click('#btnRecordPoint');
+  await see(/Tahmininle uyumlu/);
+  assert.equal(await gesture(), 'lift');
+  assert.match(await bubble.innerText(), /3,00 A → 3,25 A/);
+  assert.match(await bubble.innerText(), /Gerilimi geri alırsan/);
+  await adjust('V','ArrowLeft');
+  await see(/İlk ayara geri döndün/);
+  assert.match(await bubble.innerText(), /yeniden gördük/);
+  await page.setViewportSize({width:320,height:568});
+  await click('#efReaction .ef-open');
+  await click('#efPredict');
+  await page.waitForTimeout(360);
+  assert.ok(await page.locator('#efHints').evaluate(el => {
+    const r = el.getBoundingClientRect();
+    return el.contains(document.elementFromPoint(r.x+r.width/2, r.y+r.height/2));
+  }));
+  await click('#efPrediction .ef-choices button:nth-child(2)');
+  await click('#btnRecordPoint');
+  await see(/Tahminin duruyor/);
+  assert.match(await bubble.innerText(), /“Azalır” demiştin/);
+  await page.setViewportSize({width:1280,height:740});
+  await adjust('V','ArrowRight');
+  await click('#btnRecordPoint');
+  await see(/Beklediğinden farklı/);
+  assert.equal(await gesture(), 'inspect');
+  assert.match(await bubble.innerText(), /“Azalır” demiştin/);
+  await page.setViewportSize({width:390,height:844});
+  await page.emulateMedia({reducedMotion:'reduce'});
+  await click('#btnRecordPoint');
+  await see(/Son iki ölçümün/);
+  assert.ok(await bubble.evaluate(el => el.getAnimations({subtree:true}).length === 0 &&
+    el.getBoundingClientRect().right <= innerWidth && el.getBoundingClientRect().bottom <= document.querySelector('footer.transport-bar').getBoundingClientRect().top));
+  await click('#efReaction .ef-dismiss');
+  assert.equal(await bubble.isVisible(), false);
+  await page.setViewportSize({width:1280,height:740});
+  await page.goto(new URL(experimentPath(ALL_SIMS.find(s=>s.code==='FİZ.11.3.2')), site).href);
+  await page.getByText('4. Periskop Modeli', {exact:true}).click();
+  await click('#btnRecordPoint');
+  await see(/Üst aynayı/);
+  await click('#efReaction .ef-open');
+  await click('#efFollow');
+  assert.match(await page.locator('#efBody .ef-msg').innerText(), /alt aynaya/);
+  assert.equal(await page.locator('#efBody').evaluate(el=>el.getAnimations({subtree:true}).length), 0);
+  await page.goto(new URL(experimentPath(ALL_SIMS.find(s=>s.code==='FİZ.10.4.4-ortam')), site).href);
+  await click('#efToggleBtn');
+  await click('#efPredict');
+  assert.equal(await page.locator('#efMetric').isVisible(), false);
+  await click('#efPrediction .ef-choices button:nth-child(2)');
+  await click('#btnRecordPoint');
+  await see(/Tahminin duruyor/);
+  await page.locator('#splitSpeedSelect').selectOption('2');
+  await click('#btnPlayPause');
+  await page.waitForFunction(() => window.__appState__.simState.finished, null, {timeout:15000});
+  await click('#btnRecordPoint');
+  await see(/Fiz · Önce B/);
+  assert.match(await bubble.innerText(), /A · [\d,]+ ms.*B · [\d,]+ ms/);
+  assert.deepEqual(errors, []);
+  console.log(engine, 'live companion checks passed.');
+} finally { await browser.close(); }

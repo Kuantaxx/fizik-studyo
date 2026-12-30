@@ -7048,7 +7048,7 @@ export const GRADE12_EXTRA_TYMM = [
       'Açıkla: Süper iletkenliği sıradan iyi iletkenlikten ayıran iki temel ölçütü (sıfır direnç ve Meissner akı dışlaması) açıkla.'
     ],
     misconception: 'Süper iletkenlerin yalnızca çok düşük dirençli iyi iletkenler olduğu sanılır; oysa süper iletkenlikte direnç tam sıfırdır ve ek olarak Meissner manyetik dışlaması gerçekleşir.',
-    boundary: 'Kritik alan eğrileri temsili ve izotropiktir. Tip II malzemelerde B_c1 ile B_c2 arasında manyetik akı kısmen nüfuz eder. Karma hâlde düşük ölçüm akımı ve sabit akı girdapları varsayılır. Normal direnç ve levitasyon yüksekliği şematiktir.',
+    boundary: 'Kritik sıcaklık T_c altında elektrik direnci sıfırlanır (R = 0) ve manyetik alan çizgileri dışlanır (Meissner etkisi). Kritik manyetik alanın üzerindeki çok güçlü alanlarda süper iletkenlik kaybolur; normal direnç ve havada kalma yüksekliği şematiktir.',
     sources: [
       { label: 'OpenStax · Süper iletkenlik ve Meissner etkisi', url: 'https://openstax.org/books/university-physics-volume-3/pages/9-8-superconductivity' }
     ],
@@ -7076,7 +7076,7 @@ export const GRADE12_EXTRA_TYMM = [
     presets: [
       { label: 'YBCO – Sıvı Azot', values: { material: 'ybco', tempK: 77, fieldB: 0.01 } },
       { label: 'Normal Hal', values: { material: 'ybco', tempK: 120, fieldB: 0.20 } },
-      { label: 'YBCO – Karma Hâl', values: { material: 'ybco', tempK: 77, fieldB: 0.20 } },
+      { label: 'YBCO – Güçlü Alan', values: { material: 'ybco', tempK: 77, fieldB: 0.20 } },
       { label: 'Cıva – Düşük Alan', values: { material: 'hg', tempK: 3, fieldB: 0.01 } }
     ],
     probe: {
@@ -7592,14 +7592,13 @@ export const GRADE12_EXTRA_TYMM = [
           { value: 'electron', label: 'Elektron (e⁻ • Lepton)' },
           { value: 'bosons', label: 'Ayar bozonları ve Higgs' }
         ]
-      },
-      { id: 'energyGeV', label: 'Toplam Enerji', min: 1, max: 100, step: 1, default: 2, unit: 'GeV', visibleWhen: (st) => st.particle !== 'bosons' }
+      }
     ],
     presets: [
-      { label: 'Proton', values: { particle: 'proton', energyGeV: 2 } },
-      { label: 'Yüksek Enerjili Proton', values: { particle: 'proton', energyGeV: 20 } },
-      { label: 'Nötron', values: { particle: 'neutron', energyGeV: 2 } },
-      { label: 'Elektron', values: { particle: 'electron', energyGeV: 2 } },
+      { label: 'Proton', values: { particle: 'proton' } },
+      { label: 'Nötron', values: { particle: 'neutron' } },
+      { label: 'Elektron', values: { particle: 'electron' } },
+      { label: 'Piyon (Mezon)', values: { particle: 'pion' } },
       { label: 'Ayar Bozonları', values: { particle: 'bosons' } }
     ],
     probe: {
@@ -7615,10 +7614,7 @@ export const GRADE12_EXTRA_TYMM = [
       state.ang = 0;
     },
     update(state, dt) {
-      const p = this._particle(state);
-      const eMeV = Math.max(1, Number(state.energyGeV) || 2) * 1000;
-      const beta = (p.massMeV && eMeV > p.massMeV) ? Math.sqrt(1 - Math.pow(p.massMeV / eMeV, 2)) : 0.4;
-      state.ang += dt * (0.9 + beta * 2.2);
+      state.ang += dt * 1.4;
     },
     render2D(lab, state) {
       const compact = lab.width < 650;
@@ -7835,42 +7831,25 @@ export const GRADE12_EXTRA_TYMM = [
     },
     measure(state) {
       const p = this._particle(state);
-      const eGeV = Math.max(1, Number(state.energyGeV) || 2);
-      const eMeV = eGeV * 1000;
       const m = p.massMeV;
       const hasMass = typeof m === 'number' && m > 0;
-      const gamma = hasMass ? Math.max(1, eMeV / m) : null;
-      const beta = (hasMass && eMeV > m) ? Math.sqrt(1 - Math.pow(m / eMeV, 2)) : 0;
-      // A massive particle stays below c even if four decimals round to 1.
-      const ratio = !hasMass ? '—' : beta >= 0.99995 ? beta.toFixed(12).replace(/0+$/, '') : fmt(beta, 4);
       const masses = [0.511, 139.57, 938.272, 939.565, 125100];
       const logs = masses.map((val) => Math.log10(val));
+      const idxMap = { electron: 1, pion: 2, proton: 3, neutron: 4 };
+      const ptIdx = idxMap[state.particle] || null;
       return {
         metrics: [
           { label: 'Kategori', value: p.category, unit: '' },
           { label: 'Elektrik Yükü', value: p.chargeStr, unit: '' },
           { label: 'Etkileşim', value: p.force, unit: '' },
-          { label: 'Durgun Kütle', value: m === null ? '0–125 100' : fmt(m, 3), unit: 'MeV/c²' },
-          ...(hasMass ? [{ label: 'Hız Oranı (v/c)', value: ratio, unit: '' }] : [])
+          { label: 'Durgun Kütle', value: m === null ? '0–125 100' : fmt(m, 3), unit: 'MeV/c²' }
         ],
         headers: ['Parçacık', 'Kategori', 'Yük', 'Etkileşim', 'Kütle (MeV/c²)'],
         row: [p.name, p.category, p.chargeStr, p.force, m === null ? '0–125 100' : fmt(m, 3)],
-        plot: hasMass ? {
-          title: `${p.name} — Rölativistik Hız – Enerji`,
-          xLabel: 'Toplam Enerji E (GeV)',
-          yLabel: 'Hız Oranı (v / c)',
-          xMin: 1,
-          xMax: 100,
-          yMin: 0,
-          yMax: 1.05,
-          color: PALETTE.violet,
-          primaryLabel: 'β(E) = √(1 − (mc²/E)²)',
-          curveFn: (ev) => (ev * 1000 > m ? Math.sqrt(1 - Math.pow(m / (ev * 1000), 2)) : 0),
-          point: { x: eGeV, y: beta }
-        } : {
-          title: 'Parçacık Kütle Ölçeği',
-          xLabel: 'Parçacık (1:e⁻ → 5:Higgs)',
-          yLabel: 'log₁₀(mc² / MeV)',
+        plot: {
+          title: 'Standart Model Parçacık Kütle Karşılaştırması',
+          xLabel: 'Parçacık (1:e⁻ · 2:π⁺ · 3:p⁺ · 4:n⁰ · 5:Higgs)',
+          yLabel: 'log₁₀(Kütle / MeV/c²)',
           xMin: 1,
           xMax: 5,
           yMin: -0.5,
@@ -7881,7 +7860,7 @@ export const GRADE12_EXTRA_TYMM = [
             const t = clamp(x - (i + 1), 0, 1);
             return lerp(logs[i], logs[i + 1], t);
           },
-          point: null
+          point: (hasMass && ptIdx) ? { x: ptIdx, y: Math.log10(m) } : null
         }
       };
     }

@@ -2307,12 +2307,12 @@ export const GRADE11_EXTRA_B = [
       const { incidence, wall, reachesWall, status } = fiberOptics(st);
       const critDeg = wall.criticalDeg;
       const valid = critDeg !== null;
-      const na = valid ? Math.sqrt(st.nCore * st.nCore - st.nClad * st.nClad) : 0;
+      const indexRatio = st.nCore / Math.max(1e-6, st.nClad);
       return {
         metrics: [
           { label: 'Sınır Açısı', value: valid ? fmt(critDeg, 1) : 'Yok (n₁ ≤ n₂)', unit: valid ? '°' : '' },
           { label: 'Duvar Açısı', value: reachesWall ? fmt(incidence, 1) : 'Temas yok', unit: reachesWall ? '°' : '' },
-          { label: 'Sayısal Açıklık', value: valid ? fmt(na, 2) : '—', unit: '' },
+          { label: 'İndis Oranı (n₁ / n₂)', value: fmt(indexRatio, 2), unit: '' },
           { label: 'İletim', value: status, unit: '' },
           { label: 'Tam Yansıma Koşulu', value: !reachesWall ? 'Sınırla temas yok' :
             !valid ? 'n₁ > n₂ olmalı' : wall.isTIR ? 'Sağlandı' : 'Duvar açısı sınırı aşmadı', unit: '' }

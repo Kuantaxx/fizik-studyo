@@ -4898,22 +4898,20 @@ export const GRADE10_EXTRA_TYMM = [
     },
     measure(state) {
       const I = state.V / state.R;
-      const nCu = 8.5e28;
-      const area = 1e-6;
-      const vd = I / (nCu * area * CONST.e); // m/s
       const Q10 = I * 10;
+      const P = state.V * I;
       return {
         metrics: [
           { label: 'Akım', value: fmt(I, 2), unit: 'A' },
           { label: '10 s Yük', value: fmt(Q10, 1), unit: 'C' },
-          { label: 'Sürüklenme Hızı', value: state.medium === 'metal' ? fmt(vd * 1000, 3) : 'İyonik', unit: state.medium === 'metal' ? 'mm/s' : '' },
+          { label: 'Elektriksel Güç', value: fmt(P, 1), unit: 'W' },
           { label: 'Yük Taşıyıcı', value: state.medium === 'metal' ? 'Serbest e⁻' : 'Na⁺ ve Cl⁻', unit: '' },
           { label: 'Gerilim', value: fmt(state.V, 0), unit: 'V' },
           { label: 'Direnç', value: fmt(state.R, 0), unit: 'Ω' },
           { label: 'Aktarılan Elektrik Enerjisi', value: fmt(state.electricalJ, 2), unit: 'J', energyKind: 'eElec', joules: state.electricalJ }
         ],
-        headers: ['Ortam', 'V (V)', 'R (Ω)', 'I (A)', 'Q_10s (C)', 'v_d (mm/s)'],
-        row: [state.medium === 'metal' ? 'Bakır İletken' : 'İyonik Çözelti', fmt(state.V, 0), fmt(state.R, 0), fmt(I, 2), fmt(Q10, 1), state.medium === 'metal' ? fmt(vd * 1000, 3) : '—'],
+        headers: ['Ortam', 'V (V)', 'R (Ω)', 'I (A)', 'Q_10s (C)', 'P (W)'],
+        row: [state.medium === 'metal' ? 'Bakır İletken' : 'İyonik Çözelti', fmt(state.V, 0), fmt(state.R, 0), fmt(I, 2), fmt(Q10, 1), fmt(P, 1)],
         plot: {
           title: 'Akım - Gerilim Grafiği',
           xLabel: 'V (V)',

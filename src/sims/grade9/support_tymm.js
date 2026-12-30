@@ -1638,7 +1638,7 @@ export const GRADE9_SUPPORT_SIMS = [
       'Açıkla: Öz ısısı küçük olan maddenin aynı ısıda neden daha fazla ısındığını ve kütlenin sıcaklık artışı üzerindeki ters orantılı etkisini açıkla.'
     ],
     legend: [
-      { color: '#38bdf8', label: 'Su (c = 4186 J/kg·K)' },
+      { color: '#38bdf8', label: 'Su (c = 4184 J/kg·K)' },
       { color: '#f59e0b', label: 'Karşılaştırma Maddesi' }
     ],
     controls: [

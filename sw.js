@@ -2,7 +2,7 @@
 const scope = self.registration.scope;
 const cachePrefix = `tymm-fizik:${scope}:`;
 // Change this revision whenever a precached file changes.
-const cacheName = `${cachePrefix}9.46.259`;
+const cacheName = `${cachePrefix}9.46.266`;
 const OFFLINE_FILES = [
   './',
   './index.html',
@@ -183,7 +183,10 @@ const OFFLINE_FILES = [
   './src/core/zirve/guides.js',
   './src/core/zirve/home.js',
   './src/core/zirve/icons.js',
+  './src/core/zirve/inquiry.js',
   './src/core/zirve/places.js',
+  './src/core/zirve/predictions.js',
+  './src/core/zirve/reactions.js',
   './src/core/zirve/routes.js',
   './src/core/zirve/template.js',
   './src/sims/catalog_manifest.js',

@@ -819,7 +819,7 @@ export const G12_EXPANSION_SIMS = [
         // Guide sheave to route pulling strand neatly to right
         const guideX = rigX + rPulley * 2.55;
         drawMetalRect(ctx, guideX - 7, topY + 11, 14, rPulley * 0.85, { tone: 'dark', dir: 'h', radius: 2.5 });
-        drawBraidedRope(ctx, [[rigX, upperY - rPulley + 1], [guideX, upperY - rPulley + 1]], 2.7);
+        drawBraidedRope(ctx, [[rigX, upperY - rPulley + 1], [guideX, upperY - rPulley * 0.72 + 1]], 2.7);
         const maxPull = Math.max(travel * 1.6, benchY - upperY - 96);
         const pullTravel = Math.min(maxPull, travel * mc.idealMA);
         const pullTopY = upperY + 14 + lift * pullTravel;

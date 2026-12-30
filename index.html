@@ -2,7 +2,7 @@
 <html lang="tr" data-theme="okul-lab">
 <head>
   <meta charset="UTF-8" />
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-7B4Gb18FuzOnQ5u4fresQ3/4qAHjzRkJPusbDCU6iR0=' 'sha256-EFHKr1wzdk+Cl7Xf834emw4Y9SAc8tGfWk+v4SyXBbo=' 'sha256-uMOR++NmTKkiCKAQC7vVE15LUO6uJ6q7GbKozVfNYgE=' 'sha256-8bHZbfscVhXsJPYn8DuFogf7IqIU5h2rDM91CV10m2I='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob:; worker-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-7B4Gb18FuzOnQ5u4fresQ3/4qAHjzRkJPusbDCU6iR0=' 'sha256-EFHKr1wzdk+Cl7Xf834emw4Y9SAc8tGfWk+v4SyXBbo=' 'sha256-uMOR++NmTKkiCKAQC7vVE15LUO6uJ6q7GbKozVfNYgE=' 'sha256-YcUeBFkNIun5HhzTSHRMwtk2jz0VzTZlHtAO4vhvCIM='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob:; worker-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'" />
   <base href="/" />
   <script>
     // The preload scanner needs the root before scripts run. Retain subfolder and file launches.
@@ -50,21 +50,21 @@
       document.head.appendChild(ml);
     }
   </script>
-  <link rel="icon" href="favicon.ico?v=9.46.259" sizes="16x16 24x24 32x32 48x48 64x64 128x128 256x256" />
-  <link rel="icon" href="assets/icon_app.svg?v=9.46.259" sizes="any" type="image/svg+xml" />
-  <link rel="apple-touch-icon" href="assets/apple-touch-icon.png?v=9.46.259" />
+  <link rel="icon" href="favicon.ico?v=9.46.266" sizes="16x16 24x24 32x32 48x48 64x64 128x128 256x256" />
+  <link rel="icon" href="assets/icon_app.svg?v=9.46.266" sizes="any" type="image/svg+xml" />
+  <link rel="apple-touch-icon" href="assets/apple-touch-icon.png?v=9.46.266" />
   <link rel="preload" as="font" type="font/woff2" href="vendor/fonts/archivo-latin-ext-standard-normal.woff2" crossorigin />
   <link rel="preload" as="image" type="image/webp" href="assets/zirve/scope.webp" imagesrcset="assets/zirve/covers-800/scope.webp 800w, assets/zirve/scope.webp 1817w" imagesizes="(max-width: 760px) min(185vw, 970px), (max-aspect-ratio: 4/3) max(100vw, 142vh), 100vw" fetchpriority="high" />
-  <link rel="stylesheet" href="css/studio.css?v=9.46.259" />
-  <link rel="stylesheet" href="css/catalog.css?v=9.46.259" />
-  <link rel="stylesheet" href="css/studio-responsive.css?v=9.46.259" />
-  <link rel="stylesheet" href="css/zirve-shell.css?v=9.46.259" />
-  <link rel="preload" as="style" href="css/zirve.css?v=9.46.259" id="zirveStyles" />
-  <link rel="stylesheet" href="css/studio-presentation.css?v=9.46.259" />
-  <link rel="stylesheet" href="css/studio-experiment.css?v=9.46.259" />
-  <link rel="stylesheet" href="css/workspace-tf7.css?v=9.46.259" />
-  <link rel="stylesheet" href="css/workspace-precision.css?v=9.46.259" />
-  <link rel="stylesheet" href="css/zirve-workspace.css?v=9.46.259" />
+  <link rel="stylesheet" href="css/studio.css?v=9.46.266" />
+  <link rel="stylesheet" href="css/catalog.css?v=9.46.266" />
+  <link rel="stylesheet" href="css/studio-responsive.css?v=9.46.266" />
+  <link rel="stylesheet" href="css/zirve-shell.css?v=9.46.266" />
+  <link rel="preload" as="style" href="css/zirve.css?v=9.46.266" id="zirveStyles" />
+  <link rel="stylesheet" href="css/studio-presentation.css?v=9.46.266" />
+  <link rel="stylesheet" href="css/studio-experiment.css?v=9.46.266" />
+  <link rel="stylesheet" href="css/workspace-tf7.css?v=9.46.266" />
+  <link rel="stylesheet" href="css/workspace-precision.css?v=9.46.266" />
+  <link rel="stylesheet" href="css/zirve-workspace.css?v=9.46.266" />
   <script>
     // Compatibility shims for older classroom browsers (Safari 14/iPadOS 14).
     if (!Object.hasOwn) {
@@ -169,8 +169,8 @@
         <button type="button" class="view-mode-btn" data-view="3d" aria-pressed="false" title="3 Boyutlu Stüdyo Görünümü">3B</button>
       </div>
       <div class="learning-switch" role="group" aria-label="Çalışma modu">
-        <button type="button" data-learning="simulation" aria-pressed="true" aria-label="Simülasyon Modu" title="Simülasyon Modu">Simülasyon<span> Modu</span></button>
-        <button type="button" data-learning="task" aria-pressed="false" aria-label="Görev Modu" title="Görev Modu">Görev<span> Modu</span></button>
+        <button type="button" data-learning="simulation" aria-pressed="true" aria-label="Simülasyon Modu" title="Simülasyon Modu"><svg class="compact-menu-icon" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 3h6M10 3v7l-6 9q-1 2 2 2h12q3 0 2-2l-6-9V3M8 14h8"/></svg>Simülasyon<span> Modu</span></button>
+        <button type="button" data-learning="task" aria-pressed="false" aria-label="Görev Modu" title="Görev Modu"><svg class="compact-menu-icon" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5H5v16h14V5h-4M9 3h6v4H9zM8 14l3 3 5-6"/></svg>Görev<span> Modu</span></button>
       </div>
       <button type="button" id="btnQuickFocus"  class="rail-btn tb-focus-pill" aria-pressed="false" title="Tam Ekran Odak Görünümü [Z]" aria-label="Odak Görünümünü Aç veya Kapat">
         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -263,7 +263,7 @@
         </div>
       </details>
       <details class="sim-menu" id="teacherToolsMenu">
-        <summary>Öğretmen</summary>
+        <summary aria-label="Öğretmen" title="Öğretmen"><svg class="compact-menu-icon" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 9l10-5 10 5-10 5zM6 11v6q6 5 12 0v-6M22 9v7"/></svg><span>Öğretmen</span></summary>
         <div class="sim-menu-panel">
           <button type="button" id="btnBookmarkSim" class="tb-icon-btn" aria-pressed="false" title="Ders Planına Ekle / Çıkar">
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -334,7 +334,7 @@
         </div>
       </details>
       <details class="sim-menu" id="studentToolsMenu">
-        <summary>Araçlar</summary>
+        <summary aria-label="Araçlar" title="Araçlar"><svg class="compact-menu-icon" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h6m4 0h6M4 12h11m4 0h1M4 18h2m4 0h10M10 4h4v4h-4zM15 10h4v4h-4zM6 16h4v4H6z"/></svg><span>Araçlar</span></summary>
         <div class="sim-menu-panel">
           <div id="compactSceneTools" hidden></div>
           <details id="sceneKeyMenu" class="scene-key-menu" hidden>
@@ -565,7 +565,7 @@
   <!-- IN-STAGE COLLAPSIBLE LIVE TELEMETRY HUD -->
   <section id="telemetryHud" class="telemetry-hud" aria-label="Ölçümler">
     <div class="telemetry-toolbar">
-      <button type="button" id="btnToggleTelemetry" class="telemetry-head" aria-expanded="true" aria-controls="metricsGrid" title="Ölçümleri Aç/Kapat [T]">
+      <button type="button" id="btnToggleTelemetry" aria-label="Ölçümleri aç veya kapat" class="telemetry-head" aria-expanded="true" aria-controls="metricsGrid" title="Ölçümleri Aç/Kapat [T]">
         <span class="telemetry-title-wrap">
           <span class="telemetry-title">Ölçümler</span>
         </span>
@@ -1182,7 +1182,7 @@
 
     if (location.protocol === 'file:') {
       const s = document.createElement('script');
-      s.src = 'vendor/app-bundle.js?v=9.46.259';
+      s.src = 'vendor/app-bundle.js?v=9.46.266';
       s.onerror = () => {
         showStartupNotice(
           'Uygulama paketi yüklenemedi. Finder’da Fizik-Stüdyo.command dosyasını çift tıklayarak yerel sunucuyla açabilirsiniz.',
@@ -1191,14 +1191,14 @@
       };
       document.body.appendChild(s);
     } else {
-      import('./vendor/esm/app.js?v=9.46.259')
-        .catch(() => import('./src/core/app.js?v=9.46.259'))
+      import(new URL('./vendor/esm/app.js?v=9.46.266', document.baseURI).href)
+        .catch(() => import(new URL('./src/core/app.js?v=9.46.266', document.baseURI).href))
         .catch((error) => {
           console.error('Fizik Laboratuvarı başlatılamadı', error);
           showStartupNotice('Uygulama dosyaları yüklenemedi. Sayfayı yeniden yükleyin.', 'Yeniden yükle', location.href);
         });
     }
   </script>
-  <script src="src/core/workspace_precision.js?v=9.46.259" defer></script>
+  <script src="src/core/workspace_precision.js?v=9.46.266" defer></script>
 </body>
 </html>

@@ -94,7 +94,7 @@ export const GRADE12_MODERN = [
     ],
     misconception: 'Siyah cismin siyah renkte olduğu veya yalnızca görünür ışık yaydığı sanılır; oysa ideal siyah cisim üzerine düşen tüm ışınımı soğurur ve sıcaklığına bağlı sürekli bir tayfta ışıma yapar.',
     enrichment: true,
-    boundary: 'İdeal oyuk siyah cisim ışıyıcısı (yayıcılık 1) modellenmiştir; tayf şiddeti eğrileri seçilen sıcaklıktaki tepe değerine göre normalize edilmiştir. Wien/Stefan–Boltzmann akısı ve hedef metalle fotoelektrik bağlantı ek inceleme düzeylerindedir.',
+    boundary: 'İdeal oyuk siyah cisim ışıyıcısı modellenmiştir; tayf şiddeti eğrileri seçilen sıcaklıktaki tepe değerine göre normalize edilmiştir. Sıcaklıkla tepe dalga boyu kayması ve hedef metalle fotoelektrik bağlantı lise düzeyinde incelenir.',
     sources: [
       { label: 'OpenStax · Siyah cisim ışıması ve Planck hipotezi', url: 'https://openstax.org/books/university-physics-volume-3/pages/6-1-blackbody-radiation' }
     ],
@@ -112,7 +112,6 @@ export const GRADE12_MODERN = [
         default: 'core',
         options: [
           { value: 'core', label: 'Sıcaklık ve tayf karşılaştırması' },
-          { value: 'advanced', label: 'Wien ve Stefan–Boltzmann · zenginleştirme' },
           { value: 'photoelectric', label: 'Planck sabiti ve fotoelektrik bağlantısı' }
         ]
       },

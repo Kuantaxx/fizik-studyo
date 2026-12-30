@@ -1,3 +1,4 @@
+import { compareReadings } from './zirve/reactions.js';
 import { measurementBook, renderBookList } from './measurement_book.js';
 import { visibleOnScreen } from './screen_visibility.js';
 import { prepareCourseTrial } from '../sims/course_projects.js';
@@ -625,6 +626,7 @@ const experimentWorkspace = document.querySelectorAll([
 ].join(', '));
 
 function setExperimentWorkspaceInactive(inactive) {
+  if (inactive) ekinFizCompanion?.dismissReactions();
   experimentWorkspace.forEach((element) => { element.inert = inactive; });
 }
 
@@ -1465,8 +1467,9 @@ function numericControlValue(c, value, state) {
 function applyControlValue(sim, c, newVal, reason = c.id) {
   if (c.type !== 'select') newVal = numericControlValue(c, newVal, appState.simState);
   if (sim !== appState.activeSim || Object.is(appState.simState[c.id], newVal)) return;
+  const from = appState.simState[c.id];
   appState.simState[c.id] = newVal;
-  finishControlChange(sim, [reason]);
+  finishControlChange(sim, [reason], { control: c, from });
 }
 
 lab2D.onHandleInput = (applyInput) => {
@@ -1481,7 +1484,10 @@ lab2D.onHandleInput = (applyInput) => {
     handlingStageInput = false;
   }
   const changed = before.filter(([id, value]) => !Object.is(st[id], value)).map(([id]) => id);
-  if (changed.length) finishControlChange(sim, changed);
+  if (changed.length) {
+    const control = sim.controls.find(c => c.id === changed[0]);
+    finishControlChange(sim, changed, { control, from: before.find(([id]) => id === control.id)[1] });
+  }
   else {
     syncControlsFromState();
     requestRender(2);
@@ -1501,12 +1507,14 @@ lab2D.onHandleRelease = (applyRelease) => {
   syncControlsFromState();
   if (outcome === 'play' && !appState.playing && !appState.simState?.finished) {
     setPlayState(true, false);
+    ekinFizCompanion?.observe('release', {metrics: appState.visibleMetrics});
   } else {
     requestRender(2);
   }
 };
 
-function finishControlChange(sim, reasons) {
+function finishControlChange(sim, reasons, edit) {
+  const before = appState.visibleMetrics;
   if (photogates.active) photogates.resetMeasurements();
   const st = appState.simState;
   const preservesFinished = Array.isArray(reasons) && reasons.length > 0 && reasons.every(
@@ -1528,6 +1536,9 @@ function finishControlChange(sim, reasons) {
     for (const reason of reasons) sim.onControlChange(st, reason, appState.playing);
   }
   syncControlsFromState();
+  if (edit && sim === appState.activeSim) ekinFizCompanion?.controlChanged({
+    ...edit, to: st[edit.control.id], before, after: appState.visibleMetrics, changedIds: reasons
+  });
 }
 
 function buildStageTouchControls(sim) {
@@ -1866,6 +1877,7 @@ function buildControlsUI(sim) {
       photogates?.resetMeasurements?.();
       timeline?.reset?.(appState.simState, appState.visibleMetrics, 0);
       syncControlsFromState();
+      ekinFizCompanion?.observe('preset', { label: pr.label, changedIds: Object.keys(pr.values) });
     });
     dom.presetsRow.appendChild(b);
   });
@@ -2139,7 +2151,13 @@ function recordCurrentMeasurement() {
   if (!sim) return;
   const m = sim.measure(appState.simState);
   useMeasurementGroup(m);
+  const rows = appState.recordedRows;
+  const count = rows.length;
   appendMeasurement(m);
+  if (rows.length > count) ekinFizCompanion?.observe('record', {
+    headers: m.headers, prior: rows.at(-2), last: rows.at(-1), metrics: normalizeMetricItems(m),
+    schema: appState.measurementKey
+  });
   if (taskModeEnabled()) {
     socraticMissionsCtrl?.checkMissionLive(m);
     syncMissionResult(sim);
@@ -2248,6 +2266,7 @@ function buildScreenTabsUI(sim) {
 function setSimScreen(sim, screenId) {
   if (appState.activeSim !== sim || !sim.screens?.some(({ id }) => id === screenId)) return;
   if (appState.simState.activeScreen === screenId) return;
+  ekinFizCompanion?.dismissReactions();
   appState.simState.activeScreen = screenId;
   refreshScreenUI(sim);
   updateMetricsAndPlot();
@@ -2372,10 +2391,10 @@ function loadSimulation(sim, urlOverrides = null, viewMode = null, resetControls
   relatedButton.querySelector('.related-topic').textContent = sim.theme;
   relatedButton.title = relatedLabel + ' · ' + sim.theme;
   relatedButton.setAttribute('aria-label', relatedLabel + ' (' + (count || sameUnit.length) + ')');
-  const collapsed = window.innerWidth < 1280;
-  dom.controlCard?.classList.toggle('is-graph-collapsed', collapsed);
-  if (typeof window !== 'undefined' && typeof window.dispatchEvent === 'function') {
-    window.dispatchEvent(new CustomEvent('tymm:graph-collapse', { detail: { collapsed } }));
+  if (!resetControls) {
+    setInspectorGraphOnly(false);
+    setInspectorTab('all');
+    setGraphCollapsed(window.innerWidth < 1280 || window.innerHeight < 600);
   }
   appState.measurementKey = '';
   appState.recordedRows = [];
@@ -2490,6 +2509,12 @@ function loadSimulation(sim, urlOverrides = null, viewMode = null, resetControls
   syncTimelineUI();
   classroomSessionModal?.refreshFromActiveSim?.();
   syncStageLayout(true);
+  // Give long controls priority on entry. An explicit graph choice survives reset.
+  const params = dom.controlsList.parentElement;
+  if (!resetControls && !dom.controlCard.classList.contains('is-graph-collapsed') &&
+      params.clientHeight && params.scrollHeight > params.clientHeight + 2) {
+    setGraphCollapsed(true);
+  }
 }
 
 function syncLayerModes(sim) {
@@ -3100,6 +3125,7 @@ function stepPhysics(dt) {
   } else if (appState.simState.finished && appState.playing) {
     setPlayState(false, false);
     refreshFrameMeasurements();
+    ekinFizCompanion?.observe('finish');
   }
   return advanced;
 }
@@ -3283,6 +3309,25 @@ let usingCompactViewport = null;
 let usingShortViewport = false;
 let geometryKey = '';
 
+function setGraphCollapsed(collapsed) {
+  dom.controlCard.classList.toggle('is-graph-collapsed', collapsed);
+  window.dispatchEvent(new CustomEvent('tymm:graph-collapse', { detail: { collapsed } }));
+}
+
+function setInspectorTab(tab = 'all') {
+  const card = dom.controlCard;
+  card.dataset.inspectorTab = tab;
+  card.querySelectorAll('[data-inspector-tab]').forEach(btn => {
+    const selected = btn.dataset.inspectorTab === tab;
+    btn.classList.toggle('active', selected);
+    btn.setAttribute('aria-selected', String(selected));
+  });
+  card.querySelector('.inspector-scroll').scrollTop = 0;
+  if (tab === 'graph' && card.classList.contains('is-graph-collapsed')) {
+    setGraphCollapsed(false);
+  }
+}
+
 function setInspectorGraphOnly(on) {
   dom.controlCard.classList.toggle('graph-only', on);
   document.getElementById('btnGraphParameters').hidden = !on;
@@ -3335,10 +3380,13 @@ function handleResize() {
   const w = Math.max(1, Math.round(stage?.clientWidth || vpW));
   const h = Math.max(1, Math.round(stage?.clientHeight || vpH));
   const compact = w <= 900;
-  const bottomInspector = compact && (h > 520 || w <= 650);
+  // Keep the canvas insets aligned with the landscape sheet in zirve-workspace.css.
+  const sideSheet = compact && w >= 460 && h <= 600 && w > h;
+  const bottomInspector = compact && !sideSheet;
   syncCompactTools(w, h);
   if (usingCompactViewport !== compact) {
     setInspectorGraphOnly(false);
+    if (usingCompactViewport !== null) setInspectorTab('all');
     setInspectorOpen(!compact);
     usingCompactViewport = compact;
     syncTelemetryControls(compact);
@@ -3411,7 +3459,9 @@ function handleResize() {
     ? visibleBox(sceneToolGroup)
     : null;
   const left = focus ? 4 : (floatingRail ? Math.ceil(floatingRail.right + 2) : (compact ? 4 : 2));
-  const right = inspectorOpen && !bottomInspector ? dom.controlCard.offsetWidth + 2 : (compact ? 4 : 2);
+  const right = inspectorOpen && !bottomInspector
+    ? dom.controlCard.offsetWidth + (sideSheet ? parseFloat(getComputedStyle(dom.controlCard).right) + 6 : 2)
+    : (compact ? 4 : 2);
   const split = appState.viewMode === 'split';
   let pane2D = { x: 0, y: 0, width: w, height: h };
   let pane3D = pane2D;
@@ -3488,21 +3538,14 @@ function renderBookReflection(book) {
   const headers = record?.headers;
   const last = record?.row;
   const prior = previous?.row;
-  const valid = (v) => v != null && !['', '—', '-', 'NaN', 'undefined', 'null'].includes(String(v).trim());
-  const comparable = headers?.flatMap((h, i) =>
-    valid(last?.[i]) && valid(prior?.[i]) ? [i] : []) || [];
-  section.hidden = !comparable.length;
+  const pair = compareReadings(headers, prior, last);
+  section.hidden = !pair;
   if (section.hidden) {
     const input = document.getElementById('bookObservation');
     input.value = '';
     input.onchange = input.oninput = null;
     return;
   }
-  const changes = comparable.filter((i) => prior[i] !== last[i]);
-  const reading = (value) => String(value).replace(/(\d)\.(?=\d)/g, '$1,');
-  const field = (i) => headers[i] + ' ' + reading(prior[i]) + ' → ' + reading(last[i]);
-  const pair = changes.length ? changes.slice(0, 2).map(field).join(' · ')
-    : headers[comparable[0]] + ' iki ölçümde de ' + reading(last[comparable[0]]) + '. Tek bir ayarı değiştirip yeniden ölç.';
   document.getElementById('bookQuestion').textContent = zirveGuides[sim.code]?.prompt || sim.title;
   document.getElementById('bookCompare').textContent = 'Son iki ölçümün · ' + pair;
   const input = document.getElementById('bookObservation');
@@ -4706,23 +4749,13 @@ function bindEvents() {
   }
 
   const inspectorViewTabs = document.getElementById('inspectorViewTabs');
-  const setInspectorTab = (tab = 'all') => {
-    if (!dom.controlCard) return;
-    dom.controlCard.dataset.inspectorTab = tab;
-    inspectorViewTabs?.querySelectorAll('[data-inspector-tab]').forEach((btn) => {
-      const isAct = btn.dataset.inspectorTab === tab;
-      btn.classList.toggle('active', isAct);
-      btn.setAttribute('aria-selected', String(isAct));
-    });
-    const scrollEl = dom.controlCard.querySelector('.inspector-scroll');
-    if (scrollEl) scrollEl.scrollTop = 0;
-  };
   inspectorViewTabs?.addEventListener('click', (e) => {
     const btn = e.target.closest('[data-inspector-tab]');
     if (!btn) return;
     setInspectorGraphOnly(false);
     setInspectorTab(btn.dataset.inspectorTab || 'all');
     handleResize();
+    if (btn.dataset.inspectorTab !== 'controls') updateMetricsAndPlot();
   });
 
   document.getElementById('btnGraphParameters').addEventListener('click', () => {
@@ -4740,6 +4773,7 @@ function bindEvents() {
   dom.btnReopenControls.addEventListener('click', () => {
     const showParameters = dom.controlCard.classList.contains('graph-only') || dom.controlCard.classList.contains('collapsed');
     setInspectorGraphOnly(false);
+    if (showParameters && dom.controlCard.dataset.inspectorTab === 'graph') setInspectorTab('all');
     setInspectorOpen(showParameters);
     handleResize();
   });
@@ -4765,6 +4799,9 @@ function bindEvents() {
       }
     }
     setPlayState(!appState.playing);
+    ekinFizCompanion?.observe(appState.playing ? 'start' : 'pause', {
+      question: zirveGuides[appState.activeSim?.code]?.prompt, metrics: appState.visibleMetrics
+    });
   });
   dom.btnStep.addEventListener('click', () => {
     setPlayState(false, false);
@@ -4775,6 +4812,7 @@ function bindEvents() {
     if (appState.activeSim) {
       const { activeScreen } = appState.simState;
       loadSimulation(appState.activeSim, { activeScreen }, appState.viewMode, true);
+      ekinFizCompanion?.observe('reset');
     }
   });
 
@@ -4787,6 +4825,7 @@ function bindEvents() {
     dom.splitSpeedSelect.addEventListener('change', () => {
       appState.speed = Number(dom.splitSpeedSelect.value);
       syncSpeedUI();
+      ekinFizCompanion?.observe('speed', {speed: appState.speed});
     });
   }
 
@@ -4807,12 +4846,10 @@ function bindEvents() {
     if (document.body.classList.contains('focus-mode')) dom.btnFocusMode.click();
     const graphOnly = window.matchMedia('(max-width: 900px)').matches;
     setInspectorGraphOnly(graphOnly);
-    const wasClosed = dom.controlCard.classList.contains('collapsed');
     setInspectorOpen(true);
-    if (!graphOnly) {
-      const nextTab = (!wasClosed && dom.controlCard.dataset.inspectorTab === 'graph') ? 'all' : 'graph';
-      setInspectorTab(nextTab);
-    }
+    // Desktop has no tab strip. Keep its controls reachable when opening the plot.
+    setInspectorTab('all');
+    setGraphCollapsed(false);
     handleResize();
     updateMetricsAndPlot();
     const heading = document.getElementById('simGraphHeading');
@@ -4871,6 +4908,7 @@ function bindEvents() {
     if (!m) return;
     useMeasurementGroup(m);
     measurementBook().clear(appState.measurementKey);
+    ekinFizCompanion?.dismissReactions();
     appState.recordedRows.length = 0;
     socraticMissionsCtrl?.clearMissionEvidence();
     const result = dom.controlsList.querySelector('.mission-result');
@@ -5206,9 +5244,7 @@ function bindEvents() {
     setInspectorOpen(true);
     if (dom.controlCard.dataset.inspectorTab === 'controls') setInspectorTab('all');
     setInspectorGraphOnly(window.matchMedia('(max-width: 900px)').matches);
-    if (typeof window !== 'undefined' && typeof window.dispatchEvent === 'function') {
-      window.dispatchEvent(new CustomEvent('tymm:graph-collapse', { detail: { collapsed: false } }));
-    }
+    setGraphCollapsed(false);
     handleResize();
     btnExpandGraph.click();
     btnExpandGraph.focus({ preventScroll: true });
@@ -5557,6 +5593,8 @@ function initAdvancedStudioFeatures() {
     dot.classList.toggle('hidden', cnt <= 0);
   };
   ekinFizCompanion = createEkinFizCompanion({
+    getExperimentState: () => appState.simState,
+    getReadings: () => ({schema: appState.measurementKey, metrics: appState.visibleMetrics}),
     onPickGrade: (grade) => {
       const gBtn = document.querySelector(`.home-grade-btn[data-home-grade="${grade}"]`);
       if (gBtn) gBtn.click();
@@ -5748,6 +5786,7 @@ function initAdvancedStudioFeatures() {
     syncControlsFromState();
     if (outcome === 'play' && !appState.playing && !appState.simState?.finished) {
       setPlayState(true, false);
+      ekinFizCompanion?.observe('release', {metrics: appState.visibleMetrics});
     } else {
       requestRender(4);
     }
